@@ -1,0 +1,249 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+
+const NAV = [
+  {
+    href: "/dashboard",
+    label: "Dashboard",
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="3" y="3" width="7" height="7" rx="1.5" />
+        <rect x="14" y="3" width="7" height="7" rx="1.5" />
+        <rect x="3" y="14" width="7" height="7" rx="1.5" />
+        <rect x="14" y="14" width="7" height="7" rx="1.5" />
+      </svg>
+    ),
+  },
+  {
+    href: "/search",
+    label: "Search",
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="11" cy="11" r="7" />
+        <line x1="16.5" y1="16.5" x2="21" y2="21" />
+      </svg>
+    ),
+  },
+  {
+    href: "/audit",
+    label: "Audit Log",
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+        <polyline points="14 2 14 8 20 8" />
+        <line x1="16" y1="13" x2="8" y2="13" />
+        <line x1="16" y1="17" x2="8" y2="17" />
+        <line x1="10" y1="9" x2="8" y2="9" />
+      </svg>
+    ),
+  },
+];
+
+/* ─── Sidebar Branding ───────────────────────────────────────────── */
+function SidebarBrand() {
+  return (
+    <div className="px-2 pb-6 pt-2">
+      {/* Logo mark */}
+      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400/20 to-violet-500/20 border border-cyan-400/20">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="hsl(174, 96%, 55%)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        </svg>
+      </div>
+      <div className="text-[10px] font-semibold uppercase tracking-[0.25em] text-cyan-300/70">SOC Platform</div>
+      <div className="mt-1 text-lg font-bold gradient-text">AI Event Search</div>
+      <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
+        OCSF-native investigation, NL→DSL, dashboards & audit.
+      </p>
+    </div>
+  );
+}
+
+/* ─── AI Status Indicator ────────────────────────────────────────── */
+function AIStatus() {
+  return (
+    <div className="mx-2 mt-auto rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
+      <div className="flex items-center gap-2">
+        <span className="relative flex h-2 w-2">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+          <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+        </span>
+        <span className="text-[11px] font-medium text-slate-300">AI Service Online</span>
+      </div>
+      <div className="mt-2 flex items-center gap-2 text-[10px] text-slate-500">
+        <span>Qwen 2.5-3B</span>
+        <span>·</span>
+        <span>OCSF v1.3</span>
+      </div>
+    </div>
+  );
+}
+
+/* ─── Mobile Hamburger ───────────────────────────────────────────── */
+function HamburgerButton({ open, onClick }) {
+  return (
+    <button onClick={onClick} className="lg:hidden flex flex-col gap-1.5 p-2 rounded-lg hover:bg-white/5 transition" aria-label="Toggle menu">
+      <span className={`block h-0.5 w-5 bg-slate-300 transition-transform ${open ? "translate-y-2 rotate-45" : ""}`} />
+      <span className={`block h-0.5 w-5 bg-slate-300 transition-opacity ${open ? "opacity-0" : ""}`} />
+      <span className={`block h-0.5 w-5 bg-slate-300 transition-transform ${open ? "-translate-y-2 -rotate-45" : ""}`} />
+    </button>
+  );
+}
+
+/* ─── Page Title Map ─────────────────────────────────────────────── */
+function getPageTitle(pathname) {
+  if (pathname?.startsWith("/dashboard")) return "Dashboard";
+  if (pathname?.startsWith("/search")) return "Investigation Search";
+  if (pathname?.startsWith("/audit")) return "Audit Log";
+  if (pathname?.startsWith("/events")) return "Event Detail";
+  if (pathname?.startsWith("/login")) return "Authentication";
+  return "AI Event Search";
+}
+
+/* ─── Main Shell ─────────────────────────────────────────────────── */
+export function AppShell({ children }) {
+  const pathname = usePathname();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const pageTitle = getPageTitle(pathname);
+
+  return (
+    <div className="min-h-screen text-slate-100 grid-bg">
+      {/* ── Desktop Sidebar ─────────────────────────────────────── */}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[var(--sidebar-w)] flex-col border-r border-white/[0.06] bg-[hsl(222,47%,5%)]/90 backdrop-blur-xl lg:flex">
+        <div className="flex flex-1 flex-col gap-2 overflow-y-auto px-3 py-5">
+          <SidebarBrand />
+
+          <div className="px-2 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+            Navigation
+          </div>
+          <nav className="flex flex-col gap-1">
+            {NAV.map((item) => {
+              const active = pathname?.startsWith(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all duration-200 ${
+                    active
+                      ? "nav-active"
+                      : "text-slate-400 hover:bg-white/[0.04] hover:text-slate-200"
+                  }`}
+                >
+                  <span className={`transition-colors ${active ? "text-cyan-400" : "text-slate-500 group-hover:text-slate-300"}`}>
+                    {item.icon}
+                  </span>
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="px-3 pb-5">
+          <AIStatus />
+
+          {/* User section */}
+          <Link href="/login" className="mt-3 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-400 hover:bg-white/[0.04] hover:text-slate-200 transition">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-500/20 to-violet-500/20 text-xs font-bold text-cyan-300">
+              SA
+            </div>
+            <div>
+              <div className="text-[12px] font-medium text-slate-300">SOC Analyst</div>
+              <div className="text-[10px] text-slate-500">analyst@corp.local</div>
+            </div>
+          </Link>
+        </div>
+      </aside>
+
+      {/* ── Mobile Overlay ──────────────────────────────────────── */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
+          <aside className="absolute inset-y-0 left-0 flex w-72 flex-col border-r border-white/[0.06] bg-[hsl(222,47%,5%)] shadow-2xl animate-fade-in">
+            <div className="flex flex-1 flex-col gap-2 overflow-y-auto px-3 py-5">
+              <SidebarBrand />
+              <nav className="flex flex-col gap-1 mt-4">
+                {NAV.map((item) => {
+                  const active = pathname?.startsWith(item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileOpen(false)}
+                      className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all ${
+                        active ? "nav-active" : "text-slate-400 hover:bg-white/[0.04] hover:text-slate-200"
+                      }`}
+                    >
+                      <span className={active ? "text-cyan-400" : "text-slate-500"}>{item.icon}</span>
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </nav>
+            </div>
+            <div className="px-3 pb-5">
+              <AIStatus />
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* ── Main Content ────────────────────────────────────────── */}
+      <div className="lg:pl-[var(--sidebar-w)]">
+        {/* Header */}
+        <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[hsl(222,47%,5%)]/80 backdrop-blur-xl">
+          <div className="flex items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+            <div className="flex items-center gap-3">
+              <HamburgerButton open={mobileOpen} onClick={() => setMobileOpen(!mobileOpen)} />
+              <div>
+                <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-300/60">
+                  AI Event Search
+                </div>
+                <h1 className="text-base font-semibold text-slate-100 sm:text-lg">{pageTitle}</h1>
+              </div>
+            </div>
+
+            {/* Header pills — mini stats */}
+            <div className="hidden items-center gap-2 md:flex">
+              <div className="flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-[11px]">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse-dot" />
+                <span className="text-slate-400">24,831 events</span>
+              </div>
+              <div className="flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-[11px]">
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse-dot" />
+                <span className="text-slate-400">47 alerts</span>
+              </div>
+              <div className="flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-[11px]">
+                <span className="text-slate-500">OCSF v1.3</span>
+              </div>
+            </div>
+
+            {/* Mobile nav pills */}
+            <div className="flex gap-1.5 lg:hidden">
+              {NAV.slice(0, 2).map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`rounded-full px-2.5 py-1.5 text-[11px] transition ${
+                    pathname?.startsWith(item.href)
+                      ? "bg-cyan-400/10 text-cyan-200 border border-cyan-300/20"
+                      : "text-slate-400 border border-transparent"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </header>
+
+        {/* Page */}
+        <main className="px-4 py-6 sm:px-6 lg:px-8">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

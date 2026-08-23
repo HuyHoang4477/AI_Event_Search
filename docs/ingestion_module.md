@@ -1,49 +1,83 @@
 # Canonical Schema
 
-The canonical schema is a standardized representation of log data that allows for consistent analysis and correlation across different
+soc_unified_events — Unified Security Event Schema
 
-| Field         | Type          | Required | Mô tả                              | Ví dụ                                       |
-| ------------- | ------------- | :------: | ---------------------------------- | ------------------------------------------- |
-| `event_id`    | UUID/String   |    ✅    | ID duy nhất của event              | `evt-01HXYZ...`                             |
-| `event_time`  | DateTime64(3) |    ✅    | Thời điểm event thực sự xảy ra     | `2026-08-20 10:15:32.123`                   |
-| `ingested_at` | DateTime64(3) |    ❌    | Thời điểm hệ thống nhận event      | `2026-08-20 10:15:35.421`                   |
-| `source`      | String        |    ✅    | Data source sinh ra event          | `zeek`, `sysmon`, `lanl`                    |
-| `category`    | String        |    ✅    | Nhóm security event                | `authentication`, `network`, `process`      |
-| `event_type`  | String        |    ✅    | Loại event cụ thể                  | `login`, `connection`, `process_creation`   |
-| `severity`    | String        |    ❌    | Mức độ nghiêm trọng                | `info`, `low`, `medium`, `high`, `critical` |
-| `actor`       | String        |    ❌    | Entity thực hiện hành động         | `alice`, `10.0.0.5`                         |
-| `target`      | String        |    ❌    | Entity bị tác động                 | `server-01`, `powershell.exe`               |
-| `src_ip`      | IPv6          |    ❌    | Địa chỉ IP nguồn                   | `10.0.0.5`                                  |
-| `src_port`    | UInt16        |    ❌    | Port nguồn                         | `52341`                                     |
-| `dst_ip`      | IPv6          |    ❌    | Địa chỉ IP đích                    | `8.8.8.8`                                   |
-| `dst_port`    | UInt16        |    ❌    | Port đích                          | `443`                                       |
-| `action`      | String        |    ❌    | Hành động được thực hiện           | `login`, `connect`, `execute`               |
-| `status`      | String        |    ❌    | Kết quả hành động                  | `success`, `failure`, `blocked`             |
-| `host`        | String        |    ❌    | Host/server/endpoint liên quan     | `WIN-01`                                    |
-| `process`     | String        |    ❌    | Process liên quan                  | `powershell.exe`                            |
-| `message`     | String        |    ❌    | Mô tả event dạng text              | `Failed login attempt`                      |
-| `attributes`  | JSON          |    ❌    | Các field đặc thù của datasource   | `{"orig_bytes": 5242880}`                   |
-| `raw`         | String        |    ❌    | Log nguyên bản trước khi normalize | `...original log...`                        |
+1. Time & Event Identity
 
-### Option 2
+| Field            | ClickHouse Type          | Mô tả                  | Ví dụ                                  |
+| ---------------- | ------------------------ | ---------------------- | -------------------------------------- |
+| `timestamp`      | `DateTime64(3)`          | Thời điểm event xảy ra | `2026-08-23 10:25:31.123`              |
+| `event_id`       | `String`                 | ID duy nhất của event  | `evt-00123`                            |
+| `event_kind`     | `LowCardinality(String)` | Loại record/event      | `event`, `alert`, `signal`             |
+| `event_category` | `LowCardinality(String)` | Nhóm chính của event   | `network`, `process`, `authentication` |
+| `event_outcome`  | `LowCardinality(String)` | Kết quả của hành động  | `success`, `failure`, `blocked`        |
 
-| Field              | Ý nghĩa                |
-| ------------------ | ---------------------- |
-| `event_time`       | Thời điểm xảy ra event |
-| `event_id`         | ID event               |
-| `event_type`       | Loại event             |
-| `event_action`     | Hành động              |
-| `event_outcome`    | Kết quả                |
-| `user`             | User liên quan         |
-| `source`           | Nguồn                  |
-| `destination`      | Đích                   |
-| `host`             | Máy liên quan          |
-| `process`          | Process                |
-| `network_protocol` | TCP/UDP/...            |
-| `dns_query`        | Domain được query      |
-| `severity`         | Mức độ                 |
-| `dataset`          | Dataset/source         |
-| `raw_event`        | Event gốc              |
+2. Observer / Log Source
+
+| Field              | ClickHouse Type          | Mô tả                           | Ví dụ                             |
+| ------------------ | ------------------------ | ------------------------------- | --------------------------------- |
+| `observer_vendor`  | `LowCardinality(String)` | Nhà cung cấp hệ thống tạo event | `Microsoft`, `Cisco`              |
+| `observer_product` | `LowCardinality(String)` | Sản phẩm tạo event              | `Sysmon`, `Zeek`, `Suricata`      |
+| `observer_type`    | `LowCardinality(String)` | Loại hệ thống quan sát          | `endpoint`, `network`, `firewall` |
+
+3. Network
+
+| Field               | ClickHouse Type          | Mô tả                    | Ví dụ                 |
+| ------------------- | ------------------------ | ------------------------ | --------------------- |
+| `source_ip`         | `IPv4`                   | Địa chỉ IP nguồn         | `10.10.20.15`         |
+| `destination_ip`    | `IPv4`                   | Địa chỉ IP đích          | `8.8.8.8`             |
+| `source_port`       | `UInt16`                 | Port nguồn               | `49152`               |
+| `destination_port`  | `UInt16`                 | Port đích                | `443`                 |
+| `network_protocol`  | `LowCardinality(String)` | Protocol ở tầng ứng dụng | `HTTP`, `DNS`, `SSH`  |
+| `network_transport` | `LowCardinality(String)` | Transport protocol       | `TCP`, `UDP`, `ICMP`  |
+| `network_direction` | `LowCardinality(String)` | Hướng kết nối            | `inbound`, `outbound` |
+
+4. Network Traffic
+
+| Field                 | ClickHouse Type | Mô tả                         | Đơn vị  |
+| --------------------- | --------------- | ----------------------------- | ------- |
+| `network_duration`    | `Float32`       | Thời lượng connection/session | seconds |
+| `source_bytes`        | `UInt64`        | Số byte gửi từ source         | bytes   |
+| `destination_bytes`   | `UInt64`        | Số byte từ destination        | bytes   |
+| `source_packets`      | `UInt32`        | Số packet từ source           | packets |
+| `destination_packets` | `UInt32`        | Số packet từ destination      | packets |
+
+5. Host / Process / File
+
+| Field                 | ClickHouse Type          | Mô tả                    | Ví dụ            |
+| --------------------- | ------------------------ | ------------------------ | ---------------- |
+| `user_name`           | `LowCardinality(String)` | User liên quan đến event | `administrator`  |
+| `process_name`        | `String`                 | Tên process              | `powershell.exe` |
+| `process_pid`         | `UInt32`                 | Process ID               | `4812`           |
+| `process_parent_name` | `String`                 | Parent process           | `explorer.exe`   |
+| `file_path`           | `String`                 | Đường dẫn file           | `C:\Temp\a.exe`  |
+| `file_hash_md5`       | `String`                 | MD5 của file             | `d41d8cd...`     |
+| `file_hash_sha256`    | `String`                 | SHA-256 của file         | `abc123...`      |
+
+6. Web / Application
+
+| Field                       | ClickHouse Type          | Mô tả                | Ví dụ               |
+| --------------------------- | ------------------------ | -------------------- | ------------------- |
+| `http_method`               | `LowCardinality(String)` | HTTP method          | `GET`, `POST`       |
+| `http_response_status_code` | `UInt16`                 | HTTP response status | `200`, `403`, `500` |
+| `url_domain`                | `String`                 | Domain được truy cập | `example.com`       |
+
+7. AI / Detection / Enrichment
+
+| Field                    | ClickHouse Type          | Mô tả                                  | Ví dụ                   |
+| ------------------------ | ------------------------ | -------------------------------------- | ----------------------- |
+| `ai_is_anomaly`          | `UInt8`                  | Event có bị phát hiện là anomaly không | `0`, `1`                |
+| `ai_score`               | `Float32`                | Điểm anomaly/risk chuẩn hóa            | `0.92`                  |
+| `rule_name`              | `String`                 | Detection rule đã trigger              | `Suspicious PowerShell` |
+| `enrich_geo_country_iso` | `LowCardinality(String)` | Quốc gia của IP sau enrichment         | `VN`, `US`              |
+
+8. Raw Event
+
+| Field     | ClickHouse Type | Mô tả                                      | Ví dụ                                          |
+| --------- | --------------- | ------------------------------------------ | ---------------------------------------------- |
+| `message` | `String`        | Nội dung log/event gốc trước khi normalize | `{"src_ip":"10.10.20.15","dest_port":443,...}` |
+
+
 
 # Data Ingestion flow
 

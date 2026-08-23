@@ -23,8 +23,9 @@
     "react-hook-form": "^7.62.0",
     "react-json-view-lite": "^2.0.1",
     "recharts": "^3.1.2",
-    "zustand": "^5.0.7",
-    "zod": "^4.0.15"
+    "styled-jsx": "5.1.6",
+    "zod": "^4.0.15",
+    "zustand": "^5.0.7"
   },
   "devDependencies": {
     "@types/node": "^24.3.0",

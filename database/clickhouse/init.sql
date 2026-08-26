@@ -150,7 +150,7 @@ ORDER BY
 (
     timestamp,
     event_category,
-    observer_product,
-    source_ip
+    -- observer_product,
+    -- source_ip
 )
 SETTINGS index_granularity = 8192;

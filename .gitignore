@@ -4,3 +4,8 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 node_modules/
+*.csv
+*.parquet
+*.xlsx
+!*sample*.csv
+!*sample*.parquet

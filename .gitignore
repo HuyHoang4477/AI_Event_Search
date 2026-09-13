@@ -9,3 +9,7 @@ node_modules/
 *.xlsx
 !*sample*.csv
 !*sample*.parquet
+.env
+vector_db/
+**/vector_db/
+chroma_db/

@@ -1,0 +1,121 @@
+{
+  "tenant_id": "user_demo",
+  "table_name": "network_traffic",
+  "description": "Bảng lưu trữ lưu lượng mạng (NetFlow) kết hợp chuẩn ECS và các metric của CIC-IDS để phát hiện xâm nhập.",
+  "columns": [
+    {
+      "name": "timestamp",
+      "type": "DateTime",
+      "description": "Thời gian xảy ra luồng mạng. Dùng để filter time-range."
+    },
+    {
+      "name": "source.ip",
+      "type": "String",
+      "description": "Địa chỉ IP nguồn (Kẻ tấn công hoặc user nội bộ)."
+    },
+    {
+      "name": "source.port",
+      "type": "Int32",
+      "description": "Cổng của IP nguồn."
+    },
+    {
+      "name": "source.packets",
+      "type": "Int64",
+      "description": "Số lượng gói tin gửi từ IP nguồn."
+    },
+    {
+      "name": "source.bytes",
+      "type": "Int64",
+      "description": "Số byte gửi từ IP nguồn."
+    },
+    {
+      "name": "destination.ip",
+      "type": "String",
+      "description": "Địa chỉ IP đích (Máy chủ bị nhắm mục tiêu)."
+    },
+    {
+      "name": "destination.port",
+      "type": "Int32",
+      "description": "Cổng của IP đích."
+    },
+    {
+      "name": "destination.packets",
+      "type": "Int64",
+      "description": "Số lượng gói tin gửi đến IP đích."
+    },
+    {
+      "name": "destination.bytes",
+      "type": "Int64",
+      "description": "Số byte gửi đến IP đích."
+    },
+    {
+      "name": "network.transport",
+      "type": "String",
+      "description": "Giao thức mạng, ví dụ: 'TCP', 'UDP'.",
+      "enum_values": [
+        "TCP",
+        "UDP"
+      ]
+    },
+    {
+      "name": "event.duration",
+      "type": "Int64",
+      "description": "Thời lượng của luồng mạng, ĐƠN VỊ LÀ MICROSECONDS (µs). Cần chia 1,000,000 nếu user hỏi theo giây.",
+      "unit": "microseconds"
+    },
+    {
+      "name": "cic.flow.bytes_per_sec",
+      "type": "Float64",
+      "description": "Số byte truyền trên mỗi giây của luồng mạng."
+    },
+    {
+      "name": "cic.flow.packets_per_sec",
+      "type": "Float64",
+      "description": "Số gói tin truyền trên mỗi giây của luồng mạng."
+    },
+    {
+      "name": "cic.tcp.syn_count",
+      "type": "Int32",
+      "description": "Số lượng cờ SYN. Nếu đếm số lượng lớn trong thời gian ngắn -> Dấu hiệu SYN Flood DDoS."
+    },
+    {
+      "name": "cic.tcp.ack_count",
+      "type": "Int32",
+      "description": "Số lượng cờ ACK trong luồng."
+    },
+    {
+      "name": "cic.tcp.fin_count",
+      "type": "Int32",
+      "description": "Số lượng cờ FIN trong luồng."
+    },
+    {
+      "name": "cic.tcp.rst_count",
+      "type": "Int32",
+      "description": "Số lượng cờ RST trong luồng."
+    },
+    {
+      "name": "attack.label",
+      "type": "String",
+      "description": "[CẢNH BÁO BẮT BUỘC]: Đây là nhãn Ground Truth. TUYỆT ĐỐI KHÔNG dùng cột này để 'tìm kiếm' hoặc 'phát hiện' dấu hiệu tấn công. CHỈ ĐƯỢC PHÉP dùng cột này khi user CÓ YÊU CẦU RÕ RÀNG về việc 'đối chiếu nhãn', 'so sánh các loại label', hoặc 'đánh giá dataset'.",
+      "restricted": true,
+      "restricted_condition": "Chỉ dùng khi user yêu cầu rõ ràng về việc đối chiếu nhãn, so sánh các loại label, hoặc đánh giá dataset. Không dùng cột này để tự phát hiện/tìm kiếm tấn công.",
+      "enum_values": [
+        "BENIGN",
+        "PortScan",
+        "DDoS",
+        "Infiltration",
+        "SSH-Patator",
+        "DoS Hulk",
+        "DoS GoldenEye",
+        "Heartbleed",
+        "DoS slowloris",
+        "DoS Slowhttptest",
+        "Web Attack – XSS",
+        "Web Attack – Sql Injection",
+        "Web Attack – Brute Force",
+        "Bot",
+        "FTP-Patator"
+      ]
+    }
+  ]
+}

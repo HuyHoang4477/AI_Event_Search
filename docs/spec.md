@@ -1,5 +1,19 @@
 # Planning đồ án: AI Event Search & Investigation Platform
 
+> ⚠️ **Đây là đề cương GỐC, giữ nguyên để đối chiếu.** Bốn điểm dưới đây đã
+> thay đổi trong quá trình làm; phần mô tả hệ thống **thật** nằm ở
+> [ai_module.md](ai_module.md) và [architecture.md](architecture.md).
+>
+> | Đề cương gốc | Đã làm | Vì sao đổi |
+> |---|---|---|
+> | Elasticsearch DSL / KQL | **ClickHouse SQL** | log an ninh là bài toán quét khối lớn theo cột; ClickHouse nhanh hơn hẳn cho việc đếm, và có `ROW POLICY` để cách ly khách hàng ở tầng CSDL |
+> | Fine-tune QLoRA Qwen2.5-3B | **Ép JSON theo mẫu, không fine-tune** | fine-tune là một dự án 3 tuần riêng. Thiết kế phiếu truy vấn đạt **96,7%** câu hợp lệ mà không cần fine-tune — fine-tune là hướng phát triển tiếp |
+> | 300 câu benchmark | **60 câu viết tay** (35 giữ kín) | 60 câu viết tay kiểm tra chéo được; 300 câu sinh tự động thì không. Và bộ sinh tự kiểm đáp án bằng chính hàng rào đã bắt được **31/60 đáp án ban đầu sai** |
+> | AI sinh truy vấn trực tiếp | **AI điền phiếu, máy dịch ra SQL** | lệnh nguy hiểm không nằm trong ngôn ngữ AI được phép nói — đây là luận điểm an toàn chính của đề tài |
+>
+> Thu hẹp có lý do và nêu rõ thì chấp nhận được; im lặng không giao thì không.
+
+
 ## 1. Mục tiêu
 
 Xây dựng nền tảng SOC hỗ trợ tìm kiếm, thống kê và điều tra log/event

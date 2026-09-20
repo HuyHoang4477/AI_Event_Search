@@ -1,0 +1,6 @@
+Mar  7 03:04:55 fw-edge-01 filterlog[8421]: action=block interface=igb0 proto=tcp srcip=203.0.113.45 srcport=41100 dstip=10.0.0.10 dstport=22 tcpflags=S length=60
+Mar  7 03:04:56 fw-edge-01 filterlog[8421]: action=block interface=igb0 proto=tcp srcip=203.0.113.45 srcport=41102 dstip=10.0.0.10 dstport=23 tcpflags=S length=60
+Mar  7 03:04:56 fw-edge-01 filterlog[8421]: action=block interface=igb0 proto=tcp srcip=203.0.113.45 srcport=41104 dstip=10.0.0.10 dstport=25 tcpflags=S length=60
+Mar  7 03:04:57 fw-edge-01 filterlog[8421]: action=pass interface=igb0 proto=tcp srcip=203.0.113.45 srcport=41106 dstip=10.0.0.10 dstport=80 tcpflags=SA length=60
+Mar  7 03:04:58 fw-edge-01 filterlog[8421]: action=block interface=igb0 proto=udp srcip=203.0.113.45 srcport=41108 dstip=10.0.0.10 dstport=161 tcpflags= length=52
+Mar  7 03:05:01 fw-edge-01 filterlog[8422]: action=pass interface=igb1 proto=tcp srcip=10.0.0.55 srcport=52001 dstip=10.0.0.10 dstport=443 tcpflags=SA length=60

@@ -1,203 +1,200 @@
-# 🔍 AI Event Search & Investigation Platform
+# AI Event Search
 
-> Nền tảng SOC (Security Operations Center) hỗ trợ tìm kiếm, thống kê và điều tra log/event bằng ngôn ngữ tự nhiên — chuyển đổi tự động sang Elasticsearch DSL/KQL và trực quan hóa kết quả theo thời gian thực.
+> Trợ lý AI cho trung tâm giám sát an ninh: hỏi log bằng **tiếng Việt** thay vì
+> viết SQL, và tự động ánh xạ hành vi tấn công vào khung **MITRE ATT&CK**.
+>
+> Đồ án thực tập cơ sở · Học viện Kỹ thuật Mật mã
 
-[![Status](https://img.shields.io/badge/status-in%20development-yellow)]()
-[![License](https://img.shields.io/badge/license-MIT-blue)]()
-[![Model](https://img.shields.io/badge/model-Qwen2.5--3B--Instruct-orange)]()
-
----
-
-## 📌 Mục tiêu
-
-Xây dựng một nền tảng cho phép các kỹ sư an ninh mạng (SOC Analyst) tìm kiếm và điều tra log/event bằng **ngôn ngữ tự nhiên** thay vì phải viết trực tiếp Elasticsearch DSL hay KQL. Hệ thống sử dụng mô hình ngôn ngữ được fine-tune chuyên biệt để chuyển đổi câu hỏi tự nhiên (bao gồm tiếng Việt) thành truy vấn có cấu trúc, đồng thời cung cấp dashboard, tóm tắt kết quả và audit log đầy đủ.
-
-**Điểm nổi bật:**
-- 🧠 Natural Language → Elasticsearch DSL, có hiển thị prompt và DSL sinh ra để minh bạch
-- 🛡️ Graceful Fallback: khi AI lỗi, hệ thống vẫn hoạt động ổn định qua DSL/KQL Search thủ công
-- 📊 Dashboard trực quan: Top IP/User/Host, phân bố mức độ nghiêm trọng, timeline sự kiện
-- 📝 Audit log đầy đủ cho mọi truy vấn (user, prompt, DSL, latency, số lượng kết quả)
-- 🇻🇳 Hỗ trợ truy vấn bằng tiếng Việt
+**233 test đạt · 43 điểm cuối API · 4 nguồn log · 3 kỹ thuật MITRE**
 
 ---
 
-## 🏗️ Kiến trúc hệ thống
+## Hệ thống làm gì
 
-```text
-                React / Next.js
-                       |
-                 REST API Gateway
-                       |
-        +--------------+--------------+
-        |                             |
-   Search Service                 AI Service
-        |                             |
-        |                     Qwen2.5-3B Fine-tuned
-        |
-   Query Validator
-        |
-        v
-     OpenSearch
-        |
-        v
-     ECS Event Index
-        ^
-        |
-   Ingestion Service
-```
+Chuyên viên gõ:
 
-| Thành phần | Vai trò |
-|---|---|
-| **React / Next.js** | Giao diện người dùng: search, dashboard, drill-down |
-| **REST API Gateway** | Điểm vào duy nhất, định tuyến request tới các service |
-| **Search Service** | Xử lý DSL/KQL search, pagination, export CSV |
-| **AI Service** | Chuyển NL → DSL bằng Qwen2.5-3B fine-tuned |
-| **Query Validator** | Kiểm tra tính hợp lệ của DSL trước khi thực thi |
-| **OpenSearch** | Lưu trữ và truy vấn event theo chuẩn ECS |
-| **Ingestion Service** | Nhận, chuẩn hóa (ECS) và nạp log vào OpenSearch |
+> *"Đêm qua có IP nào đăng nhập hỏng nhiều lần rồi sau đó đăng nhập thành công
+> không?"*
+
+Hệ thống trả về một biểu đồ, một câu SQL đọc được, và một kết luận:
+
+> **T1110 Brute Force → T1078 Valid Accounts · Nghiêm trọng**
+>
+> IP `203.0.113.45` thực hiện chuỗi tấn công 3 giai đoạn nhắm vào máy `mail`:
+> 03:05 quét 412 đường dẫn web (T1046) → 03:12 dò mật khẩu SSH 87 lần (T1110)
+> → 03:14 **đăng nhập thành công** tài khoản `jhall` (T1078).
+>
+> Khuyến nghị: khoá tài khoản `jhall` (M1027), chặn IP tại tường lửa.
+
+Và trong suốt quá trình đó, **AI chưa bao giờ nhìn thấy một dòng log gốc nào.**
 
 ---
 
-## 🧩 Các module chức năng
+## Luận điểm chính: AI không thấy log thô
 
-### 1. Ingestion
-- REST API ingest log
-- Bulk ingest
-- Chuẩn hóa theo ECS (Elastic Common Schema)
-- Validate dữ liệu đầu vào
+Đây là đóng góp của đề tài, và nó được ép ở **tầng kiến trúc**, không phải bằng
+cách dặn mô hình đừng đọc. Bốn lớp độc lập:
 
-### 2. Search
-- Elasticsearch DSL
-- KQL (Kibana Query Language)
-- Pagination
-- Export kết quả ra CSV
+| Lớp | Cơ chế | Chặn được gì |
+|---|---|---|
+| **1** | **Phiếu truy vấn** không có ô nào để liệt kê dòng log | AI không diễn đạt nổi câu hỏi lấy dòng thô |
+| **2** | **Kiểu dữ liệu** — `to_llm_context()` chỉ nhận kết quả đã tổng hợp | lọt qua lớp 1 thì cũng không vào được prompt |
+| **3** | **Chứng minh tự động** câu SQL chỉ trả về số liệu tổng hợp | câu lệnh sửa tay |
+| **4** | **Quyền cơ sở dữ liệu** — tài khoản AI không được đọc bảng log gốc | mọi lớp trên đều hỏng |
 
-### 3. AI Search
-- Natural Language → Elasticsearch DSL
-- Hiển thị prompt gốc và DSL sinh ra (transparency)
-- Validate DSL trước khi thực thi trên OpenSearch
-
-### 4. Graceful Fallback
-- Luồng ưu tiên: **AI Search → DSL Search → KQL Search**
-- Khi AI Service gặp lỗi, hệ thống tự động cho phép người dùng chuyển sang DSL/KQL mà không gián đoạn nghiệp vụ
-
-### 5. Summarization
-- Tóm tắt kết quả truy vấn
-- Xác định Top User / IP / Host
-- Phát hiện điểm bất thường (anomaly)
-
-### 6. Dashboard
-- Top IP, Top User, Top Host
-- Severity Distribution
-- Event Timeline
-
-### 7. Audit
-- Ghi nhận: User, Prompt, DSL, Latency, Result Count
-
----
-
-## 📂 Dataset
-
-### Event Dataset
-Nguồn dữ liệu log phục vụ demo và benchmark:
-- Sysmon
-- Zeek
-- Suricata
-- Wazuh
-- Elastic Sample Data
-
-**Mục tiêu:** ≥ 100.000 events
-
-### Fine-tune Dataset
-- 10.000–20.000 cặp Natural Language → DSL
-
-### Benchmark Set
-- 300 prompt, bao gồm các nhóm:
-  - Search cơ bản
-  - Aggregation
-  - Time Range
-  - Boolean Query
-  - Tiếng Việt
-
----
-
-## 🤖 AI Component
-
-| Hạng mục | Chi tiết |
-|---|---|
-| **Base Model** | Qwen2.5-3B-Instruct |
-| **Phương pháp fine-tune** | QLoRA |
-| **Framework** | Unsloth |
-| **Môi trường huấn luyện** | Kaggle / Google Colab |
-
-### Tiêu chí đánh giá
-- Valid JSON
-- Valid DSL
-- Intent Accuracy
-- Field Accuracy
-- Aggregation Accuracy
-- Execution Success Rate
-- Exact Match
-
----
-
-## 🗓️ Timeline (6 tháng)
-
-| Tháng | Nội dung chính |
-|---|---|
-| **1** | Backend, ECS, Ingestion, OpenSearch, DSL Search |
-| **2** | KQL, Search API, Event Detail, Export CSV |
-| **3** | AI Service, Prompt Engineering, NL → DSL, Query Validation, Graceful Fallback |
-| **4** | Xây dataset, Fine-tune, Benchmark, Đánh giá Base vs Fine-tuned |
-| **5** | Dashboard, Charts, AI Summary, Query History, Audit Log |
-| **6** | Docker Compose, Swagger, Testing, Monitoring, Demo, Báo cáo |
-
----
-
-## 🎬 Kịch bản Demo
-
-### Demo 1 — Brute Force Detection
-AI Search → sinh DSL → hiển thị Chart → tóm tắt kết quả (Summary)
-
-### Demo 2 — Threat Hunting
-Drill-down vào từng Event → xem Timeline liên quan
-
-### Demo 3 — AI Down (Fallback)
-Mô phỏng AI Service gặp sự cố → hệ thống tự động chuyển sang DSL/KQL Search, đảm bảo nghiệp vụ không gián đoạn
-
----
-
-## 📦 Deliverables
-
-- [ ] Docker Compose (triển khai toàn bộ hệ thống)
-- [ ] OpenAPI / Swagger Documentation
-- [ ] AI Search (NL → DSL)
-- [ ] DSL/KQL Search
-- [ ] Dashboard trực quan
-- [ ] Summarization Engine
-- [ ] Audit Log
-- [ ] Fine-tuned Model (Qwen2.5-3B)
-- [ ] Benchmark Report
-- [ ] Demo Video
-
----
-
-## 🚀 Getting Started
-
-> *Phần này sẽ được cập nhật khi hệ thống bắt đầu triển khai (dự kiến từ Tháng 1).*
+Lớp 4 là lớp quyết định, và kiểm chứng được bằng một lệnh:
 
 ```bash
-# Clone repository
-git clone <repo-url>
-cd ai-event-search-platform
-
-# Khởi chạy toàn bộ hệ thống bằng Docker Compose
-docker compose up -d
+clickhouse-client -u soc_ai_acme --query "SELECT raw_source FROM soc.event_raw LIMIT 1"
+# → Not enough privileges
 ```
+
+Lệnh đối chứng cho thấy giới hạn là **có chọn lọc theo tài khoản**, không phải
+khoá sạch mọi thứ:
+
+```bash
+clickhouse-client -u soc_explorer_acme --query "SELECT count() FROM soc.event_raw"
+# → chạy được
+```
+
+> Dòng log hiện trên trình duyệt của chuyên viên **không phải** rò rỉ — đó là
+> công việc của họ. Dòng log gửi cho mô hình ngôn ngữ mới là.
 
 ---
 
-## 📄 License
+## Kết quả đo được
 
-Dự án được phát hành theo giấy phép MIT — xem chi tiết tại file `LICENSE`.
-#
+| Bộ đánh giá | Quy mô | Kết quả |
+|---|---|---|
+| Ánh xạ MITRE | 40 tình huống (15 lành tính) | chỉ ngưỡng **92,5%** · ngưỡng+AI **100%** · báo động giả **0%** |
+| Thử vượt rào | 32 ca (6/10 tiếng Việt) | **20/20** chặn · chặn nhầm **0%** |
+| Hỏi tự nhiên → SQL | 60 câu (35 giữ kín) | **96,7%** sinh được câu hợp lệ · 28,3% đúng hoàn toàn |
+| RAG câu hỏi mẫu | so sánh có/không | **kết quả âm**: 28,3% với RAG so với 30,0% không RAG |
+
+Chi tiết và cách đọc từng con số: [docs/evaluation.md](docs/evaluation.md).
+
+> Hai kết quả được báo cáo **trung thực dù không có lợi**: ngưỡng không cần AI
+> đã đạt 92,5%, nên giá trị của AI ở đây không nằm ở độ chính xác phân loại mà
+> ở việc gán đúng nhánh con, dựng được chuỗi tấn công, và khuyến nghị có mã
+> MITRE. Và RAG câu hỏi mẫu **làm kết quả tệ đi** — nêu ra vì một kết quả âm
+> được đo cẩn thận vẫn là một kết quả.
+
+---
+
+## Tài liệu
+
+| Đọc cái gì | Khi nào |
+|---|---|
+| [docs/ai_module.md](docs/ai_module.md) | hệ thống **làm gì** — luồng đầy đủ, giải thích cho người chưa đọc code |
+| [docs/architecture.md](docs/architecture.md) | code **nằm ở đâu** — cây thư mục, vai trò từng file |
+| [docs/ingestion_module.md](docs/ingestion_module.md) | đường **nạp dữ liệu** — quy tắc ánh xạ, AI gợi ý, thư viện mẫu |
+| [docs/evaluation.md](docs/evaluation.md) | **số liệu** cho báo cáo |
+| [docs/checklist.md](docs/checklist.md) | **còn phải làm gì** + bẫy vận hành trên Windows |
+| [docs/spec.md](docs/spec.md) | đề cương gốc + phần điều chỉnh phạm vi |
+| [README_SETUP.md](README_SETUP.md) | dựng môi trường |
+
+---
+
+## Kiến trúc
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│ GIAO DIỆN     Next.js 15 · 6 trang                           │
+└───────────────────────────┬──────────────────────────────────┘
+┌───────────────────────────▼──────────────────────────────────┐
+│ API           FastAPI · 43 điểm cuối                         │
+│               tenant lấy từ token, không bao giờ từ body     │
+└───────────────────────────┬──────────────────────────────────┘
+        ┌───────────────────┼───────────────────┐
+┌───────▼──────┐  ┌─────────▼────────┐  ┌───────▼───────────┐
+│ TÁC TỬ       │  │ TRUY VẤN         │  │ DỮ LIỆU           │
+│ 2 tác tử     │  │ phiếu → SQL →    │  │ YAML → ánh xạ →   │
+│ 14 công cụ   │  │ 4 lớp kiểm duyệt │  │ 57 cột chuẩn      │
+└───────┬──────┘  └─────────┬────────┘  └───────┬───────────┘
+        └───────────────────┼───────────────────┘
+┌───────────────────────────▼──────────────────────────────────┐
+│ ClickHouse  log + bảng đếm sẵn  │  PostgreSQL  vận hành      │
+└──────────────────────────────────────────────────────────────┘
+```
+
+**Luồng một lượt hỏi:**
+
+```
+plan ⟲ (≤5 lượt công cụ) → ⏸ CHỜ NGƯỜI DUYỆT → chạy → vẽ → phân tích an ninh
+```
+
+Chốt chờ duyệt **sống qua việc khởi động lại server**, vì trạng thái được ghi
+vào PostgreSQL sau mỗi bước.
+
+---
+
+## Bốn quyết định thiết kế đáng nói
+
+**1. Bắt AI điền phiếu JSON thay vì viết SQL.** Phiếu không có ô `select_fields`
+và không có `intent="search"` — về cấu trúc không có cách nào trả về một dòng
+log. Lệnh nguy hiểm không nằm trong ngôn ngữ mà AI được phép nói. Phụ phẩm:
+mô hình nhỏ điền được một JSON 10 ô, trong khi viết SQL ClickHouse đúng thì
+không.
+
+**2. Danh sách công cụ CHÍNH LÀ hàng rào an toàn.** Không có `run_sql`, không
+có `read_file`, không có `http_get`. Có test tự động khẳng định điều đó, để
+không ai thêm một công cụ "cho tiện lúc gỡ lỗi".
+
+**3. Tự viết lớp điều phối ~200 dòng thay vì dùng LangGraph.** Tuyên bố của đề
+tài là "thay được bất kỳ AI nào" — nếu lớp trừu tượng *chính là* một thư viện
+có sẵn thì đóng góp chỉ còn là một dòng `import`.
+
+**4. AI thiết kế quy tắc ánh xạ, không thực thi quy tắc.** Lúc nạp hàng triệu
+dòng chỉ có YAML chạy. Kết quả phải lặp lại được, và log thô không được rời
+khỏi hệ thống.
+
+---
+
+## Chạy thử
+
+```bash
+# 1. Cơ sở dữ liệu
+docker compose up -d clickhouse postgres
+uv run python -m app.data.migrate          # bảng ClickHouse
+uv run python -m app.db.migrate            # bảng PostgreSQL
+
+# 2. Tri thức + mẫu (một lần)
+uv run python -m app.rag.ingest_mitre      # 51 MB STIX → 117 đoạn
+uv run python eval/build_gold.py
+uv run python -m app.rag.ingest_examples
+uv run python -m app.data.seed_templates
+
+# 3. Dữ liệu demo
+uv run python -m app.data.load --all       # 584 sự kiện, 4 nguồn
+
+# 4. Kiểm chứng
+uv run python scripts/verify_clickhouse.py # 30/30
+uv run python scripts/verify_postgres.py   #   8/8
+uv run pytest -q                           # 233 test
+
+# 5. Chạy
+uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+cd frontend && npm run dev                 # http://localhost:3000
+```
+
+Chi tiết môi trường và biến cấu hình: [README_SETUP.md](README_SETUP.md).
+
+⚠️ **Dùng `127.0.0.1`, không dùng `localhost`.** Đo được trên Windows:
+`127.0.0.1` mất 44 ms, `localhost` mất 10.070 ms — vì Windows thử IPv6 `::1`
+trước rồi mới lùi về IPv4.
+
+⚠️ **Nếu API trả 404 ở điểm cuối vừa thêm**, kiểm `curl 127.0.0.1:8000/health`
+xem trường `endpoints` có đúng 43 không. Tiến trình con mồ côi của
+`uvicorn --reload` vẫn giữ cổng và chạy code cũ. Cách dọn: xem
+[docs/checklist.md](docs/checklist.md).
+
+---
+
+## Công nghệ
+
+Python 3.12 · uv · FastAPI · pydantic v2 · sqlglot · ClickHouse 26.8 ·
+PostgreSQL 16 · Next.js 15 · Tailwind · Recharts · react-query
+
+**Nhà cung cấp mô hình:** OpenAI, DeepSeek, Gemini, Groq, Ollama, vLLM
+(một lớp phủ tương thích OpenAI) + Anthropic. Đổi nhà cung cấp là đổi một biến
+môi trường.

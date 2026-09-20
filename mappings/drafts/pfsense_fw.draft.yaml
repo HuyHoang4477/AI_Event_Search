@@ -1,0 +1,56 @@
+# BẢN NHÁP tự sinh cho nguồn 'pfsense_fw'.
+# Định dạng dò được: text (mẫu 'syslog_bsd', khớp 100%)
+# 11/14 trường đoán được cột đích.
+#
+# PHẢI xem lại trước khi duyệt. Những trường không đoán được nằm ở
+# cuối file dưới dạng chú thích — hoặc ánh xạ tay, hoặc để chúng tự
+# rơi vào extra_fields.
+
+id: pfsense_fw
+version: 1
+display_name: "TODO — mô tả nguồn log này"
+
+observer:
+  vendor: "TODO"
+  product: "TODO"
+  type: "TODO"   # endpoint | network | firewall | ids | webserver
+
+parse:
+  format: text
+  patterns:
+    - name: syslog_bsd
+      regex: |
+        ^(?P<syslog_ts>\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2})\s+(?P<host>\S+)\s+(?P<program>[\w\-/]+)(?:\[(?P<pid>\d+)\])?:\s+(?P<msg>.*)$
+  on_no_match: keep_unparsed
+
+map:
+  timestamp: {from: syslog_ts, type: datetime, parse: syslog_bsd, year_hint: from_filename}   # fill=100%, samples=['Mar  7 03:04:55', 'Mar  7 03:04:56']
+  host_name: {from: host, type: str}   # fill=100%, samples=['fw-edge-01']
+  process_pid: {from: pid, type: uint16}   # fill=100%, samples=['8421', '8422']
+  message: {from: msg, type: str}   # fill=100%, samples=['action=block interface=igb0 proto=tcp srcip=203.0.113.45 srcport=41100 dstip=10.0.0.10 dstport=22 tcpflags=S length=60', 'action=block interface=igb0 proto=tcp srcip=203.0.113.45 srcport=41102 dstip=10.0.0.10 dstport=23 tcpflags=S length=60']
+  event_action: {from: action, type: str}   # fill=100%, samples=['block', 'pass']
+  network_transport: {from: proto, type: str}   # fill=100%, samples=['tcp', 'udp']
+  source_ip: {from: srcip, type: ipv4}   # fill=100%, samples=['203.0.113.45', '10.0.0.55']
+  source_port: {from: srcport, type: uint16}   # fill=100%, samples=['41100', '41102']
+  destination_ip: {from: dstip, type: ipv4}   # fill=100%, samples=['10.0.0.10']
+  destination_port: {from: dstport, type: uint16}   # fill=100%, samples=['22', '23']
+  network_connection_state: {from: tcpflags, type: str}   # fill=83%, samples=['S', 'SA']
+  event_category: {const: "TODO"}   # authentication | network | process | web | file
+  event_kind: {const: event}
+
+# Không đoán được cột đích — xem lại thủ công:
+#   program                      type=str      fill=100%  vd: ['filterlog']
+#   interface                    type=str      fill=100%  vd: ['igb0', 'igb1']
+#   length                       type=uint16   fill=100%  vd: ['60', '52']
+
+extra_fields:
+  mode: rest
+  prefix: "pfsense_fw."
+
+event_id:
+  strategy: hash
+  fields: [timestamp, host_name, source_ip, source_port]
+
+quality:
+  - {check: parse_rate, threshold: 0.95, severity: error}
+  - {check: not_null, column: timestamp, threshold: 1.00, severity: error}

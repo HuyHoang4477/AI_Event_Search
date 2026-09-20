@@ -3,11 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+
+import { getProvider } from "@/lib/api/chat";
 
 const NAV = [
   {
     href: "/dashboard",
-    label: "Dashboard",
+    label: "Tổng quan",
     icon: (
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <rect x="3" y="3" width="7" height="7" rx="1.5" />
@@ -18,8 +21,19 @@ const NAV = [
     ),
   },
   {
+    href: "/ingest",
+    label: "Nạp dữ liệu",
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 3v12" />
+        <path d="m8 11 4 4 4-4" />
+        <path d="M3 17v2a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2" />
+      </svg>
+    ),
+  },
+  {
     href: "/search",
-    label: "Search",
+    label: "Điều tra",
     icon: (
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <circle cx="11" cy="11" r="7" />
@@ -29,7 +43,7 @@ const NAV = [
   },
   {
     href: "/audit",
-    label: "Audit Log",
+    label: "Nhật ký",
     icon: (
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
@@ -47,15 +61,19 @@ function SidebarBrand() {
   return (
     <div className="px-2 pb-6 pt-2">
       {/* Logo mark */}
-      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400/20 to-violet-500/20 border border-cyan-400/20">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="hsl(174, 96%, 55%)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-teal-50 to-violet-50 border border-teal-200">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="hsl(173, 80%, 36%)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
         </svg>
       </div>
-      <div className="text-[10px] font-semibold uppercase tracking-[0.25em] text-cyan-300/70">SOC Platform</div>
+      <div className="text-[10px] font-semibold uppercase tracking-[0.25em] text-teal-700">Nền tảng SOC</div>
       <div className="mt-1 text-lg font-bold gradient-text">AI Event Search</div>
-      <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
-        OCSF-native investigation, NL→DSL, dashboards & audit.
+      {/* Dòng cũ ghi "OCSF-native, NL→DSL" — sai cả hai: bộ tên cột là ECS
+          gạch dưới, và hệ thống sinh SQL ClickHouse chứ không phải DSL của
+          Elasticsearch. Nhãn sai trên màn hình là thứ hội đồng đọc trước khi
+          đọc báo cáo. */}
+      <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">
+        Hỏi log bằng tiếng Việt · sinh SQL ClickHouse · ánh xạ MITRE ATT&amp;CK
       </p>
     </div>
   );
@@ -63,19 +81,49 @@ function SidebarBrand() {
 
 /* ─── AI Status Indicator ────────────────────────────────────────── */
 function AIStatus() {
+  // Badge này TỪNG ghi cứng "Qwen 2.5-3B" và "OCSF v1.3" — cả hai đều sai:
+  // mô hình đang dùng đọc từ cấu hình máy chủ, còn bộ tên cột là ECS gạch
+  // dưới chứ không phải OCSF. Một badge ghi cứng là thứ sẽ nói dối đúng lúc
+  // bảo vệ, khi có người hỏi "đang chạy model nào vậy?".
+  const { data, isError, isLoading } = useQuery({
+    queryKey: ["provider"],
+    queryFn: getProvider,
+    staleTime: 60000,
+    retry: 1
+  });
+
+  const online = Boolean(data?.available) && !isError;
+  // Phân biệt ĐANG TẢI với CHƯA CẤU HÌNH. Lúc dựng trang phía máy chủ thì
+  // chưa có dữ liệu, mà hiện luôn "Chưa cấu hình mô hình" thì người dùng
+  // tưởng hỏng trong khi nó chỉ đang hỏi.
+  const nhan = isLoading
+    ? "Đang kiểm tra…"
+    : online
+      ? "AI đang sẵn sàng"
+      : "Chưa cấu hình mô hình";
+
   return (
-    <div className="mx-2 mt-auto rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
+    <div className="mx-2 mt-auto rounded-xl border border-slate-200 bg-slate-50 p-3">
       <div className="flex items-center gap-2">
         <span className="relative flex h-2 w-2">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
-          <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+          {online && (
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60" />
+          )}
+          <span
+            className={
+              "relative inline-flex h-2 w-2 rounded-full " +
+              (online ? "bg-emerald-500" : "bg-slate-500")
+            }
+          />
         </span>
-        <span className="text-[11px] font-medium text-slate-300">AI Service Online</span>
+        <span className="text-[11px] font-medium text-slate-700">
+          {nhan}
+        </span>
       </div>
       <div className="mt-2 flex items-center gap-2 text-[10px] text-slate-500">
-        <span>Qwen 2.5-3B</span>
+        <span>{data?.model ?? "—"}</span>
         <span>·</span>
-        <span>OCSF v1.3</span>
+        <span>{data?.provider ?? "chưa rõ"}</span>
       </div>
     </div>
   );
@@ -84,7 +132,7 @@ function AIStatus() {
 /* ─── Mobile Hamburger ───────────────────────────────────────────── */
 function HamburgerButton({ open, onClick }) {
   return (
-    <button onClick={onClick} className="lg:hidden flex flex-col gap-1.5 p-2 rounded-lg hover:bg-white/5 transition" aria-label="Toggle menu">
+    <button onClick={onClick} className="lg:hidden flex flex-col gap-1.5 p-2 rounded-lg hover:bg-slate-100 transition" aria-label="Toggle menu">
       <span className={`block h-0.5 w-5 bg-slate-300 transition-transform ${open ? "translate-y-2 rotate-45" : ""}`} />
       <span className={`block h-0.5 w-5 bg-slate-300 transition-opacity ${open ? "opacity-0" : ""}`} />
       <span className={`block h-0.5 w-5 bg-slate-300 transition-transform ${open ? "-translate-y-2 -rotate-45" : ""}`} />
@@ -94,11 +142,12 @@ function HamburgerButton({ open, onClick }) {
 
 /* ─── Page Title Map ─────────────────────────────────────────────── */
 function getPageTitle(pathname) {
-  if (pathname?.startsWith("/dashboard")) return "Dashboard";
-  if (pathname?.startsWith("/search")) return "Investigation Search";
-  if (pathname?.startsWith("/audit")) return "Audit Log";
-  if (pathname?.startsWith("/events")) return "Event Detail";
-  if (pathname?.startsWith("/login")) return "Authentication";
+  if (pathname?.startsWith("/dashboard")) return "Tổng quan";
+  if (pathname?.startsWith("/ingest")) return "Nạp dữ liệu";
+  if (pathname?.startsWith("/search")) return "Điều tra";
+  if (pathname?.startsWith("/audit")) return "Nhật ký kiểm toán";
+  if (pathname?.startsWith("/events")) return "Chi tiết sự kiện";
+  if (pathname?.startsWith("/login")) return "Chọn danh tính";
   return "AI Event Search";
 }
 
@@ -109,9 +158,9 @@ export function AppShell({ children }) {
   const pageTitle = getPageTitle(pathname);
 
   return (
-    <div className="min-h-screen text-slate-100 grid-bg">
+    <div className="min-h-screen text-slate-900 grid-bg">
       {/* ── Desktop Sidebar ─────────────────────────────────────── */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[var(--sidebar-w)] flex-col border-r border-white/[0.06] bg-[hsl(222,47%,5%)]/90 backdrop-blur-xl lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[var(--sidebar-w)] flex-col border-r border-slate-200 bg-white lg:flex">
         <div className="flex flex-1 flex-col gap-2 overflow-y-auto px-3 py-5">
           <SidebarBrand />
 
@@ -128,10 +177,10 @@ export function AppShell({ children }) {
                   className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all duration-200 ${
                     active
                       ? "nav-active"
-                      : "text-slate-400 hover:bg-white/[0.04] hover:text-slate-200"
+                      : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
                   }`}
                 >
-                  <span className={`transition-colors ${active ? "text-cyan-400" : "text-slate-500 group-hover:text-slate-300"}`}>
+                  <span className={`transition-colors ${active ? "text-teal-600" : "text-slate-500 group-hover:text-slate-700"}`}>
                     {item.icon}
                   </span>
                   {item.label}
@@ -145,12 +194,12 @@ export function AppShell({ children }) {
           <AIStatus />
 
           {/* User section */}
-          <Link href="/login" className="mt-3 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-400 hover:bg-white/[0.04] hover:text-slate-200 transition">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-500/20 to-violet-500/20 text-xs font-bold text-cyan-300">
+          <Link href="/login" className="mt-3 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-teal-50 to-violet-50 text-xs font-bold text-teal-700">
               SA
             </div>
             <div>
-              <div className="text-[12px] font-medium text-slate-300">SOC Analyst</div>
+              <div className="text-[12px] font-medium text-slate-700">SOC Analyst</div>
               <div className="text-[10px] text-slate-500">analyst@corp.local</div>
             </div>
           </Link>
@@ -160,8 +209,8 @@ export function AppShell({ children }) {
       {/* ── Mobile Overlay ──────────────────────────────────────── */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 flex w-72 flex-col border-r border-white/[0.06] bg-[hsl(222,47%,5%)] shadow-2xl animate-fade-in">
+          <div className="absolute inset-0 bg-slate-900/30" onClick={() => setMobileOpen(false)} />
+          <aside className="absolute inset-y-0 left-0 flex w-72 flex-col border-r border-slate-200 bg-white shadow-2xl animate-fade-in">
             <div className="flex flex-1 flex-col gap-2 overflow-y-auto px-3 py-5">
               <SidebarBrand />
               <nav className="flex flex-col gap-1 mt-4">
@@ -173,10 +222,10 @@ export function AppShell({ children }) {
                       href={item.href}
                       onClick={() => setMobileOpen(false)}
                       className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all ${
-                        active ? "nav-active" : "text-slate-400 hover:bg-white/[0.04] hover:text-slate-200"
+                        active ? "nav-active" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
                       }`}
                     >
-                      <span className={active ? "text-cyan-400" : "text-slate-500"}>{item.icon}</span>
+                      <span className={active ? "text-teal-600" : "text-slate-500"}>{item.icon}</span>
                       {item.label}
                     </Link>
                   );
@@ -193,29 +242,29 @@ export function AppShell({ children }) {
       {/* ── Main Content ────────────────────────────────────────── */}
       <div className="lg:pl-[var(--sidebar-w)]">
         {/* Header */}
-        <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[hsl(222,47%,5%)]/80 backdrop-blur-xl">
+        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/80 backdrop-blur-xl">
           <div className="flex items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
             <div className="flex items-center gap-3">
               <HamburgerButton open={mobileOpen} onClick={() => setMobileOpen(!mobileOpen)} />
               <div>
-                <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-300/60">
+                <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-teal-700/60">
                   AI Event Search
                 </div>
-                <h1 className="text-base font-semibold text-slate-100 sm:text-lg">{pageTitle}</h1>
+                <h1 className="text-base font-semibold text-slate-900 sm:text-lg">{pageTitle}</h1>
               </div>
             </div>
 
             {/* Header pills — mini stats */}
             <div className="hidden items-center gap-2 md:flex">
-              <div className="flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-[11px]">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse-dot" />
-                <span className="text-slate-400">24,831 events</span>
+              <div className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px]">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse-dot" />
+                <span className="text-slate-500">24,831 events</span>
               </div>
-              <div className="flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-[11px]">
+              <div className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px]">
                 <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse-dot" />
-                <span className="text-slate-400">47 alerts</span>
+                <span className="text-slate-500">47 alerts</span>
               </div>
-              <div className="flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-[11px]">
+              <div className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px]">
                 <span className="text-slate-500">OCSF v1.3</span>
               </div>
             </div>
@@ -228,8 +277,8 @@ export function AppShell({ children }) {
                   href={item.href}
                   className={`rounded-full px-2.5 py-1.5 text-[11px] transition ${
                     pathname?.startsWith(item.href)
-                      ? "bg-cyan-400/10 text-cyan-200 border border-cyan-300/20"
-                      : "text-slate-400 border border-transparent"
+                      ? "bg-teal-50 text-cyan-200 border border-teal-200"
+                      : "text-slate-500 border border-transparent"
                   }`}
                 >
                   {item.label}

@@ -1,0 +1,90 @@
+id: winsec_logon
+version: 1
+display_name: "Đăng nhập Windows (Security 4624/4625)"
+
+observer:
+  vendor: Microsoft
+  product: Windows Security
+  type: endpoint
+
+# Nguồn JSONL: trường đã có sẵn tên, không cần regex.
+parse:
+  format: jsonl
+
+map:
+  timestamp: {from: TimeCreated, parse: iso8601, type: datetime}
+
+  event_code: {from: EventCode, type: str}
+
+  event_outcome:
+    from: EventCode
+    lookup:
+      "4624": success
+      "4625": failure
+      "4634": ""          # logoff, không phải kết quả xác thực
+    default: ""
+
+  event_action:
+    from: EventCode
+    lookup:
+      "4624": logon
+      "4625": logon
+      "4634": logoff
+    default: logon
+
+  event_category: {const: authentication}
+  event_kind:     {const: event}
+
+  # host_name = máy sự kiện XẢY RA TRÊN (máy bị tấn công).
+  host_name: {from: Computer, transform: [lower], type: str}
+
+  # observer_host = thiết bị GHI LẠI. Với Windows Security hai cái trùng nhau,
+  # nhưng phải khai báo tách bạch — log tường lửa thì chúng khác nhau, và nếu
+  # đổ chung thì câu hỏi "máy nào bị tấn công?" sẽ trả lời ra tên tường lửa
+  # (mục 2H.1).
+  observer_host: {from: Computer, transform: [lower], type: str}
+
+  user_name:   {from: TargetUserName, transform: [lower, strip_domain], type: str}
+  user_domain: {from: TargetDomainName, transform: [upper], type: str}
+
+  # 2 = đăng nhập tại chỗ, 3 = qua mạng, 10 = RDP.
+  # Phân biệt quan trọng: 3 và 10 là tấn công từ xa.
+  logon_type:   {from: LogonType, type: str}
+  auth_package: {from: AuthenticationPackageName, type: str}
+
+  source_ip:   {from: IpAddress, type: ipv4}
+  source_port: {from: IpPort, type: uint16}
+
+  # SubStatus là chi tiết đắt giá nhất của 4625: nó phân biệt được
+  # "sai mật khẩu" với "tài khoản không tồn tại" — tức phân biệt dò mật khẩu
+  # thường (T1110) với rải mật khẩu (T1110.003).
+  auth_failure_reason:
+    from: SubStatus
+    lookup:
+      "0xC000006A": bad_password      # tên đúng, mật khẩu sai
+      "0xC0000064": unknown_user      # tài khoản không tồn tại
+      "0xC0000072": locked            # tài khoản bị khoá
+      "0xC0000234": locked            # bị khoá do đăng nhập sai nhiều lần
+      "0xC0000071": expired           # mật khẩu hết hạn
+    default: ""
+
+  process_name: {from: ProcessName, transform: [basename], type: str}
+  message:      {from: _raw, type: str}
+
+extra_fields:
+  mode: rest
+  prefix: "winsec."
+
+event_id:
+  strategy: hash
+  fields: [timestamp, host_name, source_ip, source_port, user_name, event_code]
+
+quality:
+  - {check: not_null,  column: timestamp,  threshold: 1.00, severity: error}
+  - {check: fill_rate, column: user_name,  threshold: 0.95, severity: error}
+  - {check: fill_rate, column: event_code, threshold: 1.00, severity: error}
+  - {check: enum_closed, column: event_outcome,
+     values: ["success", "failure", ""], severity: error}
+  - {check: enum_closed, column: auth_failure_reason,
+     values: ["bad_password", "unknown_user", "locked", "expired", ""],
+     severity: error}

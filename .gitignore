@@ -8,4 +8,6 @@ node_modules/
 *.parquet
 *.xlsx
 !*sample*.csv
-!*sample*.parquet
+!*sample*.parquet.env
+data/mitre/_enterprise-attack-full.json
+.env

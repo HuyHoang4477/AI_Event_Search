@@ -1,6 +1,25 @@
 """Filter Bronze parquet data to the 18-column ECS/custom schema."""
 
+
 from __future__ import annotations
+
+# Windows dung cp1252 cho stdout khi ghi ra file, nen moi ky tu tieng Viet deu
+# lam script chet voi UnicodeEncodeError — va no CHI chet luc chuyen huong ra
+# file, khong chet khi in ra man hinh. Nghia la script chay tot luc thu, hong
+# dung luc sinh bao cao.
+#
+# Tu dat UTF-8 o day thay vi bat nguoi dung nho dat PYTHONIOENCODING.
+#
+# Khoi nay phai nam SAU `from __future__ import annotations` — cau lenh do bat
+# buoc la cau lenh dau tien cua file.
+import sys as _sys
+
+for _s in (_sys.stdout, _sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8")
+    except (AttributeError, ValueError):
+        pass
+
 import argparse
 from pathlib import Path
 import duckdb

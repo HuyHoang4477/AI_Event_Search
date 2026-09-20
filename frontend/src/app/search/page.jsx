@@ -1,11 +1,5 @@
-import { SearchBar } from "@/components/search/search-bar";
-import { ResultsTable } from "@/components/search/results-table";
+import { ChatThread } from "@/components/search/chat-thread";
 
 export default function SearchPage() {
-  return (
-    <div className="space-y-6">
-      <SearchBar />
-      <ResultsTable />
-    </div>
-  );
+  return <ChatThread />;
 }

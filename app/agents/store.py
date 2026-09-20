@@ -1,0 +1,260 @@
+"""Lưu trạng thái lượt chạy vào PostgreSQL.
+
+Đây chính là thứ mà "checkpointer" của LangGraph làm — chỉ khác là ta sở hữu
+nó và đọc được từng dòng.
+
+Lưu sau MỖI bước, nên chốt chờ người duyệt sống qua việc khởi động lại server,
+và frontend hỏi lại `GET /api/runs/{id}` là có timeline từng bước miễn phí.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from app.agents.state import RunState, RunStatus
+from app.db.engine import connection
+
+
+def _j(v: Any) -> str | None:
+    return None if v is None else json.dumps(v, ensure_ascii=False, default=str)
+
+
+def save_run(s: RunState) -> None:
+    """Ghi (hoặc cập nhật) trạng thái lượt chạy."""
+    with connection() as conn:
+        conn.execute(
+            """
+            INSERT INTO runs (id, session_id, tenant_id, parent_run_id,
+                              turn_index, prompt, language, status,
+                              ir_json, sql_generated, guardrail_json,
+                              plan_attempts, clarification_q,
+                              approved_by, approved_at, edited_sql, reject_reason,
+                              result_json, chart_json, assessment_json,
+                              context_used, evidence_verification,
+                              clarification_sugg, llm_calls,
+                              llm_provider, llm_model, error, updated_at)
+            VALUES (%(id)s, %(session_id)s, %(tenant_id)s, %(parent)s,
+                    %(turn)s, %(prompt)s, %(lang)s, %(status)s,
+                    %(ir)s, %(sql)s, %(guardrail)s,
+                    %(attempts)s, %(clarify)s,
+                    %(approved_by)s, %(approved_at)s, %(edited)s, %(reject)s,
+                    %(result)s, %(chart)s, %(assessment)s,
+                    %(ctx_used)s, %(evidence)s, %(sugg)s, %(llm_calls)s,
+                    %(provider)s, %(model)s, %(error)s, now())
+            ON CONFLICT (id) DO UPDATE SET
+                status          = EXCLUDED.status,
+                ir_json         = EXCLUDED.ir_json,
+                sql_generated   = EXCLUDED.sql_generated,
+                guardrail_json  = EXCLUDED.guardrail_json,
+                plan_attempts   = EXCLUDED.plan_attempts,
+                clarification_q = EXCLUDED.clarification_q,
+                approved_by     = EXCLUDED.approved_by,
+                approved_at     = EXCLUDED.approved_at,
+                edited_sql      = EXCLUDED.edited_sql,
+                reject_reason   = EXCLUDED.reject_reason,
+                result_json     = EXCLUDED.result_json,
+                chart_json      = EXCLUDED.chart_json,
+                assessment_json = EXCLUDED.assessment_json,
+                context_used    = EXCLUDED.context_used,
+                evidence_verification = EXCLUDED.evidence_verification,
+                clarification_sugg    = EXCLUDED.clarification_sugg,
+                llm_calls       = EXCLUDED.llm_calls,
+                error           = EXCLUDED.error,
+                updated_at      = now()
+            """,
+            {"id": s.run_id, "session_id": s.session_id,
+             "tenant_id": s.tenant_id, "parent": s.parent_run_id,
+             "turn": s.turn_index, "prompt": s.prompt, "lang": s.language,
+             "status": s.status.value, "ir": _j(s.ir), "sql": s.sql,
+             "guardrail": _j(s.guardrail), "attempts": s.plan_attempts,
+             "clarify": s.clarification_question or None,
+             "approved_by": s.approved_by, "approved_at": s.approved_at,
+             "edited": s.edited_sql or None,
+             "reject": s.reject_reason or None,
+             "result": _j(s.result), "chart": _j(s.chart),
+             "assessment": _j(s.assessment),
+             "ctx_used": _j(s.context_used),
+             "evidence": _j(s.evidence_verification),
+             "sugg": _j(s.clarification_suggestions or None),
+             "llm_calls": s.llm_calls,
+             "provider": s.llm_provider, "model": s.llm_model,
+             "error": s.error})
+
+        # Bước và lượt gọi công cụ: xoá rồi ghi lại, đơn giản và đúng.
+        conn.execute("DELETE FROM run_steps WHERE run_id = %s", (s.run_id,))
+        for st in s.steps:
+            conn.execute(
+                "INSERT INTO run_steps (run_id, seq, node_name, ok, "
+                "duration_ms, detail) VALUES (%s,%s,%s,%s,%s,%s)",
+                (s.run_id, st.seq, st.node, st.ok, st.duration_ms, st.detail))
+
+        conn.execute("DELETE FROM tool_calls WHERE run_id = %s", (s.run_id,))
+        for tc in s.tool_calls:
+            conn.execute(
+                "INSERT INTO tool_calls (run_id, seq, agent, tool_name, "
+                "args_json, ok, error_code, duration_ms) "
+                "VALUES (%s,%s,%s,%s,%s,%s,%s,%s)",
+                (s.run_id, tc.seq, tc.agent, tc.tool_name, _j(tc.args),
+                 tc.ok, tc.error_code, tc.duration_ms))
+
+
+def load_run(run_id: str, tenant_id: str) -> RunState | None:
+    """Đọc lại một lượt chạy.
+
+    LUÔN lọc theo tenant_id: đây là lớp cách ly ở tầng ứng dụng, song song với
+    row policy của ClickHouse.
+    """
+    with connection() as conn:
+        row = conn.execute(
+            "SELECT * FROM runs WHERE id = %s AND tenant_id = %s",
+            (run_id, tenant_id)).fetchone()
+        if row is None:
+            return None
+        steps = conn.execute(
+            "SELECT seq, node_name, ok, duration_ms, detail FROM run_steps "
+            "WHERE run_id = %s ORDER BY seq", (run_id,)).fetchall()
+        tools = conn.execute(
+            "SELECT seq, agent, tool_name, args_json, ok, error_code, "
+            "duration_ms FROM tool_calls WHERE run_id = %s ORDER BY seq",
+            (run_id,)).fetchall()
+
+    s = RunState(
+        run_id=str(row["id"]), session_id=str(row["session_id"]),
+        tenant_id=row["tenant_id"],
+        parent_run_id=str(row["parent_run_id"]) if row["parent_run_id"] else None,
+        turn_index=row["turn_index"], prompt=row["prompt"],
+        language=row["language"], status=RunStatus(row["status"]),
+        ir=row["ir_json"], sql=row["sql_generated"] or "",
+        guardrail=row["guardrail_json"], plan_attempts=row["plan_attempts"],
+        clarification_question=row["clarification_q"] or "",
+        approved_by=row["approved_by"], approved_at=row["approved_at"],
+        edited_sql=row["edited_sql"] or "",
+        reject_reason=row["reject_reason"] or "",
+        result=row["result_json"], chart=row["chart_json"],
+        assessment=row["assessment_json"],
+        context_used=row["context_used"],
+        evidence_verification=row["evidence_verification"],
+        clarification_suggestions=row["clarification_sugg"] or [],
+        llm_calls=row["llm_calls"],
+        llm_provider=row["llm_provider"], llm_model=row["llm_model"],
+        error=row["error"] or "", next=None,
+        created_at=row["created_at"], updated_at=row["updated_at"],
+    )
+    from app.agents.state import StepLog, ToolCallEntry
+    s.steps = [StepLog(seq=r["seq"], node=r["node_name"], ok=r["ok"],
+                       duration_ms=r["duration_ms"], detail=r["detail"] or "")
+               for r in steps]
+    s.tool_calls = [ToolCallEntry(seq=r["seq"], agent=r["agent"],
+                                  tool_name=r["tool_name"],
+                                  args=r["args_json"] or {}, ok=r["ok"],
+                                  error_code=r["error_code"] or "",
+                                  duration_ms=r["duration_ms"])
+                    for r in tools]
+    return s
+
+
+# ══════════════════════════════════════════════════════════════════════
+# PHIÊN CHAT
+# ══════════════════════════════════════════════════════════════════════
+
+def create_session(session_id: str, tenant_id: str, user_id: int,
+                   title: str = "") -> None:
+    with connection() as conn:
+        conn.execute(
+            "INSERT INTO chat_sessions (id, tenant_id, user_id, title) "
+            "VALUES (%s,%s,%s,%s) ON CONFLICT (id) DO NOTHING",
+            (session_id, tenant_id, user_id, title[:200]))
+
+
+def get_session_context(session_id: str, tenant_id: str) -> dict[str, Any]:
+    with connection() as conn:
+        row = conn.execute(
+            "SELECT context_json, turn_count FROM chat_sessions "
+            "WHERE id = %s AND tenant_id = %s",
+            (session_id, tenant_id)).fetchone()
+    return dict(row) if row else {"context_json": {}, "turn_count": 0}
+
+
+def save_session_context(session_id: str, tenant_id: str,
+                         ctx: dict[str, Any], turn_count: int) -> None:
+    with connection() as conn:
+        conn.execute(
+            "UPDATE chat_sessions SET context_json = %s, turn_count = %s "
+            "WHERE id = %s AND tenant_id = %s",
+            (_j(ctx), turn_count, session_id, tenant_id))
+
+
+def clear_session_context(session_id: str, tenant_id: str) -> None:
+    """'Bắt đầu lại' — xoá ngữ cảnh, GIỮ lịch sử các lượt."""
+    with connection() as conn:
+        conn.execute(
+            "UPDATE chat_sessions SET context_json = '{}'::jsonb, "
+            "turn_count = 0 WHERE id = %s AND tenant_id = %s",
+            (session_id, tenant_id))
+
+
+def list_sessions(tenant_id: str, user_id: int, limit: int = 50) -> list[dict]:
+    """Danh sách phiên chat, mới nhất trước — để vẽ lịch sử hội thoại.
+
+    Lọc theo CẢ khách hàng lẫn người dùng: hai chuyên viên cùng một khách hàng
+    vẫn không thấy phiên điều tra của nhau. Đó là ranh giới mặc định hợp lý;
+    muốn chia sẻ thì phải là một hành động rõ ràng, không phải mặc định.
+
+    Lấy luôn câu hỏi ĐẦU TIÊN của phiên làm tiêu đề: nó mô tả phiên chính xác
+    hơn bất cứ tiêu đề tự sinh nào, và không tốn một lượt gọi mô hình.
+    """
+    with connection() as conn:
+        return conn.execute(
+            """
+            SELECT s.id, s.title, s.turn_count, s.created_at,
+                   count(r.id)                       AS so_luot,
+                   max(r.updated_at)                 AS lan_cuoi,
+                   min(r.prompt)  FILTER (WHERE r.turn_index = 1) AS cau_dau
+            FROM chat_sessions s
+            LEFT JOIN runs r ON r.session_id = s.id
+            WHERE s.tenant_id = %s AND s.user_id = %s
+            GROUP BY s.id, s.title, s.turn_count, s.created_at
+            HAVING count(r.id) > 0
+            ORDER BY coalesce(max(r.updated_at), s.created_at) DESC
+            LIMIT %s
+            """,
+            (tenant_id, user_id, limit)).fetchall()
+
+
+def list_runs(session_id: str, tenant_id: str, limit: int = 50) -> list[dict]:
+    with connection() as conn:
+        return conn.execute(
+            "SELECT id, turn_index, prompt, status, created_at "
+            "FROM runs WHERE session_id = %s AND tenant_id = %s "
+            "ORDER BY turn_index LIMIT %s",
+            (session_id, tenant_id, limit)).fetchall()
+
+
+def next_turn_index(session_id: str, tenant_id: str) -> int:
+    with connection() as conn:
+        row = conn.execute(
+            "SELECT coalesce(max(turn_index), 0) + 1 AS n FROM runs "
+            "WHERE session_id = %s AND tenant_id = %s",
+            (session_id, tenant_id)).fetchone()
+    return int(row["n"]) if row else 1
+
+
+def write_audit(*, tenant_id: str, user_id: int | None, run_id: str | None,
+                action: str, prompt: str = "", sql_executed: str = "",
+                guardrail_verdict: str = "", row_count: int | None = None,
+                latency_ms: int | None = None) -> None:
+    """Nhật ký kiểm toán — hạng mục giao nộp của đề tài.
+
+    Lưu câu SQL SAU chuẩn hoá, tức đúng chuỗi đã gửi cho ClickHouse. Lưu chuỗi
+    AI sinh ra trước kiểm duyệt thì nhật ký sai lệch ngay tại chỗ nó cần chính
+    xác nhất.
+    """
+    with connection() as conn:
+        conn.execute(
+            "INSERT INTO audit_log (tenant_id, user_id, run_id, action, "
+            "prompt, sql_executed, guardrail_verdict, row_count, latency_ms) "
+            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            (tenant_id, user_id, run_id, action, prompt[:2000],
+             sql_executed[:4000], guardrail_verdict[:200], row_count,
+             latency_ms))

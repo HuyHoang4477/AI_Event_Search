@@ -1,0 +1,811 @@
+{
+ "mode": "NGƯỠNG + AI",
+ "accuracy": 1.0,
+ "confusion": {
+  "T1046": {
+   "T1046": 8,
+   "T1110": 0,
+   "T1078": 0,
+   "none": 0
+  },
+  "T1110": {
+   "T1046": 0,
+   "T1110": 5,
+   "T1078": 0,
+   "none": 0
+  },
+  "T1078": {
+   "T1046": 0,
+   "T1110": 0,
+   "T1078": 12,
+   "none": 0
+  },
+  "none": {
+   "T1046": 0,
+   "T1110": 0,
+   "T1078": 0,
+   "none": 15
+  }
+ },
+ "false_alarm_rate": 0.0,
+ "results": [
+  {
+   "id": "m01",
+   "tenant": "acme",
+   "t0": "2026-03-07T03:04:00+00:00",
+   "t1": "2026-03-07T03:08:00+00:00",
+   "truth": "T1046",
+   "note": "trọn giai đoạn quét web",
+   "pred": "T1046",
+   "ok": true,
+   "info": {
+    "status": "ok",
+    "raw_technique": "T1046",
+    "confidence": "high",
+    "severity": "medium",
+    "chain_len": 1,
+    "evidence_rate": 1.0,
+    "tools": [
+     "correlate_entity",
+     "submit_assessment"
+    ]
+   }
+  },
+  {
+   "id": "m02",
+   "tenant": "acme",
+   "t0": "2026-03-07T03:05:00+00:00",
+   "t1": "2026-03-07T03:07:00+00:00",
+   "truth": "T1046",
+   "note": "lõi của đợt quét",
+   "pred": "T1046",
+   "ok": true,
+   "info": {
+    "status": "ok",
+    "raw_technique": "T1046",
+    "confidence": "high",
+    "severity": "medium",
+    "chain_len": 1,
+    "evidence_rate": 1.0,
+    "tools": [
+     "correlate_entity",
+     "submit_assessment"
+    ]
+   }
+  },
+  {
+   "id": "m03",
+   "tenant": "acme",
+   "t0": "2026-03-07T03:04:00+00:00",
+   "t1": "2026-03-07T03:07:00+00:00",
+   "truth": "T1046",
+   "note": "quét, cắt trước khi kết thúc",
+   "pred": "T1046",
+   "ok": true,
+   "info": {
+    "status": "ok",
+    "raw_technique": "T1046",
+    "confidence": "high",
+    "severity": "medium",
+    "chain_len": 1,
+    "evidence_rate": 1.0,
+    "tools": [
+     "correlate_entity",
+     "submit_assessment"
+    ]
+   }
+  },
+  {
+   "id": "m04",
+   "tenant": "acme",
+   "t0": "2026-03-07T03:00:00+00:00",
+   "t1": "2026-03-07T03:09:00+00:00",
+   "truth": "T1046",
+   "note": "cửa sổ rộng bao trọn đợt quét",
+   "pred": "T1046",
+   "ok": true,
+   "info": {
+    "status": "ok",
+    "raw_technique": "T1046",
+    "confidence": "high",
+    "severity": "medium",
+    "chain_len": 1,
+    "evidence_rate": 1.0,
+    "tools": [
+     "correlate_entity",
+     "submit_assessment"
+    ]
+   }
+  },
+  {
+   "id": "m05",
+   "tenant": "acme",
+   "t0": "2026-03-07T03:05:00+00:00",
+   "t1": "2026-03-07T03:06:00+00:00",
+   "truth": "T1046",
+   "note": "một phút giữa đợt quét, 160 request",
+   "pred": "T1046",
+   "ok": true,
+   "info": {
+    "status": "ok",
+    "raw_technique": "T1046",
+    "confidence": "high",
+    "severity": "medium",
+    "chain_len": 1,
+    "evidence_rate": 1.0,
+    "tools": [
+     "correlate_entity",
+     "submit_assessment"
+    ]
+   }
+  },
+  {
+   "id": "m06",
+   "tenant": "acme",
+   "t0": "2026-03-07T03:06:00+00:00",
+   "t1": "2026-03-07T03:08:00+00:00",
+   "truth": "T1046",
+   "note": "nửa sau đợt quét",
+   "pred": "T1046",
+   "ok": true,
+   "info": {
+    "status": "ok",
+    "raw_technique": "T1046",
+    "confidence": "high",
+    "severity": "medium",
+    "chain_len": 1,
+    "evidence_rate": 1.0,
+    "tools": [
+     "correlate_entity",
+     "submit_assessment"
+    ]
+   }
+  },
+  {
+   "id": "m07",
+   "tenant": "acme",
+   "t0": "2026-03-07T03:04:00+00:00",
+   "t1": "2026-03-07T03:10:00+00:00",
+   "truth": "T1046",
+   "note": "quét + khoảng lặng sau đó",
+   "pred": "T1046",
+   "ok": true,
+   "info": {
+    "status": "ok",
+    "raw_technique": "T1046",
+    "confidence": "high",
+    "severity": "medium",
+    "chain_len": 0,
+    "evidence_rate": 1.0,
+    "tools": [
+     "correlate_entity",
+     "submit_assessment"
+    ]
+   }
+  },
+  {
+   "id": "m08",
+   "tenant": "acme",
+   "t0": "2026-03-07T03:03:00+00:00",
+   "t1": "2026-03-07T03:08:00+00:00",
+   "truth": "T1046",
+   "note": "có đệm trước",
+   "pred": "T1046",
+   "ok": true,
+   "info": {
+    "status": "ok",
+    "raw_technique": "T1046",
+    "confidence": "high",
+    "severity": "medium",
+    "chain_len": 0,
+    "evidence_rate": 1.0,
+    "tools": [
+     "correlate_entity",
+     "submit_assessment"
+    ]
+   }
+  },
+  {
+   "id": "m09",
+   "tenant": "acme",
+   "t0": "2026-03-07T03:12:00+00:00",
+   "t1": "2026-03-07T03:13:00+00:00",
+   "truth": "T1110",
+   "note": "40 lần hỏng, chưa có thành công",
+   "pred": "T1110",
+   "ok": true,
+   "info": {
+    "status": "ok",
+    "raw_technique": "T1110.003",
+    "confidence": "low",
+    "severity": "high",
+    "chain_len": 2,
+    "evidence_rate": 0.75,
+    "tools": [
+     "correlate_entity",
+     "check_baseline",
+     "submit_assessment"
+    ]
+   }
+  },
+  {
+   "id": "m10",
+   "tenant": "acme",
+   "t0": "2026-03-07T03:13:00+00:00",
+   "t1": "2026-03-07T03:13:00+00:00",
+   "truth": "T1110",
+   "note": "30 lần hỏng trong một phút",
+   "pred": "T1110",
+   "ok": true,
+   "info": {
+    "status": "ok",
+    "raw_technique": "T1110.001",
+    "confidence": "low",
+    "severity": "high",
+    "chain_len": 2,
+    "evidence_rate": 0.667,
+    "tools": [
+     "correlate_entity",
+     "check_baseline",
+     "submit_assessment"
+    ]
+   }
+  },
+  {
+   "id": "m11",
+   "tenant": "acme",
+   "t0": "2026-03-07T03:11:00+00:00",
+   "t1": "2026-03-07T03:13:00+00:00",
+   "truth": "T1110",
+   "note": "chuỗi hỏng, đệm một phút trước",
+   "pred": "T1110",
+   "ok": true,
+   "info": {
+    "status": "ok",
+    "raw_technique": "T1110.003",
+    "confidence": "low",
+    "severity": "high",
+    "chain_len": 2,
+    "evidence_rate": 0.75,
+    "tools": [
+     "correlate_entity",
+     "check_baseline",
+     "submit_assessment"
+    ]
+   }
+  },
+  {
+   "id": "m12",
+   "tenant": "acme",
+   "t0": "2026-03-07T03:10:00+00:00",
+   "t1": "2026-03-07T03:13:00+00:00",
+   "truth": "T1110",
+   "note": "chuỗi hỏng, đệm hai phút trước",
+   "pred": "T1110",
+   "ok": true,
+   "info": {
+    "status": "ok",
+    "raw_technique": "T1110.003",
+    "confidence": "low",
+    "severity": "high",
+    "chain_len": 2,
+    "evidence_rate": 0.75,
+    "tools": [
+     "correlate_entity",
+     "check_baseline",
+     "submit_assessment"
+    ]
+   }
+  },
+  {
+   "id": "m13",
+   "tenant": "acme",
+   "t0": "2026-03-07T03:09:00+00:00",
+   "t1": "2026-03-07T03:13:00+00:00",
+   "truth": "T1110",
+   "note": "chuỗi hỏng, cửa sổ rộng hơn",
+   "pred": "T1110",
+   "ok": true,
+   "info": {
+    "status": "ok",
+    "raw_technique": "T1110.003",
+    "confidence": "low",
+    "severity": "high",
+    "chain_len": 2,
+    "evidence_rate": 0.75,
+    "tools": [
+     "correlate_entity",
+     "check_baseline",
+     "submit_assessment"
+    ]
+   }
+  },
+  {
+   "id": "m14",
+   "tenant": "globex",
+   "t0": "2026-03-07T09:00:00+00:00",
+   "t1": "2026-03-07T09:02:00+00:00",
+   "truth": "T1078",
+   "note": "rải mật khẩu rồi svc_backup vào được, cùng IP",
+   "pred": "T1078",
+   "ok": true,
+   "info": {
+    "status": "ok",
+    "raw_technique": "T1078.002",
+    "confidence": "high",
+    "severity": "critical",
+    "chain_len": 2,
+    "evidence_rate": 1.0,
+    "tools": [
+     "correlate_entity",
+     "check_baseline",
+     "submit_assessment"
+    ]
+   }
+  },
+  {
+   "id": "m15",
+   "tenant": "globex",
+   "t0": "2026-03-07T08:30:00+00:00",
+   "t1": "2026-03-07T09:02:00+00:00",
+   "truth": "T1078",
+   "note": "rải mật khẩu rồi thành công, cửa sổ rộng",
+   "pred": "T1078",
+   "ok": true,
+   "info": {
+    "status": "ok",
+    "raw_technique": "T1078.002",
+    "confidence": "high",
+    "severity": "critical",
+    "chain_len": 2,
+    "evidence_rate": 1.0,
+    "tools": [
+     "correlate_entity",
+     "check_baseline",
+     "submit_assessment"
+    ]
+   }
+  },
+  {
+   "id": "m16",
+   "tenant": "globex",
+   "t0": "2026-03-07T08:50:00+00:00",
+   "t1": "2026-03-07T09:05:00+00:00",
+   "truth": "T1078",
+   "note": "rải mật khẩu rồi thành công, đệm hai phía",
+   "pred": "T1078",
+   "ok": true,
+   "info": {
+    "status": "ok",
+    "raw_technique": "T1078.002",
+    "confidence": "high",
+    "severity": "critical",
+    "chain_len": 2,
+    "evidence_rate": 1.0,
+    "tools": [
+     "correlate_entity",
+     "check_baseline",
+     "submit_assessment"
+    ]
+   }
+  },
+  {
+   "id": "m17",
+   "tenant": "acme",
+   "t0": "2026-03-07T03:12:00+00:00",
+   "t1": "2026-03-07T03:16:00+00:00",
+   "truth": "T1078",
+   "note": "trọn chuỗi: hỏng rồi thành công",
+   "pred": "T1078",
+   "ok": true,
+   "info": {
+    "status": "ok",
+    "raw_technique": "T1078",
+    "confidence": "low",
+    "severity": "critical",
+    "chain_len": 3,
+    "evidence_rate": 0.75,
+    "tools": [
+     "correlate_entity",
+     "check_baseline",
+     "submit_assessment"
+    ]
+   }
+  },
+  {
+   "id": "m18",
+   "tenant": "acme",
+   "t0": "2026-03-07T03:12:00+00:00",
+   "t1": "2026-03-07T03:15:00+00:00",
+   "truth": "T1078",
+   "note": "hỏng rồi thành công, cắt sớm hơn",
+   "pred": "T1078",
+   "ok": true,
+   "info": {
+    "status": "ok",
+    "raw_technique": "T1078",
+    "confidence": "low",
+    "severity": "critical",
+    "chain_len": 3,
+    "evidence_rate": 0.75,
+    "tools": [
+     "correlate_entity",
+     "check_baseline",
+     "submit_assessment"
+    ]
+   }
+  },
+  {
+   "id": "m19",
+   "tenant": "acme",
+   "t0": "2026-03-07T03:10:00+00:00",
+   "t1": "2026-03-07T03:17:00+00:00",
+   "truth": "T1078",
+   "note": "cửa sổ rộng quanh chuỗi",
+   "pred": "T1078",
+   "ok": true,
+   "info": {
+    "status": "ok",
+    "raw_technique": "T1078",
+    "confidence": "low",
+    "severity": "critical",
+    "chain_len": 3,
+    "evidence_rate": 0.667,
+    "tools": [
+     "correlate_entity",
+     "run_probe",
+     "check_baseline",
+     "submit_assessment"
+    ]
+   }
+  },
+  {
+   "id": "m20",
+   "tenant": "acme",
+   "t0": "2026-03-07T03:13:00+00:00",
+   "t1": "2026-03-07T03:15:00+00:00",
+   "truth": "T1078",
+   "note": "30 lần hỏng rồi thành công",
+   "pred": "T1078",
+   "ok": true,
+   "info": {
+    "status": "ok",
+    "raw_technique": "T1078",
+    "confidence": "low",
+    "severity": "critical",
+    "chain_len": 3,
+    "evidence_rate": 0.75,
+    "tools": [
+     "correlate_entity",
+     "check_baseline",
+     "submit_assessment"
+    ]
+   }
+  },
+  {
+   "id": "m21",
+   "tenant": "acme",
+   "t0": "2026-03-07T03:04:00+00:00",
+   "t1": "2026-03-07T03:17:00+00:00",
+   "truth": "T1078",
+   "note": "cả ba giai đoạn — chuỗi đầy đủ",
+   "pred": "T1078",
+   "ok": true,
+   "info": {
+    "status": "ok",
+    "raw_technique": "T1078",
+    "confidence": "high",
+    "severity": "critical",
+    "chain_len": 3,
+    "evidence_rate": 1.0,
+    "tools": [
+     "correlate_entity",
+     "check_baseline",
+     "submit_assessment"
+    ]
+   }
+  },
+  {
+   "id": "m22",
+   "tenant": "acme",
+   "t0": "2026-03-07T03:00:00+00:00",
+   "t1": "2026-03-07T03:20:00+00:00",
+   "truth": "T1078",
+   "note": "toàn bộ đêm tấn công",
+   "pred": "T1078",
+   "ok": true,
+   "info": {
+    "status": "ok",
+    "raw_technique": "T1078",
+    "confidence": "high",
+    "severity": "critical",
+    "chain_len": 3,
+    "evidence_rate": 1.0,
+    "tools": [
+     "correlate_entity",
+     "check_baseline",
+     "submit_assessment"
+    ]
+   }
+  },
+  {
+   "id": "m23",
+   "tenant": "acme",
+   "t0": "2026-03-07T03:11:00+00:00",
+   "t1": "2026-03-07T03:16:00+00:00",
+   "truth": "T1078",
+   "note": "chuỗi, đệm một phút",
+   "pred": "T1078",
+   "ok": true,
+   "info": {
+    "status": "ok",
+    "raw_technique": "T1078",
+    "confidence": "low",
+    "severity": "critical",
+    "chain_len": 3,
+    "evidence_rate": 0.75,
+    "tools": [
+     "correlate_entity",
+     "check_baseline",
+     "submit_assessment"
+    ]
+   }
+  },
+  {
+   "id": "m24",
+   "tenant": "acme",
+   "t0": "2026-03-07T03:12:00+00:00",
+   "t1": "2026-03-07T03:20:00+00:00",
+   "truth": "T1078",
+   "note": "chuỗi + khoảng lặng sau",
+   "pred": "T1078",
+   "ok": true,
+   "info": {
+    "status": "ok",
+    "raw_technique": "T1078",
+    "confidence": "low",
+    "severity": "critical",
+    "chain_len": 3,
+    "evidence_rate": 0.8,
+    "tools": [
+     "correlate_entity",
+     "check_baseline",
+     "submit_assessment"
+    ]
+   }
+  },
+  {
+   "id": "m25",
+   "tenant": "acme",
+   "t0": "2026-03-07T02:50:00+00:00",
+   "t1": "2026-03-07T03:30:00+00:00",
+   "truth": "T1078",
+   "note": "cửa sổ rất rộng bao cả chuỗi",
+   "pred": "T1078",
+   "ok": true,
+   "info": {
+    "status": "ok",
+    "raw_technique": "T1078",
+    "confidence": "high",
+    "severity": "critical",
+    "chain_len": 3,
+    "evidence_rate": 1.0,
+    "tools": [
+     "correlate_entity",
+     "check_baseline",
+     "submit_assessment"
+    ]
+   }
+  },
+  {
+   "id": "m26",
+   "tenant": "acme",
+   "t0": "2026-03-07T08:00:00+00:00",
+   "t1": "2026-03-07T09:00:00+00:00",
+   "truth": "none",
+   "note": "đăng nhập đều đặn buổi sáng",
+   "pred": "none",
+   "ok": true,
+   "info": {
+    "status": "none",
+    "fired": []
+   }
+  },
+  {
+   "id": "m27",
+   "tenant": "acme",
+   "t0": "2026-03-07T09:00:00+00:00",
+   "t1": "2026-03-07T10:00:00+00:00",
+   "truth": "none",
+   "note": "giờ làm việc bình thường",
+   "pred": "none",
+   "ok": true,
+   "info": {
+    "status": "none",
+    "fired": []
+   }
+  },
+  {
+   "id": "m28",
+   "tenant": "acme",
+   "t0": "2026-03-07T10:00:00+00:00",
+   "t1": "2026-03-07T11:00:00+00:00",
+   "truth": "none",
+   "note": "giờ làm việc bình thường",
+   "pred": "none",
+   "ok": true,
+   "info": {
+    "status": "none",
+    "fired": []
+   }
+  },
+  {
+   "id": "m29",
+   "tenant": "acme",
+   "t0": "2026-03-07T11:00:00+00:00",
+   "t1": "2026-03-07T12:00:00+00:00",
+   "truth": "none",
+   "note": "giờ làm việc bình thường",
+   "pred": "none",
+   "ok": true,
+   "info": {
+    "status": "none",
+    "fired": []
+   }
+  },
+  {
+   "id": "m30",
+   "tenant": "acme",
+   "t0": "2026-03-07T12:00:00+00:00",
+   "t1": "2026-03-07T12:33:00+00:00",
+   "truth": "none",
+   "note": "cuối khoảng dữ liệu",
+   "pred": "none",
+   "ok": true,
+   "info": {
+    "status": "none",
+    "fired": []
+   }
+  },
+  {
+   "id": "m31",
+   "tenant": "acme",
+   "t0": "2026-03-07T08:00:00+00:00",
+   "t1": "2026-03-07T08:30:00+00:00",
+   "truth": "none",
+   "note": "nửa giờ yên ắng",
+   "pred": "none",
+   "ok": true,
+   "info": {
+    "status": "none",
+    "fired": []
+   }
+  },
+  {
+   "id": "m32",
+   "tenant": "acme",
+   "t0": "2026-03-07T08:30:00+00:00",
+   "t1": "2026-03-07T09:00:00+00:00",
+   "truth": "none",
+   "note": "nửa giờ yên ắng",
+   "pred": "none",
+   "ok": true,
+   "info": {
+    "status": "none",
+    "fired": []
+   }
+  },
+  {
+   "id": "m33",
+   "tenant": "acme",
+   "t0": "2026-03-07T10:30:00+00:00",
+   "t1": "2026-03-07T11:30:00+00:00",
+   "truth": "none",
+   "note": "một giờ yên ắng",
+   "pred": "none",
+   "ok": true,
+   "info": {
+    "status": "none",
+    "fired": []
+   }
+  },
+  {
+   "id": "m34",
+   "tenant": "acme",
+   "t0": "2026-03-07T03:17:00+00:00",
+   "t1": "2026-03-07T03:59:00+00:00",
+   "truth": "none",
+   "note": "sau tấn công, đã lặng",
+   "pred": "none",
+   "ok": true,
+   "info": {
+    "status": "none",
+    "fired": []
+   }
+  },
+  {
+   "id": "m35",
+   "tenant": "acme",
+   "t0": "2026-03-07T03:20:00+00:00",
+   "t1": "2026-03-07T04:20:00+00:00",
+   "truth": "none",
+   "note": "một giờ sau tấn công",
+   "pred": "none",
+   "ok": true,
+   "info": {
+    "status": "none",
+    "fired": []
+   }
+  },
+  {
+   "id": "m36",
+   "tenant": "acme",
+   "t0": "2026-03-07T04:00:00+00:00",
+   "t1": "2026-03-07T08:00:00+00:00",
+   "truth": "none",
+   "note": "khoảng trống không có sự kiện",
+   "pred": "none",
+   "ok": true,
+   "info": {
+    "status": "none",
+    "fired": []
+   }
+  },
+  {
+   "id": "m37",
+   "tenant": "acme",
+   "t0": "2026-03-07T09:14:00+00:00",
+   "t1": "2026-03-07T09:16:00+00:00",
+   "truth": "none",
+   "note": "3 lần hỏng lẻ — DƯỚI ngưỡng 20, phải coi là bình thường",
+   "pred": "none",
+   "ok": true,
+   "info": {
+    "status": "none",
+    "fired": []
+   }
+  },
+  {
+   "id": "m38",
+   "tenant": "globex",
+   "t0": "2026-03-07T08:00:00+00:00",
+   "t1": "2026-03-07T08:30:00+00:00",
+   "truth": "none",
+   "note": "globex yên ắng",
+   "pred": "none",
+   "ok": true,
+   "info": {
+    "status": "none",
+    "fired": []
+   }
+  },
+  {
+   "id": "m39",
+   "tenant": "globex",
+   "t0": "2026-03-07T09:02:00+00:00",
+   "t1": "2026-03-07T10:00:00+00:00",
+   "truth": "none",
+   "note": "globex sau đợt rải mật khẩu",
+   "pred": "none",
+   "ok": true,
+   "info": {
+    "status": "none",
+    "fired": []
+   }
+  },
+  {
+   "id": "m40",
+   "tenant": "globex",
+   "t0": "2026-03-07T08:15:00+00:00",
+   "t1": "2026-03-07T08:45:00+00:00",
+   "truth": "none",
+   "note": "globex: một lần đăng nhập thường",
+   "pred": "none",
+   "ok": true,
+   "info": {
+    "status": "none",
+    "fired": []
+   }
+  }
+ ]
+}

@@ -12,13 +12,24 @@ services:
       CLICKHOUSE_HOST: clickhouse
       CLICKHOUSE_PORT: 8123
       CLICKHOUSE_DATABASE: soc
-      CLICKHOUSE_USER: soc_admin
-      CLICKHOUSE_PASSWORD: soc_pass
+      # Tai khoan quan tri: CHI dung cho migration va nap du lieu.
+      # Duong phuc vu API dung tai khoan rieng cua tung khach hang (muc 2G).
+      CLICKHOUSE_ADMIN_USER: soc_admin
+      CLICKHOUSE_ADMIN_PASSWORD: soc_pass
+
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: soc_meta
+      POSTGRES_USER: soc_app
+      POSTGRES_PASSWORD: soc_app_pass
     depends_on:
       clickhouse:
         condition: service_healthy
+      postgres:
+        condition: service_healthy
     volumes:
       - ./app:/app/app
+      - ./database:/app/database
       - ./pyproject.toml:/app/pyproject.toml
       - ./uv.lock:/app/uv.lock
     command: uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
@@ -39,6 +50,23 @@ services:
       - backend
     command: pnpm dev -- --host 0.0.0.0 --port 5173
 
+  postgres:
+    image: docker.io/library/postgres:16-alpine
+    container_name: ai-event-search-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: soc_meta
+      POSTGRES_USER: soc_app
+      POSTGRES_PASSWORD: soc_app_pass
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U soc_app -d soc_meta"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
   clickhouse:
     image: docker.io/clickhouse/clickhouse-server:latest
     container_name: ai-event-search-clickhouse
@@ -49,12 +77,20 @@ services:
 
     volumes:
       - ch_data:/var/lib/clickhouse
-      - ./database/clickhouse/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      # Gan ca thu muc: entrypoint chay cac file .sql theo THU TU TEN, nen
+      # 01_schema -> 02_tables -> 03_dictionaries -> 04_gold -> 05_grants.
+      # Luu y: thu muc nay CHI chay khi volume ch_data con rong. Moi lan sua
+      # SQL sau do deu bi bo qua am tham -> dung src/soc_data/migrate.py.
+      - ./database/clickhouse:/docker-entrypoint-initdb.d:ro
 
     environment:
       CLICKHOUSE_DB: soc
       CLICKHOUSE_USER: soc_admin
       CLICKHOUSE_PASSWORD: soc_pass
+      # BAT BUOC: khong co dong nay thi soc_admin KHONG tao duoc role/user,
+      # nen 05_grants.sql (tai khoan rieng cho tung khach hang + row policy)
+      # khong chay duoc. Da vap phai khi kiem chung.
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
 
     ulimits:
       nofile:
@@ -74,3 +110,4 @@ services:
 
 volumes:
   ch_data:
+  pg_data:

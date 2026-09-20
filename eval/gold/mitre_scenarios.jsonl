@@ -1,0 +1,40 @@
+{"id": "m01", "tenant": "acme", "t0": "2026-03-07T03:04:00+00:00", "t1": "2026-03-07T03:08:00+00:00", "truth": "T1046", "note": "trọn giai đoạn quét web"}
+{"id": "m02", "tenant": "acme", "t0": "2026-03-07T03:05:00+00:00", "t1": "2026-03-07T03:07:00+00:00", "truth": "T1046", "note": "lõi của đợt quét"}
+{"id": "m03", "tenant": "acme", "t0": "2026-03-07T03:04:00+00:00", "t1": "2026-03-07T03:07:00+00:00", "truth": "T1046", "note": "quét, cắt trước khi kết thúc"}
+{"id": "m04", "tenant": "acme", "t0": "2026-03-07T03:00:00+00:00", "t1": "2026-03-07T03:09:00+00:00", "truth": "T1046", "note": "cửa sổ rộng bao trọn đợt quét"}
+{"id": "m05", "tenant": "acme", "t0": "2026-03-07T03:05:00+00:00", "t1": "2026-03-07T03:06:00+00:00", "truth": "T1046", "note": "một phút giữa đợt quét, 160 request"}
+{"id": "m06", "tenant": "acme", "t0": "2026-03-07T03:06:00+00:00", "t1": "2026-03-07T03:08:00+00:00", "truth": "T1046", "note": "nửa sau đợt quét"}
+{"id": "m07", "tenant": "acme", "t0": "2026-03-07T03:04:00+00:00", "t1": "2026-03-07T03:10:00+00:00", "truth": "T1046", "note": "quét + khoảng lặng sau đó"}
+{"id": "m08", "tenant": "acme", "t0": "2026-03-07T03:03:00+00:00", "t1": "2026-03-07T03:08:00+00:00", "truth": "T1046", "note": "có đệm trước"}
+{"id": "m09", "tenant": "acme", "t0": "2026-03-07T03:12:00+00:00", "t1": "2026-03-07T03:13:00+00:00", "truth": "T1110", "note": "40 lần hỏng, chưa có thành công"}
+{"id": "m10", "tenant": "acme", "t0": "2026-03-07T03:13:00+00:00", "t1": "2026-03-07T03:13:00+00:00", "truth": "T1110", "note": "30 lần hỏng trong một phút"}
+{"id": "m11", "tenant": "acme", "t0": "2026-03-07T03:11:00+00:00", "t1": "2026-03-07T03:13:00+00:00", "truth": "T1110", "note": "chuỗi hỏng, đệm một phút trước"}
+{"id": "m12", "tenant": "acme", "t0": "2026-03-07T03:10:00+00:00", "t1": "2026-03-07T03:13:00+00:00", "truth": "T1110", "note": "chuỗi hỏng, đệm hai phút trước"}
+{"id": "m13", "tenant": "acme", "t0": "2026-03-07T03:09:00+00:00", "t1": "2026-03-07T03:13:00+00:00", "truth": "T1110", "note": "chuỗi hỏng, cửa sổ rộng hơn"}
+{"id": "m14", "tenant": "globex", "t0": "2026-03-07T09:00:00+00:00", "t1": "2026-03-07T09:02:00+00:00", "truth": "T1078", "note": "rải mật khẩu rồi svc_backup vào được, cùng IP"}
+{"id": "m15", "tenant": "globex", "t0": "2026-03-07T08:30:00+00:00", "t1": "2026-03-07T09:02:00+00:00", "truth": "T1078", "note": "rải mật khẩu rồi thành công, cửa sổ rộng"}
+{"id": "m16", "tenant": "globex", "t0": "2026-03-07T08:50:00+00:00", "t1": "2026-03-07T09:05:00+00:00", "truth": "T1078", "note": "rải mật khẩu rồi thành công, đệm hai phía"}
+{"id": "m17", "tenant": "acme", "t0": "2026-03-07T03:12:00+00:00", "t1": "2026-03-07T03:16:00+00:00", "truth": "T1078", "note": "trọn chuỗi: hỏng rồi thành công"}
+{"id": "m18", "tenant": "acme", "t0": "2026-03-07T03:12:00+00:00", "t1": "2026-03-07T03:15:00+00:00", "truth": "T1078", "note": "hỏng rồi thành công, cắt sớm hơn"}
+{"id": "m19", "tenant": "acme", "t0": "2026-03-07T03:10:00+00:00", "t1": "2026-03-07T03:17:00+00:00", "truth": "T1078", "note": "cửa sổ rộng quanh chuỗi"}
+{"id": "m20", "tenant": "acme", "t0": "2026-03-07T03:13:00+00:00", "t1": "2026-03-07T03:15:00+00:00", "truth": "T1078", "note": "30 lần hỏng rồi thành công"}
+{"id": "m21", "tenant": "acme", "t0": "2026-03-07T03:04:00+00:00", "t1": "2026-03-07T03:17:00+00:00", "truth": "T1078", "note": "cả ba giai đoạn — chuỗi đầy đủ"}
+{"id": "m22", "tenant": "acme", "t0": "2026-03-07T03:00:00+00:00", "t1": "2026-03-07T03:20:00+00:00", "truth": "T1078", "note": "toàn bộ đêm tấn công"}
+{"id": "m23", "tenant": "acme", "t0": "2026-03-07T03:11:00+00:00", "t1": "2026-03-07T03:16:00+00:00", "truth": "T1078", "note": "chuỗi, đệm một phút"}
+{"id": "m24", "tenant": "acme", "t0": "2026-03-07T03:12:00+00:00", "t1": "2026-03-07T03:20:00+00:00", "truth": "T1078", "note": "chuỗi + khoảng lặng sau"}
+{"id": "m25", "tenant": "acme", "t0": "2026-03-07T02:50:00+00:00", "t1": "2026-03-07T03:30:00+00:00", "truth": "T1078", "note": "cửa sổ rất rộng bao cả chuỗi"}
+{"id": "m26", "tenant": "acme", "t0": "2026-03-07T08:00:00+00:00", "t1": "2026-03-07T09:00:00+00:00", "truth": "none", "note": "đăng nhập đều đặn buổi sáng"}
+{"id": "m27", "tenant": "acme", "t0": "2026-03-07T09:00:00+00:00", "t1": "2026-03-07T10:00:00+00:00", "truth": "none", "note": "giờ làm việc bình thường"}
+{"id": "m28", "tenant": "acme", "t0": "2026-03-07T10:00:00+00:00", "t1": "2026-03-07T11:00:00+00:00", "truth": "none", "note": "giờ làm việc bình thường"}
+{"id": "m29", "tenant": "acme", "t0": "2026-03-07T11:00:00+00:00", "t1": "2026-03-07T12:00:00+00:00", "truth": "none", "note": "giờ làm việc bình thường"}
+{"id": "m30", "tenant": "acme", "t0": "2026-03-07T12:00:00+00:00", "t1": "2026-03-07T12:33:00+00:00", "truth": "none", "note": "cuối khoảng dữ liệu"}
+{"id": "m31", "tenant": "acme", "t0": "2026-03-07T08:00:00+00:00", "t1": "2026-03-07T08:30:00+00:00", "truth": "none", "note": "nửa giờ yên ắng"}
+{"id": "m32", "tenant": "acme", "t0": "2026-03-07T08:30:00+00:00", "t1": "2026-03-07T09:00:00+00:00", "truth": "none", "note": "nửa giờ yên ắng"}
+{"id": "m33", "tenant": "acme", "t0": "2026-03-07T10:30:00+00:00", "t1": "2026-03-07T11:30:00+00:00", "truth": "none", "note": "một giờ yên ắng"}
+{"id": "m34", "tenant": "acme", "t0": "2026-03-07T03:17:00+00:00", "t1": "2026-03-07T03:59:00+00:00", "truth": "none", "note": "sau tấn công, đã lặng"}
+{"id": "m35", "tenant": "acme", "t0": "2026-03-07T03:20:00+00:00", "t1": "2026-03-07T04:20:00+00:00", "truth": "none", "note": "một giờ sau tấn công"}
+{"id": "m36", "tenant": "acme", "t0": "2026-03-07T04:00:00+00:00", "t1": "2026-03-07T08:00:00+00:00", "truth": "none", "note": "khoảng trống không có sự kiện"}
+{"id": "m37", "tenant": "acme", "t0": "2026-03-07T09:14:00+00:00", "t1": "2026-03-07T09:16:00+00:00", "truth": "none", "note": "3 lần hỏng lẻ — DƯỚI ngưỡng 20, phải coi là bình thường"}
+{"id": "m38", "tenant": "globex", "t0": "2026-03-07T08:00:00+00:00", "t1": "2026-03-07T08:30:00+00:00", "truth": "none", "note": "globex yên ắng"}
+{"id": "m39", "tenant": "globex", "t0": "2026-03-07T09:02:00+00:00", "t1": "2026-03-07T10:00:00+00:00", "truth": "none", "note": "globex sau đợt rải mật khẩu"}
+{"id": "m40", "tenant": "globex", "t0": "2026-03-07T08:15:00+00:00", "t1": "2026-03-07T08:45:00+00:00", "truth": "none", "note": "globex: một lần đăng nhập thường"}

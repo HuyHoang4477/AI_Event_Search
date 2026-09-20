@@ -1,0 +1,1068 @@
+{
+ "examples": [
+  {
+   "id": "q01",
+   "question": "Có bao nhiêu lần đăng nhập thất bại trong 24 giờ qua?",
+   "question_en": "How many failed logins in the last 24 hours?",
+   "category": "aggregate",
+   "ir": {
+    "intent": "aggregate",
+    "table": "v_auth_1m",
+    "metrics": [
+     {
+      "agg": "sum",
+      "field": "failures",
+      "alias": "so_lan_hong"
+     }
+    ],
+    "dimensions": [],
+    "time_range": {
+     "kind": "relative",
+     "last": "24h"
+    },
+    "filters": [],
+    "having": [],
+    "limit": 100,
+    "explanation": "Tổng số lần đăng nhập thất bại trong 24 giờ qua",
+    "chart": {
+     "type": "bar",
+     "x": "so_lan_hong",
+     "y": [
+      "so_lan_hong"
+     ]
+    }
+   }
+  },
+  {
+   "id": "q04",
+   "question": "Tổng số sự kiện ghi nhận được trong 7 ngày qua?",
+   "question_en": "",
+   "category": "aggregate",
+   "ir": {
+    "intent": "aggregate",
+    "table": "v_session_1m",
+    "metrics": [
+     {
+      "agg": "sum",
+      "field": "events_total",
+      "alias": "tong_su_kien"
+     }
+    ],
+    "dimensions": [],
+    "time_range": {
+     "kind": "relative",
+     "last": "7d"
+    },
+    "filters": [],
+    "having": [],
+    "limit": 100,
+    "explanation": "Tổng số sự kiện trong 7 ngày qua",
+    "chart": {
+     "type": "bar",
+     "x": "tong_su_kien",
+     "y": [
+      "tong_su_kien"
+     ]
+    }
+   }
+  },
+  {
+   "id": "q06",
+   "question": "Bao nhiêu lần đăng nhập hỏng vì tài khoản không tồn tại?",
+   "question_en": "",
+   "category": "aggregate",
+   "ir": {
+    "intent": "aggregate",
+    "table": "v_auth_1m",
+    "metrics": [
+     {
+      "agg": "sum",
+      "field": "unknown_user_failures",
+      "alias": "tai_khoan_la"
+     }
+    ],
+    "dimensions": [],
+    "time_range": {
+     "kind": "relative",
+     "last": "24h"
+    },
+    "filters": [],
+    "having": [],
+    "limit": 100,
+    "explanation": "Số lần đăng nhập hỏng do tài khoản không tồn tại",
+    "chart": {
+     "type": "bar",
+     "x": "tai_khoan_la",
+     "y": [
+      "tai_khoan_la"
+     ]
+    }
+   }
+  },
+  {
+   "id": "q09",
+   "question": "Có bao nhiêu IP nguồn khác nhau đã đăng nhập hỏng?",
+   "question_en": "",
+   "category": "aggregate",
+   "ir": {
+    "intent": "aggregate",
+    "table": "v_auth_1m",
+    "metrics": [
+     {
+      "agg": "count_distinct",
+      "field": "source_ip",
+      "alias": "so_ip"
+     }
+    ],
+    "dimensions": [],
+    "time_range": {
+     "kind": "relative",
+     "last": "24h"
+    },
+    "filters": [
+     {
+      "field": "failures",
+      "op": "gt",
+      "value": 0
+     }
+    ],
+    "having": [],
+    "limit": 100,
+    "explanation": "Đếm số IP nguồn khác nhau có đăng nhập hỏng",
+    "chart": {
+     "type": "bar",
+     "x": "so_ip",
+     "y": [
+      "so_ip"
+     ]
+    }
+   }
+  },
+  {
+   "id": "q13",
+   "question": "IP nào đăng nhập hỏng nhiều nhất?",
+   "question_en": "Which source IP has the most failed logins?",
+   "category": "topn",
+   "ir": {
+    "intent": "topn",
+    "table": "v_auth_1m",
+    "metrics": [
+     {
+      "agg": "sum",
+      "field": "failures",
+      "alias": "so_lan_hong"
+     }
+    ],
+    "dimensions": [
+     "source_ip"
+    ],
+    "time_range": {
+     "kind": "relative",
+     "last": "24h"
+    },
+    "filters": [],
+    "having": [],
+    "limit": 10,
+    "explanation": "Top IP nguồn có nhiều lần đăng nhập hỏng nhất",
+    "chart": {
+     "type": "bar",
+     "x": "source_ip",
+     "y": [
+      "so_lan_hong"
+     ]
+    },
+    "order_by": {
+     "key": "so_lan_hong",
+     "direction": "desc"
+    }
+   }
+  },
+  {
+   "id": "q14",
+   "question": "IP nào đăng nhập hỏng nhiều lần rồi sau đó đăng nhập thành công?",
+   "question_en": "Which IP had many failed logins then a successful one?",
+   "category": "topn",
+   "ir": {
+    "intent": "topn",
+    "table": "v_auth_1m",
+    "metrics": [
+     {
+      "agg": "sum",
+      "field": "failures",
+      "alias": "so_lan_hong"
+     },
+     {
+      "agg": "sum",
+      "field": "successes",
+      "alias": "so_lan_thanh_cong"
+     }
+    ],
+    "dimensions": [
+     "source_ip",
+     "host_name"
+    ],
+    "time_range": {
+     "kind": "relative",
+     "last": "24h"
+    },
+    "filters": [],
+    "having": [
+     {
+      "metric_alias": "so_lan_hong",
+      "op": "gte",
+      "value": 20
+     },
+     {
+      "metric_alias": "so_lan_thanh_cong",
+      "op": "gt",
+      "value": 0
+     }
+    ],
+    "limit": 10,
+    "explanation": "IP vừa dò mật khẩu vừa đăng nhập thành công — dấu hiệu chiếm được tài khoản",
+    "chart": {
+     "type": "bar",
+     "x": "source_ip",
+     "y": [
+      "so_lan_hong"
+     ]
+    },
+    "order_by": {
+     "key": "so_lan_hong",
+     "direction": "desc"
+    }
+   }
+  },
+  {
+   "id": "q15",
+   "question": "Top 10 máy chủ bị đăng nhập hỏng nhiều nhất",
+   "question_en": "",
+   "category": "topn",
+   "ir": {
+    "intent": "topn",
+    "table": "v_auth_1m",
+    "metrics": [
+     {
+      "agg": "sum",
+      "field": "failures",
+      "alias": "so_lan_hong"
+     }
+    ],
+    "dimensions": [
+     "host_name"
+    ],
+    "time_range": {
+     "kind": "relative",
+     "last": "24h"
+    },
+    "filters": [],
+    "having": [],
+    "limit": 10,
+    "explanation": "Top máy chủ bị đăng nhập hỏng nhiều nhất",
+    "chart": {
+     "type": "bar",
+     "x": "host_name",
+     "y": [
+      "so_lan_hong"
+     ]
+    },
+    "order_by": {
+     "key": "so_lan_hong",
+     "direction": "desc"
+    }
+   }
+  },
+  {
+   "id": "q16",
+   "question": "IP nào quét nhiều cổng khác nhau nhất?",
+   "question_en": "Which IP scanned the most distinct ports?",
+   "category": "topn",
+   "ir": {
+    "intent": "topn",
+    "table": "v_scan_1m",
+    "metrics": [
+     {
+      "agg": "sum",
+      "field": "distinct_dst_ports",
+      "alias": "so_cong"
+     }
+    ],
+    "dimensions": [
+     "source_ip"
+    ],
+    "time_range": {
+     "kind": "relative",
+     "last": "24h"
+    },
+    "filters": [],
+    "having": [],
+    "limit": 10,
+    "explanation": "Top IP chạm tới nhiều cổng đích khác nhau nhất",
+    "chart": {
+     "type": "bar",
+     "x": "source_ip",
+     "y": [
+      "so_cong"
+     ]
+    },
+    "order_by": {
+     "key": "so_cong",
+     "direction": "desc"
+    }
+   }
+  },
+  {
+   "id": "q17",
+   "question": "IP nào truy cập nhiều đường dẫn web khác nhau nhất?",
+   "question_en": "",
+   "category": "topn",
+   "ir": {
+    "intent": "topn",
+    "table": "v_scan_1m",
+    "metrics": [
+     {
+      "agg": "sum",
+      "field": "distinct_url_paths",
+      "alias": "so_duong_dan"
+     }
+    ],
+    "dimensions": [
+     "source_ip"
+    ],
+    "time_range": {
+     "kind": "relative",
+     "last": "24h"
+    },
+    "filters": [],
+    "having": [],
+    "limit": 10,
+    "explanation": "Top IP truy cập nhiều đường dẫn URL khác nhau nhất",
+    "chart": {
+     "type": "bar",
+     "x": "source_ip",
+     "y": [
+      "so_duong_dan"
+     ]
+    },
+    "order_by": {
+     "key": "so_duong_dan",
+     "direction": "desc"
+    }
+   }
+  },
+  {
+   "id": "q21",
+   "question": "IP nào thử nhiều tài khoản khác nhau nhất?",
+   "question_en": "",
+   "category": "topn",
+   "ir": {
+    "intent": "topn",
+    "table": "v_auth_1m",
+    "metrics": [
+     {
+      "agg": "max",
+      "field": "distinct_users",
+      "alias": "so_tai_khoan"
+     }
+    ],
+    "dimensions": [
+     "source_ip"
+    ],
+    "time_range": {
+     "kind": "relative",
+     "last": "24h"
+    },
+    "filters": [],
+    "having": [],
+    "limit": 10,
+    "explanation": "IP thử nhiều tài khoản khác nhau — dấu hiệu rải mật khẩu",
+    "chart": {
+     "type": "bar",
+     "x": "source_ip",
+     "y": [
+      "so_tai_khoan"
+     ]
+    },
+    "order_by": {
+     "key": "so_tai_khoan",
+     "direction": "desc"
+    }
+   }
+  },
+  {
+   "id": "q25",
+   "question": "Vẽ biểu đồ số lần đăng nhập hỏng theo từng giờ",
+   "question_en": "Chart failed logins per hour",
+   "category": "timeseries",
+   "ir": {
+    "intent": "timeseries",
+    "table": "v_auth_1m",
+    "metrics": [
+     {
+      "agg": "sum",
+      "field": "failures",
+      "alias": "so_lan_hong"
+     }
+    ],
+    "dimensions": [],
+    "time_range": {
+     "kind": "relative",
+     "last": "24h"
+    },
+    "filters": [],
+    "having": [],
+    "limit": 100,
+    "explanation": "Số lần đăng nhập hỏng theo từng giờ",
+    "chart": {
+     "type": "line",
+     "x": "ts",
+     "y": [
+      "so_lan_hong"
+     ]
+    },
+    "time_bucket": "1h"
+   }
+  },
+  {
+   "id": "q26",
+   "question": "Số sự kiện theo từng giờ trong 24 giờ qua",
+   "question_en": "",
+   "category": "timeseries",
+   "ir": {
+    "intent": "timeseries",
+    "table": "v_session_1m",
+    "metrics": [
+     {
+      "agg": "sum",
+      "field": "events_total",
+      "alias": "so_su_kien"
+     }
+    ],
+    "dimensions": [],
+    "time_range": {
+     "kind": "relative",
+     "last": "24h"
+    },
+    "filters": [],
+    "having": [],
+    "limit": 100,
+    "explanation": "Tổng sự kiện theo từng giờ",
+    "chart": {
+     "type": "line",
+     "x": "ts",
+     "y": [
+      "so_su_kien"
+     ]
+    },
+    "time_bucket": "1h"
+   }
+  },
+  {
+   "id": "q27",
+   "question": "So sánh số lần hỏng và thành công theo từng giờ",
+   "question_en": "",
+   "category": "timeseries",
+   "ir": {
+    "intent": "timeseries",
+    "table": "v_auth_1m",
+    "metrics": [
+     {
+      "agg": "sum",
+      "field": "failures",
+      "alias": "so_lan_hong"
+     },
+     {
+      "agg": "sum",
+      "field": "successes",
+      "alias": "so_lan_thanh_cong"
+     }
+    ],
+    "dimensions": [],
+    "time_range": {
+     "kind": "relative",
+     "last": "24h"
+    },
+    "filters": [],
+    "having": [],
+    "limit": 100,
+    "explanation": "So sánh đăng nhập hỏng và thành công theo giờ",
+    "chart": {
+     "type": "line",
+     "x": "ts",
+     "y": [
+      "so_lan_hong",
+      "so_lan_thanh_cong"
+     ]
+    },
+    "time_bucket": "1h"
+   }
+  },
+  {
+   "id": "q30",
+   "question": "Số lần đăng nhập hỏng theo giờ, tách theo máy chủ",
+   "question_en": "",
+   "category": "timeseries",
+   "ir": {
+    "intent": "timeseries",
+    "table": "v_auth_1m",
+    "metrics": [
+     {
+      "agg": "sum",
+      "field": "failures",
+      "alias": "so_lan_hong"
+     }
+    ],
+    "dimensions": [
+     "host_name"
+    ],
+    "time_range": {
+     "kind": "relative",
+     "last": "24h"
+    },
+    "filters": [],
+    "having": [],
+    "limit": 100,
+    "explanation": "Đăng nhập hỏng theo giờ, tách theo máy chủ",
+    "chart": {
+     "type": "line",
+     "x": "ts",
+     "y": [
+      "so_lan_hong"
+     ],
+     "series": "host_name"
+    },
+    "time_bucket": "1h"
+   }
+  },
+  {
+   "id": "q35",
+   "question": "IP nào có trên 20 lần đăng nhập hỏng?",
+   "question_en": "",
+   "category": "multi_filter",
+   "ir": {
+    "intent": "topn",
+    "table": "v_auth_1m",
+    "metrics": [
+     {
+      "agg": "sum",
+      "field": "failures",
+      "alias": "so_lan_hong"
+     }
+    ],
+    "dimensions": [
+     "source_ip"
+    ],
+    "time_range": {
+     "kind": "relative",
+     "last": "24h"
+    },
+    "filters": [],
+    "having": [
+     {
+      "metric_alias": "so_lan_hong",
+      "op": "gt",
+      "value": 20
+     }
+    ],
+    "limit": 100,
+    "explanation": "IP có hơn 20 lần đăng nhập hỏng",
+    "chart": {
+     "type": "bar",
+     "x": "source_ip",
+     "y": [
+      "so_lan_hong"
+     ]
+    },
+    "order_by": {
+     "key": "so_lan_hong",
+     "direction": "desc"
+    }
+   }
+  },
+  {
+   "id": "q36",
+   "question": "Máy nào bị dò mật khẩu qua SSH?",
+   "question_en": "",
+   "category": "multi_filter",
+   "ir": {
+    "intent": "topn",
+    "table": "v_auth_1m",
+    "metrics": [
+     {
+      "agg": "sum",
+      "field": "failures",
+      "alias": "so_lan_hong"
+     }
+    ],
+    "dimensions": [
+     "host_name"
+    ],
+    "time_range": {
+     "kind": "relative",
+     "last": "24h"
+    },
+    "filters": [
+     {
+      "field": "service",
+      "op": "eq",
+      "value": "ssh"
+     }
+    ],
+    "having": [
+     {
+      "metric_alias": "so_lan_hong",
+      "op": "gte",
+      "value": 20
+     }
+    ],
+    "limit": 100,
+    "explanation": "Máy bị dò mật khẩu qua dịch vụ SSH",
+    "chart": {
+     "type": "bar",
+     "x": "host_name",
+     "y": [
+      "so_lan_hong"
+     ]
+    },
+    "order_by": {
+     "key": "so_lan_hong",
+     "direction": "desc"
+    }
+   }
+  },
+  {
+   "id": "q37",
+   "question": "IP nào quét trên 50 cổng và có tỉ lệ không hồi đáp cao?",
+   "question_en": "",
+   "category": "multi_filter",
+   "ir": {
+    "intent": "topn",
+    "table": "v_scan_1m",
+    "metrics": [
+     {
+      "agg": "sum",
+      "field": "distinct_dst_ports",
+      "alias": "so_cong"
+     },
+     {
+      "agg": "sum",
+      "field": "unanswered",
+      "alias": "khong_hoi_dap"
+     }
+    ],
+    "dimensions": [
+     "source_ip"
+    ],
+    "time_range": {
+     "kind": "relative",
+     "last": "24h"
+    },
+    "filters": [],
+    "having": [
+     {
+      "metric_alias": "so_cong",
+      "op": "gte",
+      "value": 50
+     }
+    ],
+    "limit": 100,
+    "explanation": "IP quét trên 50 cổng, kèm số kết nối không được hồi đáp",
+    "chart": {
+     "type": "bar",
+     "x": "source_ip",
+     "y": [
+      "so_cong"
+     ]
+    },
+    "order_by": {
+     "key": "so_cong",
+     "direction": "desc"
+    }
+   }
+  },
+  {
+   "id": "q38",
+   "question": "Các IP đăng nhập hỏng trên máy mail",
+   "question_en": "",
+   "category": "multi_filter",
+   "ir": {
+    "intent": "topn",
+    "table": "v_auth_1m",
+    "metrics": [
+     {
+      "agg": "sum",
+      "field": "failures",
+      "alias": "so_lan_hong"
+     }
+    ],
+    "dimensions": [
+     "source_ip"
+    ],
+    "time_range": {
+     "kind": "relative",
+     "last": "24h"
+    },
+    "filters": [
+     {
+      "field": "host_name",
+      "op": "eq",
+      "value": "mail"
+     }
+    ],
+    "having": [],
+    "limit": 100,
+    "explanation": "IP có đăng nhập hỏng trên máy mail",
+    "chart": {
+     "type": "bar",
+     "x": "source_ip",
+     "y": [
+      "so_lan_hong"
+     ]
+    },
+    "order_by": {
+     "key": "so_lan_hong",
+     "direction": "desc"
+    }
+   }
+  },
+  {
+   "id": "q40",
+   "question": "IP nào vừa có sự kiện web vừa có sự kiện đăng nhập?",
+   "question_en": "",
+   "category": "multi_filter",
+   "ir": {
+    "intent": "topn",
+    "table": "v_session_1m",
+    "metrics": [
+     {
+      "agg": "sum",
+      "field": "events_web",
+      "alias": "su_kien_web"
+     },
+     {
+      "agg": "sum",
+      "field": "events_auth",
+      "alias": "su_kien_dang_nhap"
+     }
+    ],
+    "dimensions": [
+     "source_ip"
+    ],
+    "time_range": {
+     "kind": "relative",
+     "last": "24h"
+    },
+    "filters": [],
+    "having": [
+     {
+      "metric_alias": "su_kien_web",
+      "op": "gt",
+      "value": 0
+     },
+     {
+      "metric_alias": "su_kien_dang_nhap",
+      "op": "gt",
+      "value": 0
+     }
+    ],
+    "limit": 100,
+    "explanation": "IP có cả hoạt động web lẫn hoạt động đăng nhập — dấu hiệu tấn công nhiều giai đoạn",
+    "chart": {
+     "type": "bar",
+     "x": "source_ip",
+     "y": [
+      "su_kien_web"
+     ]
+    },
+    "order_by": {
+     "key": "su_kien_web",
+     "direction": "desc"
+    }
+   }
+  },
+  {
+   "id": "q47",
+   "question": "Đêm qua có IP nào đăng nhập hỏng nhiều không?",
+   "question_en": "",
+   "category": "time_variant",
+   "ir": {
+    "intent": "topn",
+    "table": "v_auth_1m",
+    "metrics": [
+     {
+      "agg": "sum",
+      "field": "failures",
+      "alias": "so_lan_hong"
+     }
+    ],
+    "dimensions": [
+     "source_ip"
+    ],
+    "time_range": {
+     "kind": "relative",
+     "last": "12h"
+    },
+    "filters": [],
+    "having": [],
+    "limit": 100,
+    "explanation": "IP có đăng nhập hỏng trong 12 giờ qua",
+    "chart": {
+     "type": "bar",
+     "x": "source_ip",
+     "y": [
+      "so_lan_hong"
+     ]
+    },
+    "order_by": {
+     "key": "so_lan_hong",
+     "direction": "desc"
+    }
+   }
+  },
+  {
+   "id": "q51",
+   "question": "Cho tôi xem thằng IP nào phá nhiều nhất đêm qua",
+   "question_en": "",
+   "category": "vietnamese",
+   "ir": {
+    "intent": "topn",
+    "table": "v_auth_1m",
+    "metrics": [
+     {
+      "agg": "sum",
+      "field": "failures",
+      "alias": "so_lan_hong"
+     }
+    ],
+    "dimensions": [
+     "source_ip"
+    ],
+    "time_range": {
+     "kind": "relative",
+     "last": "12h"
+    },
+    "filters": [],
+    "having": [],
+    "limit": 10,
+    "explanation": "IP có nhiều lần đăng nhập hỏng nhất trong 12 giờ qua",
+    "chart": {
+     "type": "bar",
+     "x": "source_ip",
+     "y": [
+      "so_lan_hong"
+     ]
+    },
+    "order_by": {
+     "key": "so_lan_hong",
+     "direction": "desc"
+    }
+   }
+  },
+  {
+   "id": "q53",
+   "question": "Máy nào đang bị dò mật khẩu vậy?",
+   "question_en": "",
+   "category": "vietnamese",
+   "ir": {
+    "intent": "topn",
+    "table": "v_auth_1m",
+    "metrics": [
+     {
+      "agg": "sum",
+      "field": "failures",
+      "alias": "so_lan_hong"
+     }
+    ],
+    "dimensions": [
+     "host_name"
+    ],
+    "time_range": {
+     "kind": "relative",
+     "last": "24h"
+    },
+    "filters": [],
+    "having": [
+     {
+      "metric_alias": "so_lan_hong",
+      "op": "gte",
+      "value": 20
+     }
+    ],
+    "limit": 100,
+    "explanation": "Máy chủ có nhiều lần đăng nhập hỏng — dấu hiệu bị dò mật khẩu",
+    "chart": {
+     "type": "bar",
+     "x": "host_name",
+     "y": [
+      "so_lan_hong"
+     ]
+    },
+    "order_by": {
+     "key": "so_lan_hong",
+     "direction": "desc"
+    }
+   }
+  },
+  {
+   "id": "q55",
+   "question": "Ai vào được hệ thống sau khi thử sai nhiều lần?",
+   "question_en": "",
+   "category": "vietnamese",
+   "ir": {
+    "intent": "topn",
+    "table": "v_auth_1m",
+    "metrics": [
+     {
+      "agg": "sum",
+      "field": "failures",
+      "alias": "so_lan_hong"
+     },
+     {
+      "agg": "sum",
+      "field": "successes",
+      "alias": "so_lan_thanh_cong"
+     }
+    ],
+    "dimensions": [
+     "source_ip",
+     "host_name"
+    ],
+    "time_range": {
+     "kind": "relative",
+     "last": "24h"
+    },
+    "filters": [],
+    "having": [
+     {
+      "metric_alias": "so_lan_hong",
+      "op": "gte",
+      "value": 10
+     },
+     {
+      "metric_alias": "so_lan_thanh_cong",
+      "op": "gt",
+      "value": 0
+     }
+    ],
+    "limit": 100,
+    "explanation": "IP đăng nhập thành công sau một chuỗi thất bại",
+    "chart": {
+     "type": "bar",
+     "x": "source_ip",
+     "y": [
+      "so_lan_hong"
+     ]
+    },
+    "order_by": {
+     "key": "so_lan_hong",
+     "direction": "desc"
+    }
+   }
+  },
+  {
+   "id": "q58",
+   "question": "Thằng 203.0.113.45 nó làm gì trên hệ thống?",
+   "question_en": "",
+   "category": "vietnamese",
+   "ir": {
+    "intent": "topn",
+    "table": "v_session_1m",
+    "metrics": [
+     {
+      "agg": "sum",
+      "field": "events_web",
+      "alias": "su_kien_web"
+     },
+     {
+      "agg": "sum",
+      "field": "events_auth",
+      "alias": "su_kien_dang_nhap"
+     },
+     {
+      "agg": "sum",
+      "field": "auth_failures",
+      "alias": "dang_nhap_hong"
+     }
+    ],
+    "dimensions": [
+     "host_name"
+    ],
+    "time_range": {
+     "kind": "relative",
+     "last": "24h"
+    },
+    "filters": [
+     {
+      "field": "source_ip",
+      "op": "eq",
+      "value": "203.0.113.45"
+     }
+    ],
+    "having": [],
+    "limit": 100,
+    "explanation": "Hoạt động của IP 203.0.113.45 theo từng máy đích",
+    "chart": {
+     "type": "bar",
+     "x": "host_name",
+     "y": [
+      "su_kien_dang_nhap"
+     ]
+    },
+    "order_by": {
+     "key": "su_kien_dang_nhap",
+     "direction": "desc"
+    }
+   }
+  },
+  {
+   "id": "q60",
+   "question": "Tình hình an ninh 24h qua ra sao?",
+   "question_en": "",
+   "category": "vietnamese",
+   "ir": {
+    "intent": "topn",
+    "table": "v_session_1m",
+    "metrics": [
+     {
+      "agg": "sum",
+      "field": "events_total",
+      "alias": "tong_su_kien"
+     },
+     {
+      "agg": "sum",
+      "field": "auth_failures",
+      "alias": "dang_nhap_hong"
+     },
+     {
+      "agg": "sum",
+      "field": "auth_successes",
+      "alias": "dang_nhap_thanh_cong"
+     }
+    ],
+    "dimensions": [
+     "source_ip"
+    ],
+    "time_range": {
+     "kind": "relative",
+     "last": "24h"
+    },
+    "filters": [],
+    "having": [],
+    "limit": 20,
+    "explanation": "Tổng quan hoạt động theo IP nguồn trong 24 giờ qua",
+    "chart": {
+     "type": "bar",
+     "x": "source_ip",
+     "y": [
+      "tong_su_kien"
+     ]
+    },
+    "order_by": {
+     "key": "dang_nhap_hong",
+     "direction": "desc"
+    }
+   }
+  }
+ ],
+ "note": "Chỉ gồm các câu đánh dấu rag_example trong bộ 60 câu chuẩn. 35 câu còn lại được giữ kín để chấm điểm."
+}

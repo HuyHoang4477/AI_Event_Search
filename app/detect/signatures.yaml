@@ -1,0 +1,48 @@
+# Nguong phat hien cho ba ky thuat trong pham vi de tai.
+#
+# De ngoai code de chinh duoc va TRICH DAN duoc trong bao cao. Moi nguong deu
+# co the doi chieu voi chinh tai lieu MITRE (xem cot "MITRE goi y").
+
+T1046:
+  name: Network Service Discovery
+  tactic: Discovery
+  # Mot nguon cham toi nhieu cong dich / duong dan khac nhau, goi tin nho,
+  # phan lon khong duoc hoi dap.
+  min_distinct_dst_ports: 20      # MITRE khong neu nguong cu the
+  min_distinct_url_paths: 50
+  min_404_ratio: 0.70             # bien the ra quet thu muc web
+  max_avg_src_bytes: 1000
+  min_events: 10
+
+T1110:
+  name: Brute Force
+  tactic: Credential Access
+  # MITRE goi y FailureThreshold 10-15 trong cua so 5-10 phut.
+  # Ta dat 20 — bao thu hon, de giam canh bao gia tren du lieu that.
+  min_failures: 20
+  # Tu 3 tai khoan tro len -> rai mat khau (T1110.003) chu khong phai do
+  # mat khau thuong. Phan biet duoc nho cot auth_failure_reason.
+  #
+  # DA VAP: chu thich cu ghi "5 tai khoan" trong khi gia tri la 3 — chu thich
+  # lac hau sau mot lan ha nguong de bat duoc dot rai mat khau cua globex.
+  # Nguong ma chu thich noi mot dang, code chay mot dang la thu se bi hoi
+  # ngay khi bao ve.
+  spray_distinct_users: 3
+  spray_unknown_user_ratio: 0.5
+  # San toi thieu cho ve RAI MAT KHAU.
+  #
+  # DA VAP: khong co san nay thi 3 lan dang nhap hong le te tren 3 tai khoan
+  # khong ton tai cung kich hoat — do la hoat dong go nham binh thuong, va no
+  # lam ti le bao dong gia len 13.3%. Mot dot rai mat khau that su van phai co
+  # mot khoi luong toi thieu; dot cua globex co 6 lan nen van bat duoc.
+  spray_min_failures: 5
+  window_minutes: 10
+
+T1078:
+  name: Valid Accounts
+  tactic: Initial Access
+  # Dang nhap THANH CONG sau mot chuoi that bai tu CUNG (ip, may) = credential
+  # da bi chiem. Day la ket luan dat gia nhat, va no chi ra duoc khi noi hai
+  # su kien lai voi nhau.
+  require_preceding_failures: 10
+  lookback_minutes: 60

@@ -1,0 +1,1433 @@
+{
+  "source": "MITRE ATT&CK Enterprise (STIX 2.1)",
+  "spec_version": "",
+  "techniques": [
+    "T1046",
+    "T1078",
+    "T1078.001",
+    "T1078.002",
+    "T1078.003",
+    "T1078.004",
+    "T1110",
+    "T1110.001",
+    "T1110.002",
+    "T1110.003",
+    "T1110.004"
+  ],
+  "chunks": [
+    {
+      "id": "T1046:overview:0",
+      "text": "T1046 — Network Service Discovery\nChiến thuật: discovery\n\nAdversaries may attempt to get a listing of services running on remote hosts and local network infrastructure devices, including those that may be vulnerable to remote software exploitation. Common methods to acquire this information include port, vulnerability, and/or wordlist scans using tools that are brought onto a system.\n\nWithin cloud environments, adversaries may attempt to discover services running on other cloud hosts. Additionally, if the cloud environment is connected to a on-premises environment, adversaries may be able to identify services running on non-cloud systems as well.",
+      "metadata": {
+        "technique_id": "T1046",
+        "technique_name": "Network Service Discovery",
+        "tactic": "discovery",
+        "url": "https://attack.mitre.org/techniques/T1046",
+        "chunk_type": "overview"
+      }
+    },
+    {
+      "id": "T1046:overview:1",
+      "text": "T1046 — Network Service Discovery (tiếp)\n\nWithin macOS environments, adversaries may use the native Bonjour application to discover services running on other macOS hosts within a network. The Bonjour mDNSResponder daemon automatically registers and advertises a host’s registered services on the network. For example, adversaries can use a mDNS query (such as `dns-sd -B _ssh._tcp .`) to find other systems broadcasting the ssh service.",
+      "metadata": {
+        "technique_id": "T1046",
+        "technique_name": "Network Service Discovery",
+        "tactic": "discovery",
+        "url": "https://attack.mitre.org/techniques/T1046",
+        "chunk_type": "overview"
+      }
+    },
+    {
+      "id": "T1046:detection:0:0",
+      "text": "T1046 — Network Service Discovery: CÁCH PHÁT HIỆN\n\nChiến lược phát hiện: Behavioral Detection Strategy for Network Service Discovery Across Platforms\n\n- Detects processes performing network enumeration (e.g., port scans, service probing) by correlating process creation, socket connections, and sequential destination IP probing within a time window.\n  Nền tảng: Windows\n  Ngưỡng điều chỉnh được:\n    * ScanRateThreshold: Defines the number of unique destination IPs or ports accessed within a time window that may indicate a scan.\n    * KnownScannerExeList: List of binaries allowed to scan or used by IT (e.g., Nmap, Nessus).\n    * TimeWindow: Temporal bounds for correlating sequential connections (e.g., 60 seconds).",
+      "metadata": {
+        "technique_id": "T1046",
+        "technique_name": "Network Service Discovery",
+        "tactic": "discovery",
+        "url": "https://attack.mitre.org/techniques/T1046",
+        "chunk_type": "detection",
+        "strategy": "Behavioral Detection Strategy for Network Service Discovery Across Platforms"
+      }
+    },
+    {
+      "id": "T1046:detection:0:1",
+      "text": "T1046 — Network Service Discovery: CÁCH PHÁT HIỆN\n\n- Detects use of network scanning utilities or scripts performing rapid connections to multiple services or hosts using auditd and netflow/pcap telemetry.\n  Nền tảng: Linux\n  Ngưỡng điều chỉnh được:\n    * PortScanThreshold: Defines number of ports targeted per host within a short period.\n    * ToolPatternRegex: Regex to match common scanner arguments (e.g., `nmap -sS`, `nc -zv`).\n    * ExpectedScanSources: Trusted IPs or systems performing routine discovery.",
+      "metadata": {
+        "technique_id": "T1046",
+        "technique_name": "Network Service Discovery",
+        "tactic": "discovery",
+        "url": "https://attack.mitre.org/techniques/T1046",
+        "chunk_type": "detection",
+        "strategy": "Behavioral Detection Strategy for Network Service Discovery Across Platforms"
+      }
+    },
+    {
+      "id": "T1046:detection:0:2",
+      "text": "T1046 — Network Service Discovery: CÁCH PHÁT HIỆN\n\n- Detects Bonjour-based mDNS enumeration or use of system tools (e.g., dns-sd, nmap) to find active services via multicast probing or targeted scans.\n  Nền tảng: macOS\n  Ngưỡng điều chỉnh được:\n    * MDNSServiceQueryPatterns: mDNS queries such as _ssh._tcp.local that may indicate service discovery.\n    * UserContext: Adjust alerting based on whether discovery activity originates from a background daemon vs. interactive session.\n    * ScanToolList: Expected tools that could trigger mDNS or TCP/UDP scans (e.g., dns-sd, nmap).",
+      "metadata": {
+        "technique_id": "T1046",
+        "technique_name": "Network Service Discovery",
+        "tactic": "discovery",
+        "url": "https://attack.mitre.org/techniques/T1046",
+        "chunk_type": "detection",
+        "strategy": "Behavioral Detection Strategy for Network Service Discovery Across Platforms"
+      }
+    },
+    {
+      "id": "T1046:detection:0:3",
+      "text": "T1046 — Network Service Discovery: CÁCH PHÁT HIỆN\n\n- Detects lateral discovery or container breakout attempts using netcat, curl, or custom binaries probing other services within the same namespace or VPC subnet.\n  Nền tảng: Containers\n  Ngưỡng điều chỉnh được:\n    * ExecutablePath: Custom or renamed versions of tools may use different paths\n    * TimeWindow: Aggregation interval for identifying anomalous traffic\n    * NetworkDestinationCount: Tunable count of unique destinations to classify discovery",
+      "metadata": {
+        "technique_id": "T1046",
+        "technique_name": "Network Service Discovery",
+        "tactic": "discovery",
+        "url": "https://attack.mitre.org/techniques/T1046",
+        "chunk_type": "detection",
+        "strategy": "Behavioral Detection Strategy for Network Service Discovery Across Platforms"
+      }
+    },
+    {
+      "id": "T1046:mitigation:M1031",
+      "text": "T1046 — Network Service Discovery: BIỆN PHÁP KHẮC PHỤC M1031 Network Intrusion Prevention\n\nUse network intrusion detection/prevention systems to detect and prevent remote service scans.",
+      "metadata": {
+        "technique_id": "T1046",
+        "technique_name": "Network Service Discovery",
+        "tactic": "discovery",
+        "url": "https://attack.mitre.org/techniques/T1046",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1031",
+        "mitigation_name": "Network Intrusion Prevention"
+      }
+    },
+    {
+      "id": "T1046:mitigation:M1030",
+      "text": "T1046 — Network Service Discovery: BIỆN PHÁP KHẮC PHỤC M1030 Network Segmentation\n\nEnsure proper network segmentation is followed to protect critical servers and devices.",
+      "metadata": {
+        "technique_id": "T1046",
+        "technique_name": "Network Service Discovery",
+        "tactic": "discovery",
+        "url": "https://attack.mitre.org/techniques/T1046",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1030",
+        "mitigation_name": "Network Segmentation"
+      }
+    },
+    {
+      "id": "T1046:mitigation:M1042",
+      "text": "T1046 — Network Service Discovery: BIỆN PHÁP KHẮC PHỤC M1042 Disable or Remove Feature or Program\n\nEnsure that unnecessary ports and services are closed to prevent risk of discovery and potential exploitation.",
+      "metadata": {
+        "technique_id": "T1046",
+        "technique_name": "Network Service Discovery",
+        "tactic": "discovery",
+        "url": "https://attack.mitre.org/techniques/T1046",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1042",
+        "mitigation_name": "Disable or Remove Feature or Program"
+      }
+    },
+    {
+      "id": "T1046:data_sources:0",
+      "text": "T1046 — Network Service Discovery: NGUỒN DỮ LIỆU CẦN CÓ\n\n- Behavioral Detection Strategy for Network Service Discovery Across Platforms",
+      "metadata": {
+        "technique_id": "T1046",
+        "technique_name": "Network Service Discovery",
+        "tactic": "discovery",
+        "url": "https://attack.mitre.org/techniques/T1046",
+        "chunk_type": "data_sources"
+      }
+    },
+    {
+      "id": "T1078:overview:0",
+      "text": "T1078 — Valid Accounts\nChiến thuật: stealth, persistence, privilege-escalation, initial-access\n\nAdversaries may obtain and abuse credentials of existing accounts as a means of gaining Initial Access, Persistence, Privilege Escalation, or Defense Evasion. Compromised credentials may be used to bypass access controls placed on various resources on systems within the network and may even be used for persistent access to remote systems and externally available services, such as VPNs, Outlook Web Access, network devices, and remote desktop. Compromised credentials may also grant an adversary increased privilege to specific systems or access to restricted areas of the network. Adversaries may choose not to use malware or tools in conjunction with the legitimate access those credentials provide to make it harder to detect their presence.",
+      "metadata": {
+        "technique_id": "T1078",
+        "technique_name": "Valid Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078",
+        "chunk_type": "overview"
+      }
+    },
+    {
+      "id": "T1078:overview:1",
+      "text": "T1078 — Valid Accounts (tiếp)\n\nIn some cases, adversaries may abuse inactive accounts: for example, those belonging to individuals who are no longer part of an organization. Using these accounts may allow the adversary to evade detection, as the original account user will not be present to identify any anomalous activity taking place on their account.\n\nThe overlap of permissions for local, domain, and cloud accounts across a network of systems is of concern because the adversary may be able to pivot across accounts and systems to reach a high level of access (i.e., domain or enterprise administrator) to bypass access controls set within the enterprise.",
+      "metadata": {
+        "technique_id": "T1078",
+        "technique_name": "Valid Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078",
+        "chunk_type": "overview"
+      }
+    },
+    {
+      "id": "T1078:detection:0:0",
+      "text": "T1078 — Valid Accounts: CÁCH PHÁT HIỆN\n\nChiến lược phát hiện: Detection of Valid Account Abuse Across Platforms\n\n- Detection of compromised or misused valid accounts via anomalous logon patterns, abnormal logon types, and inconsistent geographic or time-based activity across Windows endpoints.\n  Nền tảng: Windows\n  Ngưỡng điều chỉnh được:\n    * LogonType: Flag unexpected logon types (e.g., Type 10 for remote interactive logins) for sensitive accounts.\n    * TimeWindow: Define acceptable hours for interactive logon activity (e.g., 9AM-6PM local).\n    * GeoIPMismatch: Trigger on location anomalies based on prior user behavior or policy.",
+      "metadata": {
+        "technique_id": "T1078",
+        "technique_name": "Valid Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078",
+        "chunk_type": "detection",
+        "strategy": "Detection of Valid Account Abuse Across Platforms"
+      }
+    },
+    {
+      "id": "T1078:detection:0:1",
+      "text": "T1078 — Valid Accounts: CÁCH PHÁT HIỆN\n\n- Detection of valid account misuse through SSH logins, sudo/su abuse, and service account anomalies outside expected patterns.\n  Nền tảng: Linux\n  Ngưỡng điều chỉnh được:\n    * UserContext: Identify logins to root or sudoers not aligned with normal usage profiles.\n    * HostDensityThreshold: Number of unique systems a user authenticates to in a time window.\n    * LoginMethod: Trigger on rarely used access methods such as password instead of SSH key.\n\n- Detection of interactive and remote logins by service accounts or users at unusual times, with unexpected child process activity.\n  Nền tảng: macOS\n  Ngưỡng điều chỉnh được:\n    * LoginOrigin: Login sourced from unexpected remote addresses.\n    * ProcessTreeDepth: Track execution depth or anomalous chains post-login.",
+      "metadata": {
+        "technique_id": "T1078",
+        "technique_name": "Valid Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078",
+        "chunk_type": "detection",
+        "strategy": "Detection of Valid Account Abuse Across Platforms"
+      }
+    },
+    {
+      "id": "T1078:detection:0:2",
+      "text": "T1078 — Valid Accounts: CÁCH PHÁT HIỆN\n\n- Detection of valid account abuse in IdP logs via geographic anomalies, impossible travel, risky sign-ins, and multiple MFA attempts or failures.\n  Nền tảng: Identity Provider\n  Ngưỡng điều chỉnh được:\n    * MFAFailureCount: Threshold of failed MFA attempts before alerting.\n    * RiskScoreThreshold: Custom threshold based on calculated identity risk.\n    * IPGeoVelocity: Detect impossible travel (logins from two distant geolocations within short time).\n\n- Detection of containerized service accounts or compromised kubeconfigs being used for cluster access from unexpected nodes or IPs.\n  Nền tảng: Containers\n  Ngưỡng điều chỉnh được:\n    * ServiceAccountScope: Validate access from expected namespaces only.\n    * ClusterIPWhitelist: Permit kubeconfig usage from a limited set of IPs.",
+      "metadata": {
+        "technique_id": "T1078",
+        "technique_name": "Valid Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078",
+        "chunk_type": "detection",
+        "strategy": "Detection of Valid Account Abuse Across Platforms"
+      }
+    },
+    {
+      "id": "T1078:mitigation:M1013",
+      "text": "T1078 — Valid Accounts: BIỆN PHÁP KHẮC PHỤC M1013 Application Developer Guidance\n\nEnsure that applications do not store sensitive data or credentials insecurely. (e.g. plaintext credentials in code, published credentials in repositories, or credentials in public cloud storage).",
+      "metadata": {
+        "technique_id": "T1078",
+        "technique_name": "Valid Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1013",
+        "mitigation_name": "Application Developer Guidance"
+      }
+    },
+    {
+      "id": "T1078:mitigation:M1017",
+      "text": "T1078 — Valid Accounts: BIỆN PHÁP KHẮC PHỤC M1017 User Training\n\nApplications may send push notifications to verify a login as a form of multi-factor authentication (MFA). Train users to only accept valid push notifications and to report suspicious push notifications.",
+      "metadata": {
+        "technique_id": "T1078",
+        "technique_name": "Valid Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1017",
+        "mitigation_name": "User Training"
+      }
+    },
+    {
+      "id": "T1078:mitigation:M1027",
+      "text": "T1078 — Valid Accounts: BIỆN PHÁP KHẮC PHỤC M1027 Password Policies\n\nApplications and appliances that utilize default username and password should be changed immediately after the installation, and before deployment to a production environment. When possible, applications that use SSH keys should be updated periodically and properly secured.\n\nPolicies should minimize (if not eliminate) reuse of passwords between different user accounts, especially employees using the same credentials for personal accounts that may not be defended by enterprise security resources.",
+      "metadata": {
+        "technique_id": "T1078",
+        "technique_name": "Valid Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1027",
+        "mitigation_name": "Password Policies"
+      }
+    },
+    {
+      "id": "T1078:mitigation:M1018",
+      "text": "T1078 — Valid Accounts: BIỆN PHÁP KHẮC PHỤC M1018 User Account Management\n\nRegularly audit user accounts for activity and deactivate or remove any that are no longer needed.",
+      "metadata": {
+        "technique_id": "T1078",
+        "technique_name": "Valid Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1018",
+        "mitigation_name": "User Account Management"
+      }
+    },
+    {
+      "id": "T1078:mitigation:M1026",
+      "text": "T1078 — Valid Accounts: BIỆN PHÁP KHẮC PHỤC M1026 Privileged Account Management\n\nAudit domain and local accounts as well as their permission levels routinely to look for situations that could allow an adversary to gain wide access by obtaining credentials of a privileged account.   These audits should also include if default accounts have been enabled, or if new local accounts are created that have not been authorized. Follow best practices for design and administration of an enterprise network to limit privileged account use across administrative tiers.",
+      "metadata": {
+        "technique_id": "T1078",
+        "technique_name": "Valid Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1026",
+        "mitigation_name": "Privileged Account Management"
+      }
+    },
+    {
+      "id": "T1078:mitigation:M1032",
+      "text": "T1078 — Valid Accounts: BIỆN PHÁP KHẮC PHỤC M1032 Multi-factor Authentication\n\nImplement multi-factor authentication (MFA) across all account types, including default, local, domain, and cloud accounts, to prevent unauthorized access, even if credentials are compromised. MFA provides a critical layer of security by requiring multiple forms of verification beyond just a password. This measure significantly reduces the risk of adversaries abusing valid accounts to gain initial access, escalate privileges, maintain persistence, or evade defenses within your network.",
+      "metadata": {
+        "technique_id": "T1078",
+        "technique_name": "Valid Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1032",
+        "mitigation_name": "Multi-factor Authentication"
+      }
+    },
+    {
+      "id": "T1078:mitigation:M1015",
+      "text": "T1078 — Valid Accounts: BIỆN PHÁP KHẮC PHỤC M1015 Active Directory Configuration\n\nDisable legacy authentication, which does not support MFA, and require the use of modern authentication protocols instead.",
+      "metadata": {
+        "technique_id": "T1078",
+        "technique_name": "Valid Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1015",
+        "mitigation_name": "Active Directory Configuration"
+      }
+    },
+    {
+      "id": "T1078:mitigation:M1036",
+      "text": "T1078 — Valid Accounts: BIỆN PHÁP KHẮC PHỤC M1036 Account Use Policies\n\nUse conditional access policies to block logins from non-compliant devices or from outside defined organization IP ranges.",
+      "metadata": {
+        "technique_id": "T1078",
+        "technique_name": "Valid Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1036",
+        "mitigation_name": "Account Use Policies"
+      }
+    },
+    {
+      "id": "T1078:data_sources:0",
+      "text": "T1078 — Valid Accounts: NGUỒN DỮ LIỆU CẦN CÓ\n\n- Detection of Valid Account Abuse Across Platforms",
+      "metadata": {
+        "technique_id": "T1078",
+        "technique_name": "Valid Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078",
+        "chunk_type": "data_sources"
+      }
+    },
+    {
+      "id": "T1078.001:overview:0",
+      "text": "T1078.001 — Default Accounts\nChiến thuật: stealth, persistence, privilege-escalation, initial-access\n\nAdversaries may obtain and abuse credentials of a default account as a means of gaining Initial Access, Persistence, Privilege Escalation, or Defense Evasion. Default accounts are those that are built-into an OS, such as the Guest or Administrator accounts on Windows systems. Default accounts also include default factory/provider set accounts on other types of systems, software, or devices, including the root user account in AWS, the root user account in ESXi, and the default service account in Kubernetes.",
+      "metadata": {
+        "technique_id": "T1078.001",
+        "technique_name": "Default Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/001",
+        "chunk_type": "overview"
+      }
+    },
+    {
+      "id": "T1078.001:overview:1",
+      "text": "T1078.001 — Default Accounts (tiếp)\n\nDefault accounts are not limited to client machines; rather, they also include accounts that are preset for equipment such as network devices and computer applications, whether they are internal, open source, or commercial. Appliances that come preset with a username and password combination pose a serious threat to organizations that do not change it post installation, as they are easy targets for an adversary. Similarly, adversaries may also utilize publicly disclosed or stolen Private Keys or credential materials to legitimately connect to remote environments via Remote Services.",
+      "metadata": {
+        "technique_id": "T1078.001",
+        "technique_name": "Default Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/001",
+        "chunk_type": "overview"
+      }
+    },
+    {
+      "id": "T1078.001:overview:2",
+      "text": "T1078.001 — Default Accounts (tiếp)\n\nDefault accounts may be created on a system after initial setup by connecting or integrating it with another application. For example, when an ESXi server is connected to a vCenter server, a default privileged account called `vpxuser` is created on the ESXi server. If a threat actor is able to compromise this account’s credentials (for example, via Exploitation for Credential Access on the vCenter host), they will then have access to the ESXi server.",
+      "metadata": {
+        "technique_id": "T1078.001",
+        "technique_name": "Default Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/001",
+        "chunk_type": "overview"
+      }
+    },
+    {
+      "id": "T1078.001:detection:0:0",
+      "text": "T1078.001 — Default Accounts: CÁCH PHÁT HIỆN\n\nChiến lược phát hiện: Detection of Default Account Abuse Across Platforms\n\n- Detection of default account usage such as Guest or Administrator performing interactive or remote logons on systems outside of installation or maintenance windows.\n  Nền tảng: Windows\n  Ngưỡng điều chỉnh được:\n    * UserContext: Default usernames like 'Administrator' or 'Guest' may be renamed or disabled by the organization. Detection logic should account for name changes.\n    * TimeWindow: Restrict detection to unusual hours or outside of expected maintenance windows.",
+      "metadata": {
+        "technique_id": "T1078.001",
+        "technique_name": "Default Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/001",
+        "chunk_type": "detection",
+        "strategy": "Detection of Default Account Abuse Across Platforms"
+      }
+    },
+    {
+      "id": "T1078.001:detection:0:1",
+      "text": "T1078.001 — Default Accounts: CÁCH PHÁT HIỆN\n\n- Monitoring for SSH logins from default accounts such as 'root', especially when login is via password and not key-based authentication.\n  Nền tảng: Linux\n  Ngưỡng điều chỉnh được:\n    * SSHMethod: Environments using passwordless SSH should not have password logins enabled for root or other default accounts.\n    * RemoteIPWhitelist: Logins from jump boxes may be whitelisted depending on environment policies.\n\n- Use of known default service accounts or root-level cloud accounts performing authentication or changes to IAM policy.\n  Nền tảng: Identity Provider\n  Ngưỡng điều chỉnh được:\n    * AccountList: Organizations may rename or rotate default IAM accounts; detection logic should be updated with any renamed or aliased default identities.\n    * GeoLocation: Authentication attempts from unusual geographic regions should trigger anomaly detection.",
+      "metadata": {
+        "technique_id": "T1078.001",
+        "technique_name": "Default Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/001",
+        "chunk_type": "detection",
+        "strategy": "Detection of Default Account Abuse Across Platforms"
+      }
+    },
+    {
+      "id": "T1078.001:detection:0:2",
+      "text": "T1078.001 — Default Accounts: CÁCH PHÁT HIỆN\n\n- Abuse of system-generated or default privileged accounts such as 'root' or 'vpxuser' logging into ESXi hosts.\n  Nền tảng: ESXi\n  Ngưỡng điều chỉnh được:\n    * AccountName: If 'vpxuser' is replaced or configured differently, detection logic must reflect the change.\n    * IPRange: Legitimate vCenter IP ranges may be whitelisted to avoid false positives.\n\n- Login activity from default admin credentials (e.g., 'admin', 'cisco') on routers, firewalls, and switches.\n  Nền tảng: Network Devices\n  Ngưỡng điều chỉnh được:\n    * Username: Default usernames vary by vendor; defenders should adapt logic to their specific appliance list.\n    * InterfaceType: Telnet and HTTP-based access to network devices should be blocked and monitored if enabled.",
+      "metadata": {
+        "technique_id": "T1078.001",
+        "technique_name": "Default Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/001",
+        "chunk_type": "detection",
+        "strategy": "Detection of Default Account Abuse Across Platforms"
+      }
+    },
+    {
+      "id": "T1078.001:mitigation:M1027",
+      "text": "T1078.001 — Default Accounts: BIỆN PHÁP KHẮC PHỤC M1027 Password Policies\n\nApplications and appliances that utilize default username and password should be changed immediately after the installation, and before deployment to a production environment.",
+      "metadata": {
+        "technique_id": "T1078.001",
+        "technique_name": "Default Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/001",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1027",
+        "mitigation_name": "Password Policies"
+      }
+    },
+    {
+      "id": "T1078.001:mitigation:M1032",
+      "text": "T1078.001 — Default Accounts: BIỆN PHÁP KHẮC PHỤC M1032 Multi-factor Authentication\n\nImplement multi-factor authentication (MFA) for default accounts whenever possible to prevent unauthorized access, even if credentials for these accounts are compromised. MFA adds an additional layer of security that requires more than just a username and password, making it significantly harder for adversaries to exploit these accounts for initial access or lateral movement.",
+      "metadata": {
+        "technique_id": "T1078.001",
+        "technique_name": "Default Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/001",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1032",
+        "mitigation_name": "Multi-factor Authentication"
+      }
+    },
+    {
+      "id": "T1078.001:data_sources:0",
+      "text": "T1078.001 — Default Accounts: NGUỒN DỮ LIỆU CẦN CÓ\n\n- Detection of Default Account Abuse Across Platforms",
+      "metadata": {
+        "technique_id": "T1078.001",
+        "technique_name": "Default Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/001",
+        "chunk_type": "data_sources"
+      }
+    },
+    {
+      "id": "T1078.002:overview:0",
+      "text": "T1078.002 — Domain Accounts\nChiến thuật: stealth, persistence, privilege-escalation, initial-access\n\nAdversaries may obtain and abuse credentials of a domain account as a means of gaining Initial Access, Persistence, Privilege Escalation, or Defense Evasion. Domain accounts are those managed by Active Directory Domain Services where access and permissions are configured across systems and services that are part of that domain. Domain accounts can cover users, administrators, and services.\n\nAdversaries may compromise domain accounts, some with a high level of privileges, through various means such as OS Credential Dumping or password reuse, allowing access to privileged resources of the domain.",
+      "metadata": {
+        "technique_id": "T1078.002",
+        "technique_name": "Domain Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/002",
+        "chunk_type": "overview"
+      }
+    },
+    {
+      "id": "T1078.002:detection:0:0",
+      "text": "T1078.002 — Domain Accounts: CÁCH PHÁT HIỆN\n\nChiến lược phát hiện: Abuse of Domain Accounts\n\n- Detection of suspicious logon behavior using valid domain accounts across multiple hosts, off-hours, or simultaneous sessions from geographically distant locations.\n  Nền tảng: Windows\n  Ngưỡng điều chỉnh được:\n    * TimeWindow: Tune for detection of off-hours or abnormal logon spikes.\n    * UserContext: Scope to sensitive domain accounts (e.g., Domain Admins).\n    * LogonType: Distinguish between interactive, service, and network logons.\n\n- Use of domain accounts via sssd or winbind for logon activity outside of typical patterns, especially on sensitive systems or with lateral movement tools.\n  Nền tảng: Linux\n  Ngưỡng điều chỉnh được:\n    * HostnameScope: Filter to high-value systems (e.g., domain-joined servers).\n    * AccountDomain: Identify trusted domains versus external or misconfigured domains.",
+      "metadata": {
+        "technique_id": "T1078.002",
+        "technique_name": "Domain Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/002",
+        "chunk_type": "detection",
+        "strategy": "Abuse of Domain Accounts"
+      }
+    },
+    {
+      "id": "T1078.002:detection:0:1",
+      "text": "T1078.002 — Domain Accounts: CÁCH PHÁT HIỆN\n\n- Domain logins using network accounts or mobile accounts via Open Directory or Active Directory plugins, especially outside business hours or on atypical endpoints.\n  Nền tảng: macOS\n  Ngưỡng điều chỉnh được:\n    * UserLocation: Geo-IP or VPN source context for abnormal remote access.\n    * LogonMethod: Control for expected services (e.g., GUI login vs. SSH).\n\n- Login to vSphere or ESXi hosts using domain accounts, especially those associated with vpxuser or unexpected group memberships.\n  Nền tảng: ESXi\n  Ngưỡng điều chỉnh được:\n    * AccountType: Prioritize detection on accounts with elevated access.\n    * LoginInterface: Distinguish interactive UI login from API or SSH access.",
+      "metadata": {
+        "technique_id": "T1078.002",
+        "technique_name": "Domain Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/002",
+        "chunk_type": "detection",
+        "strategy": "Abuse of Domain Accounts"
+      }
+    },
+    {
+      "id": "T1078.002:mitigation:M1017",
+      "text": "T1078.002 — Domain Accounts: BIỆN PHÁP KHẮC PHỤC M1017 User Training\n\nApplications may send push notifications to verify a login as a form of multi-factor authentication (MFA). Train users to only accept valid push notifications and to report suspicious push notifications.",
+      "metadata": {
+        "technique_id": "T1078.002",
+        "technique_name": "Domain Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/002",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1017",
+        "mitigation_name": "User Training"
+      }
+    },
+    {
+      "id": "T1078.002:mitigation:M1027",
+      "text": "T1078.002 — Domain Accounts: BIỆN PHÁP KHẮC PHỤC M1027 Password Policies\n\nImplement and enforce strong password policies for domain accounts to ensure passwords are complex, unique, and regularly rotated. This reduces the likelihood of password guessing, credential stuffing, and other attack methods that rely on weak or static credentials.",
+      "metadata": {
+        "technique_id": "T1078.002",
+        "technique_name": "Domain Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/002",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1027",
+        "mitigation_name": "Password Policies"
+      }
+    },
+    {
+      "id": "T1078.002:mitigation:M1018",
+      "text": "T1078.002 — Domain Accounts: BIỆN PHÁP KHẮC PHỤC M1018 User Account Management\n\nRegularly review and manage domain accounts to ensure that only active, necessary accounts exist. Remove or disable inactive and unnecessary accounts to reduce the risk of adversaries abusing these accounts to gain unauthorized access or move laterally within the network.",
+      "metadata": {
+        "technique_id": "T1078.002",
+        "technique_name": "Domain Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/002",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1018",
+        "mitigation_name": "User Account Management"
+      }
+    },
+    {
+      "id": "T1078.002:mitigation:M1026",
+      "text": "T1078.002 — Domain Accounts: BIỆN PHÁP KHẮC PHỤC M1026 Privileged Account Management\n\nAudit domain account permission levels routinely to look for situations that could allow an adversary to gain wide access by obtaining credentials of a privileged account. Do not put user or admin domain accounts in the local administrator groups across systems unless they are tightly controlled and use of accounts is segmented, as this is often equivalent to having a local administrator account with the same password on all systems. Follow best practices for design and administration of an enterprise network to limit privileged account use across administrative tiers. Limit credential overlap across systems to prevent access if account credentials are obtained.",
+      "metadata": {
+        "technique_id": "T1078.002",
+        "technique_name": "Domain Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/002",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1026",
+        "mitigation_name": "Privileged Account Management"
+      }
+    },
+    {
+      "id": "T1078.002:mitigation:M1032",
+      "text": "T1078.002 — Domain Accounts: BIỆN PHÁP KHẮC PHỤC M1032 Multi-factor Authentication\n\nIntegrating multi-factor authentication (MFA) as part of organizational policy can greatly reduce the risk of an adversary gaining control of valid credentials that may be used for additional tactics such as initial access, lateral movement, and collecting information. MFA can also be used to restrict access to cloud resources and APIs.",
+      "metadata": {
+        "technique_id": "T1078.002",
+        "technique_name": "Domain Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/002",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1032",
+        "mitigation_name": "Multi-factor Authentication"
+      }
+    },
+    {
+      "id": "T1078.002:data_sources:0",
+      "text": "T1078.002 — Domain Accounts: NGUỒN DỮ LIỆU CẦN CÓ\n\n- Abuse of Domain Accounts",
+      "metadata": {
+        "technique_id": "T1078.002",
+        "technique_name": "Domain Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/002",
+        "chunk_type": "data_sources"
+      }
+    },
+    {
+      "id": "T1078.003:overview:0",
+      "text": "T1078.003 — Local Accounts\nChiến thuật: stealth, persistence, privilege-escalation, initial-access\n\nAdversaries may obtain and abuse credentials of a local account as a means of gaining Initial Access, Persistence, Privilege Escalation, or Defense Evasion. Local accounts are those configured by an organization for use by users, remote support, services, or for administration on a single system or service.\n\nLocal Accounts may also be abused to elevate privileges and harvest credentials through OS Credential Dumping. Password reuse may allow the abuse of local accounts across a set of machines on a network for the purposes of Privilege Escalation and Lateral Movement.",
+      "metadata": {
+        "technique_id": "T1078.003",
+        "technique_name": "Local Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/003",
+        "chunk_type": "overview"
+      }
+    },
+    {
+      "id": "T1078.003:detection:0:0",
+      "text": "T1078.003 — Local Accounts: CÁCH PHÁT HIỆN\n\nChiến lược phát hiện: Detection of Local Account Abuse for Initial Access and Persistence\n\n- Detects anomalous usage of local accounts to log into a system, especially accounts not typically used interactively or outside business hours.\n  Nền tảng: Windows\n  Ngưỡng điều chỉnh được:\n    * TimeWindow: Tune for normal business hours to reduce false positives from legitimate after-hours work.\n    * UserContext: Define list of legitimate local users for interactive access.\n\n- Detects interactive or service logins from local accounts outside expected operational context or at anomalous times.\n  Nền tảng: Linux\n  Ngưỡng điều chỉnh được:\n    * TimeWindow: Define operational hours or expected login times per host.\n    * HostRole: Differentiate expected behavior for server vs. workstation.",
+      "metadata": {
+        "technique_id": "T1078.003",
+        "technique_name": "Local Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/003",
+        "chunk_type": "detection",
+        "strategy": "Detection of Local Account Abuse for Initial Access and Persistence"
+      }
+    },
+    {
+      "id": "T1078.003:detection:0:1",
+      "text": "T1078.003 — Local Accounts: CÁCH PHÁT HIỆN\n\n- Detects abnormal or rare logins via local accounts through system or remote mechanisms such as SSH.\n  Nền tảng: macOS\n  Ngưỡng điều chỉnh được:\n    * UserContext: Restrict expected local users by device owner or role.\n    * TimeWindow: Set appropriate bounds based on endpoint usage patterns.",
+      "metadata": {
+        "technique_id": "T1078.003",
+        "technique_name": "Local Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/003",
+        "chunk_type": "detection",
+        "strategy": "Detection of Local Account Abuse for Initial Access and Persistence"
+      }
+    },
+    {
+      "id": "T1078.003:mitigation:M1027",
+      "text": "T1078.003 — Local Accounts: BIỆN PHÁP KHẮC PHỤC M1027 Password Policies\n\nEnsure that local administrator accounts have complex, unique passwords across all systems on the network.",
+      "metadata": {
+        "technique_id": "T1078.003",
+        "technique_name": "Local Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/003",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1027",
+        "mitigation_name": "Password Policies"
+      }
+    },
+    {
+      "id": "T1078.003:mitigation:M1018",
+      "text": "T1078.003 — Local Accounts: BIỆN PHÁP KHẮC PHỤC M1018 User Account Management\n\nEnforce user account management practices for local accounts to limit access and remove inactive or unused accounts. By doing so, you reduce the attack surface available to adversaries and prevent unauthorized access to local systems.",
+      "metadata": {
+        "technique_id": "T1078.003",
+        "technique_name": "Local Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/003",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1018",
+        "mitigation_name": "User Account Management"
+      }
+    },
+    {
+      "id": "T1078.003:mitigation:M1026",
+      "text": "T1078.003 — Local Accounts: BIỆN PHÁP KHẮC PHỤC M1026 Privileged Account Management\n\nAudit local accounts permission levels routinely to look for situations that could allow an adversary to gain wide access by obtaining credentials of a privileged account.   Limit the usage of local administrator accounts to be used for day-to-day operations that may expose them to potential adversaries. \n\nFor example, audit the use of service accounts in Kubernetes, and avoid automatically granting them access to the Kubernetes API if this is not required. Implementing LAPS may also help prevent reuse of local administrator credentials across a domain.",
+      "metadata": {
+        "technique_id": "T1078.003",
+        "technique_name": "Local Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/003",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1026",
+        "mitigation_name": "Privileged Account Management"
+      }
+    },
+    {
+      "id": "T1078.003:mitigation:M1032",
+      "text": "T1078.003 — Local Accounts: BIỆN PHÁP KHẮC PHỤC M1032 Multi-factor Authentication\n\nEnable multi-factor authentication (MFA) for local accounts to add an extra layer of protection against credential theft and misuse. MFA can be implemented using methods like mobile-based authenticators or hardware tokens, even in environments that do not rely on domain controllers or cloud services. This additional security measure can help reduce the risk of adversaries gaining unauthorized access to local systems and resources.",
+      "metadata": {
+        "technique_id": "T1078.003",
+        "technique_name": "Local Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/003",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1032",
+        "mitigation_name": "Multi-factor Authentication"
+      }
+    },
+    {
+      "id": "T1078.003:data_sources:0",
+      "text": "T1078.003 — Local Accounts: NGUỒN DỮ LIỆU CẦN CÓ\n\n- Detection of Local Account Abuse for Initial Access and Persistence",
+      "metadata": {
+        "technique_id": "T1078.003",
+        "technique_name": "Local Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/003",
+        "chunk_type": "data_sources"
+      }
+    },
+    {
+      "id": "T1078.004:overview:0",
+      "text": "T1078.004 — Cloud Accounts\nChiến thuật: stealth, persistence, privilege-escalation, initial-access\n\nValid accounts in cloud environments may allow adversaries to perform actions to achieve Initial Access, Persistence, Privilege Escalation, or Defense Evasion. Cloud accounts are those created and configured by an organization for use by users, remote support, services, or for administration of resources within a cloud service provider or SaaS application. Cloud Accounts can exist solely in the cloud; alternatively, they may be hybrid-joined between on-premises systems and the cloud through syncing or federation with other identity sources such as Windows Active Directory.",
+      "metadata": {
+        "technique_id": "T1078.004",
+        "technique_name": "Cloud Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/004",
+        "chunk_type": "overview"
+      }
+    },
+    {
+      "id": "T1078.004:overview:1",
+      "text": "T1078.004 — Cloud Accounts (tiếp)\n\nService or user accounts may be targeted by adversaries through Brute Force, Phishing, or various other means to gain access to the environment. Federated or synced accounts may be a pathway for the adversary to affect both on-premises systems and cloud environments - for example, by leveraging shared credentials to log onto Remote Services. High privileged cloud accounts, whether federated, synced, or cloud-only, may also allow pivoting to on-premises environments by leveraging SaaS-based Software Deployment Tools to run commands on hybrid-joined devices.",
+      "metadata": {
+        "technique_id": "T1078.004",
+        "technique_name": "Cloud Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/004",
+        "chunk_type": "overview"
+      }
+    },
+    {
+      "id": "T1078.004:overview:2",
+      "text": "T1078.004 — Cloud Accounts (tiếp)\n\nAn adversary may create long lasting Additional Cloud Credentials on a compromised cloud account to maintain persistence in the environment. Such credentials may also be used to bypass security controls such as multi-factor authentication.",
+      "metadata": {
+        "technique_id": "T1078.004",
+        "technique_name": "Cloud Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/004",
+        "chunk_type": "overview"
+      }
+    },
+    {
+      "id": "T1078.004:overview:3",
+      "text": "T1078.004 — Cloud Accounts (tiếp)\n\nCloud accounts may also be able to assume Temporary Elevated Cloud Access or other privileges through various means within the environment. Misconfigurations in role assignments or role assumption policies may allow an adversary to use these mechanisms to leverage permissions outside the intended scope of the account. Such over privileged accounts may be used to harvest sensitive data from online storage accounts and databases through Cloud API or other methods. For example, in Azure environments, adversaries may target Azure Managed Identities, which allow associated Azure resources to request access tokens. By compromising a resource with an attached Managed Identity, such as an Azure VM, adversaries may be able to Steal Application Access Tokens to move laterally across the cloud enviro",
+      "metadata": {
+        "technique_id": "T1078.004",
+        "technique_name": "Cloud Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/004",
+        "chunk_type": "overview"
+      }
+    },
+    {
+      "id": "T1078.004:detection:0:0",
+      "text": "T1078.004 — Cloud Accounts: CÁCH PHÁT HIỆN\n\nChiến lược phát hiện: Detection of Abused or Compromised Cloud Accounts for Access and Persistence\n\n- Detects anomalous authentication activity such as sign-ins from impossible geolocations or legacy protocols from high-privileged accounts.\n  Nền tảng: Identity Provider\n  Ngưỡng điều chỉnh được:\n    * AnomalousLocationThreshold: Defines geographic separation (e.g., impossible travel) considered suspicious.\n    * ProtocolType: Filter based on legacy or deprecated authentication mechanisms.\n\n- Detects cloud account use for API calls that exceed normal scope, such as IAM changes or access to services never used before.\n  Nền tảng: IaaS\n  Ngưỡng điều chỉnh được:\n    * ServiceInteractionBaseline: Custom list of expected service interactions per user or role.\n    * RoleSwitchRateThreshold: Frequency of assume-role operations that triggers an alert.",
+      "metadata": {
+        "technique_id": "T1078.004",
+        "technique_name": "Cloud Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/004",
+        "chunk_type": "detection",
+        "strategy": "Detection of Abused or Compromised Cloud Accounts for Access and Persistence"
+      }
+    },
+    {
+      "id": "T1078.004:detection:0:1",
+      "text": "T1078.004 — Cloud Accounts: CÁCH PHÁT HIỆN\n\n- Detects unexpected access or usage of cloud productivity tools (e.g., downloading large numbers of files, creating external shares) by internal users.\n  Nền tảng: SaaS\n  Ngưỡng điều chỉnh được:\n    * FileDownloadThreshold: Defines excessive access based on number or size of downloads.\n    * SharingPolicyViolationThreshold: Defines external sharing behaviors that violate policy.\n\n- Detects login and usage patterns deviating from typical Microsoft 365 or Google Workspace user profiles.\n  Nền tảng: Office Suite\n  Ngưỡng điều chỉnh được:\n    * BusinessHours: Used to identify logins outside of expected work times.\n    * OfficeProductivityToolBaseline: Defines expected application usage per department or role.",
+      "metadata": {
+        "technique_id": "T1078.004",
+        "technique_name": "Cloud Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/004",
+        "chunk_type": "detection",
+        "strategy": "Detection of Abused or Compromised Cloud Accounts for Access and Persistence"
+      }
+    },
+    {
+      "id": "T1078.004:mitigation:M1017",
+      "text": "T1078.004 — Cloud Accounts: BIỆN PHÁP KHẮC PHỤC M1017 User Training\n\nApplications may send push notifications to verify a login as a form of multi-factor authentication (MFA). Train users to only accept valid push notifications and to report suspicious push notifications.",
+      "metadata": {
+        "technique_id": "T1078.004",
+        "technique_name": "Cloud Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/004",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1017",
+        "mitigation_name": "User Training"
+      }
+    },
+    {
+      "id": "T1078.004:mitigation:M1027",
+      "text": "T1078.004 — Cloud Accounts: BIỆN PHÁP KHẮC PHỤC M1027 Password Policies\n\nEnsure that cloud accounts, particularly privileged accounts, have complex, unique passwords across all systems on the network. Passwords and access keys should be rotated regularly. This limits the amount of time credentials can be used to access resources if a credential is compromised without your knowledge. Cloud service providers may track access key age to help audit and identify keys that may need to be rotated.",
+      "metadata": {
+        "technique_id": "T1078.004",
+        "technique_name": "Cloud Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/004",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1027",
+        "mitigation_name": "Password Policies"
+      }
+    },
+    {
+      "id": "T1078.004:mitigation:M1018",
+      "text": "T1078.004 — Cloud Accounts: BIỆN PHÁP KHẮC PHỤC M1018 User Account Management\n\nPeriodically review user accounts and remove those that are inactive or unnecessary. Limit the ability for user accounts to create additional accounts.",
+      "metadata": {
+        "technique_id": "T1078.004",
+        "technique_name": "Cloud Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/004",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1018",
+        "mitigation_name": "User Account Management"
+      }
+    },
+    {
+      "id": "T1078.004:mitigation:M1026",
+      "text": "T1078.004 — Cloud Accounts: BIỆN PHÁP KHẮC PHỤC M1026 Privileged Account Management\n\nReview privileged cloud account permission levels routinely to look for those that could allow an adversary to gain wide access, such as Global Administrator and Privileged Role Administrator in Azure AD. These reviews should also check if new privileged cloud accounts have been created that were not authorized. For example, in Azure AD environments configure alerts to notify when accounts have gone many days without using privileged roles, as these roles may be able to be removed. Consider using temporary, just-in-time (JIT) privileged access to Azure AD resources rather than permanently assigning privileged roles.",
+      "metadata": {
+        "technique_id": "T1078.004",
+        "technique_name": "Cloud Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/004",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1026",
+        "mitigation_name": "Privileged Account Management"
+      }
+    },
+    {
+      "id": "T1078.004:mitigation:M1032",
+      "text": "T1078.004 — Cloud Accounts: BIỆN PHÁP KHẮC PHỤC M1032 Multi-factor Authentication\n\nUse multi-factor authentication for cloud accounts, especially privileged accounts. This can be implemented in a variety of forms (e.g. hardware, virtual, SMS), and can also be audited using administrative reporting features.",
+      "metadata": {
+        "technique_id": "T1078.004",
+        "technique_name": "Cloud Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/004",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1032",
+        "mitigation_name": "Multi-factor Authentication"
+      }
+    },
+    {
+      "id": "T1078.004:mitigation:M1015",
+      "text": "T1078.004 — Cloud Accounts: BIỆN PHÁP KHẮC PHỤC M1015 Active Directory Configuration\n\nDisable legacy authentication, which does not support MFA, and require the use of modern authentication protocols instead.",
+      "metadata": {
+        "technique_id": "T1078.004",
+        "technique_name": "Cloud Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/004",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1015",
+        "mitigation_name": "Active Directory Configuration"
+      }
+    },
+    {
+      "id": "T1078.004:mitigation:M1036",
+      "text": "T1078.004 — Cloud Accounts: BIỆN PHÁP KHẮC PHỤC M1036 Account Use Policies\n\nUse conditional access policies to block logins from non-compliant devices or from outside defined organization IP ranges.",
+      "metadata": {
+        "technique_id": "T1078.004",
+        "technique_name": "Cloud Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/004",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1036",
+        "mitigation_name": "Account Use Policies"
+      }
+    },
+    {
+      "id": "T1078.004:data_sources:0",
+      "text": "T1078.004 — Cloud Accounts: NGUỒN DỮ LIỆU CẦN CÓ\n\n- Detection of Abused or Compromised Cloud Accounts for Access and Persistence",
+      "metadata": {
+        "technique_id": "T1078.004",
+        "technique_name": "Cloud Accounts",
+        "tactic": "stealth, persistence, privilege-escalation, initial-access",
+        "url": "https://attack.mitre.org/techniques/T1078/004",
+        "chunk_type": "data_sources"
+      }
+    },
+    {
+      "id": "T1110:overview:0",
+      "text": "T1110 — Brute Force\nChiến thuật: credential-access\n\nAdversaries may use brute force techniques to gain access to accounts when passwords are unknown or when password hashes are obtained. Without knowledge of the password for an account or set of accounts, an adversary may systematically guess the password using a repetitive or iterative mechanism. Brute forcing passwords can take place via interaction with a service that will check the validity of those credentials or offline against previously acquired credential data, such as password hashes.",
+      "metadata": {
+        "technique_id": "T1110",
+        "technique_name": "Brute Force",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110",
+        "chunk_type": "overview"
+      }
+    },
+    {
+      "id": "T1110:overview:1",
+      "text": "T1110 — Brute Force (tiếp)\n\nBrute forcing credentials may take place at various points during a breach. For example, adversaries may attempt to brute force access to Valid Accounts within a victim environment leveraging knowledge gathered from other post-compromise behaviors such as OS Credential Dumping, Account Discovery, or Password Policy Discovery. Adversaries may also combine brute forcing activity with behaviors such as External Remote Services as part of Initial Access.\n\nIf an adversary guesses the correct password but fails to login to a compromised account due to location-based conditional access policies, they may change their infrastructure until they match the victim’s location and therefore bypass those policies.",
+      "metadata": {
+        "technique_id": "T1110",
+        "technique_name": "Brute Force",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110",
+        "chunk_type": "overview"
+      }
+    },
+    {
+      "id": "T1110:detection:0:0",
+      "text": "T1110 — Brute Force: CÁCH PHÁT HIỆN\n\nChiến lược phát hiện: Brute Force Authentication Failures with Multi-Platform Log Correlation\n\n- High volume of failed logon attempts followed by a successful one from a suspicious user, host, or timeframe\n  Nền tảng: Windows\n  Ngưỡng điều chỉnh được:\n    * TimeWindow: Adjustable window to correlate failed logons, e.g., 5-10 minutes\n    * UserContext: Define scope of monitored users (e.g., service accounts, admins)\n    * FailureThreshold: Count of failed logons before raising an alert (e.g., 10-15)\n\n- Multiple authentication failures for valid or invalid users followed by success from same IP/user\n  Nền tảng: Linux\n  Ngưỡng điều chỉnh được:\n    * TimeWindow: Period of brute force activity correlation (e.g., 5 mins)\n    * IPWhitelist: Exclude known monitoring IPs or jump boxes\n    * LoginSource: Filter SSH vs. local logins",
+      "metadata": {
+        "technique_id": "T1110",
+        "technique_name": "Brute Force",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110",
+        "chunk_type": "detection",
+        "strategy": "Brute Force Authentication Failures with Multi-Platform Log Correlation"
+      }
+    },
+    {
+      "id": "T1110:detection:0:1",
+      "text": "T1110 — Brute Force: CÁCH PHÁT HIỆN\n\n- Password spraying or brute force attempts across user pool within short time intervals\n  Nền tảng: Identity Provider\n  Ngưỡng điều chỉnh được:\n    * UsernameSprayThreshold: Max number of accounts targeted from a single IP\n    * GeoAnomaly: Mismatch between user location and request location\n\n- Multiple failed authentications in unified logs (e.g., loginwindow or sshd)\n  Nền tảng: macOS\n  Ngưỡng điều chỉnh được:\n    * TimeWindow: Scope of authentication failures (e.g., 10-15 mins)\n    * TargetUser: Filter known service or decoy accounts\n\n- Excessive login attempts followed by success from SaaS apps like O365, Dropbox, etc.\n  Nền tảng: SaaS\n  Ngưỡng điều chỉnh được:\n    * AppName: Detect brute force attempts targeting specific apps\n    * UserGroup: Limit alert scope to high-value user groups",
+      "metadata": {
+        "technique_id": "T1110",
+        "technique_name": "Brute Force",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110",
+        "chunk_type": "detection",
+        "strategy": "Brute Force Authentication Failures with Multi-Platform Log Correlation"
+      }
+    },
+    {
+      "id": "T1110:mitigation:M1027",
+      "text": "T1110 — Brute Force: BIỆN PHÁP KHẮC PHỤC M1027 Password Policies\n\nRefer to NIST guidelines when creating password policies.",
+      "metadata": {
+        "technique_id": "T1110",
+        "technique_name": "Brute Force",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1027",
+        "mitigation_name": "Password Policies"
+      }
+    },
+    {
+      "id": "T1110:mitigation:M1018",
+      "text": "T1110 — Brute Force: BIỆN PHÁP KHẮC PHỤC M1018 User Account Management\n\nProactively reset accounts that are known to be part of breached credentials either immediately, or after detecting bruteforce attempts.",
+      "metadata": {
+        "technique_id": "T1110",
+        "technique_name": "Brute Force",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1018",
+        "mitigation_name": "User Account Management"
+      }
+    },
+    {
+      "id": "T1110:mitigation:M1032",
+      "text": "T1110 — Brute Force: BIỆN PHÁP KHẮC PHỤC M1032 Multi-factor Authentication\n\nUse multi-factor authentication. Where possible, also enable multi-factor authentication on externally facing services.",
+      "metadata": {
+        "technique_id": "T1110",
+        "technique_name": "Brute Force",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1032",
+        "mitigation_name": "Multi-factor Authentication"
+      }
+    },
+    {
+      "id": "T1110:mitigation:M1036",
+      "text": "T1110 — Brute Force: BIỆN PHÁP KHẮC PHỤC M1036 Account Use Policies\n\nSet account lockout policies after a certain number of failed login attempts to prevent passwords from being guessed. Too strict a policy may create a denial of service condition and render environments un-usable, with all accounts used in the brute force being locked-out. Use conditional access policies to block logins from non-compliant devices or from outside defined organization IP ranges. Consider blocking risky authentication requests, such as those originating from anonymizing services/proxies.",
+      "metadata": {
+        "technique_id": "T1110",
+        "technique_name": "Brute Force",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1036",
+        "mitigation_name": "Account Use Policies"
+      }
+    },
+    {
+      "id": "T1110:data_sources:0",
+      "text": "T1110 — Brute Force: NGUỒN DỮ LIỆU CẦN CÓ\n\n- Brute Force Authentication Failures with Multi-Platform Log Correlation",
+      "metadata": {
+        "technique_id": "T1110",
+        "technique_name": "Brute Force",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110",
+        "chunk_type": "data_sources"
+      }
+    },
+    {
+      "id": "T1110.001:overview:0",
+      "text": "T1110.001 — Password Guessing\nChiến thuật: credential-access\n\nAdversaries with no prior knowledge of legitimate credentials within the system or environment may guess passwords to attempt access to accounts. Without knowledge of the password for an account, an adversary may opt to systematically guess the password using a repetitive or iterative mechanism. An adversary may guess login credentials without prior knowledge of system or environment passwords during an operation by using a list of common passwords. Password guessing may or may not take into account the target's policies on password complexity or use policies that may lock accounts out after a number of failed attempts.\n\nGuessing passwords can be a risky option because it could cause numerous authentication failures and account lockouts, depending on the organization's login failure policies.",
+      "metadata": {
+        "technique_id": "T1110.001",
+        "technique_name": "Password Guessing",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/001",
+        "chunk_type": "overview"
+      }
+    },
+    {
+      "id": "T1110.001:overview:1",
+      "text": "T1110.001 — Password Guessing (tiếp)\n\nTypically, management services over commonly used ports are used when guessing passwords. Commonly targeted services include the following:\n\n* SSH (22/TCP)\n* Telnet (23/TCP)\n* FTP (21/TCP)\n* NetBIOS / SMB / Samba (139/TCP & 445/TCP)\n* LDAP (389/TCP)\n* Kerberos (88/TCP)\n* RDP / Terminal Services (3389/TCP)\n* HTTP/HTTP Management Services (80/TCP & 443/TCP)\n* MSSQL (1433/TCP)\n* Oracle (1521/TCP)\n* MySQL (3306/TCP)\n* VNC (5900/TCP)\n* SNMP (161/UDP and 162/TCP/UDP)",
+      "metadata": {
+        "technique_id": "T1110.001",
+        "technique_name": "Password Guessing",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/001",
+        "chunk_type": "overview"
+      }
+    },
+    {
+      "id": "T1110.001:overview:2",
+      "text": "T1110.001 — Password Guessing (tiếp)\n\nIn addition to management services, adversaries may \"target single sign-on (SSO) and cloud-based applications utilizing federated authentication protocols,\" as well as externally facing email applications, such as Office 365.. Further, adversaries may abuse network device interfaces (such as `wlanAPI`) to brute force accessible wifi-router(s) via wireless authentication protocols.\n\nIn default environments, LDAP and Kerberos connection attempts are less likely to trigger events over SMB, which creates Windows \"logon failure\" event ID 4625.",
+      "metadata": {
+        "technique_id": "T1110.001",
+        "technique_name": "Password Guessing",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/001",
+        "chunk_type": "overview"
+      }
+    },
+    {
+      "id": "T1110.001:detection:0:0",
+      "text": "T1110.001 — Password Guessing: CÁCH PHÁT HIỆN\n\nChiến lược phát hiện: Password Guessing via Multi-Source Authentication Failure Correlation\n\n- Series of authentication failures (Event ID 4625) targeting the same or similar user accounts over time from one or more remote IPs\n  Nền tảng: Windows\n  Ngưỡng điều chỉnh được:\n    * TimeWindow: Defines the period in which multiple failed attempts are aggregated (e.g., 10 minutes)\n    * UsernamePattern: Filter for common account naming conventions, e.g., service accounts or administrator variants\n    * SourceIPThreshold: Limit on unique IPs trying to authenticate against a single account",
+      "metadata": {
+        "technique_id": "T1110.001",
+        "technique_name": "Password Guessing",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/001",
+        "chunk_type": "detection",
+        "strategy": "Password Guessing via Multi-Source Authentication Failure Correlation"
+      }
+    },
+    {
+      "id": "T1110.001:detection:0:1",
+      "text": "T1110.001 — Password Guessing: CÁCH PHÁT HIỆN\n\n- Repeated failed SSH login attempts followed by a possible success from the same remote host\n  Nền tảng: Linux\n  Ngưỡng điều chỉnh được:\n    * PortScope: Can be tuned to non-standard ports if SSH is moved from default\n    * UserScope: Filter high-value or restricted users (e.g., root, service)\n    * AttemptThreshold: Number of consecutive failures before flagging (e.g., >5 in 2 minutes)\n\n- Series of failed logins from loginwindow or sshd with repeated usernames or password prompts\n  Nền tảng: macOS\n  Ngưỡng điều chỉnh được:\n    * AuthMechanism: Local console vs. SSH vs. remote Apple Admin tools\n    * FailurePattern: Use regex to isolate brute force messages among other log noise",
+      "metadata": {
+        "technique_id": "T1110.001",
+        "technique_name": "Password Guessing",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/001",
+        "chunk_type": "detection",
+        "strategy": "Password Guessing via Multi-Source Authentication Failure Correlation"
+      }
+    },
+    {
+      "id": "T1110.001:detection:0:2",
+      "text": "T1110.001 — Password Guessing: CÁCH PHÁT HIỆN\n\n- Multiple failed sign-in attempts from external sources across many users followed by success from the same IP\n  Nền tảng: Identity Provider\n  Ngưỡng điều chỉnh được:\n    * GeoRiskScore: Elevate anomalies from uncommon geolocations\n    * MFAStatus: Elevate logins missing MFA on high-value accounts\n\n- Login attempt failures over SNMP, Telnet, or SSH interface, often reflected in logs or syslog events\n  Nền tảng: Network Devices\n  Ngưỡng điều chỉnh được:\n    * InterfaceType: Specify monitoring of Telnet/SSH/SNMP for login activity\n    * FailedAttemptThreshold: How many failures in short succession should trigger alerting",
+      "metadata": {
+        "technique_id": "T1110.001",
+        "technique_name": "Password Guessing",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/001",
+        "chunk_type": "detection",
+        "strategy": "Password Guessing via Multi-Source Authentication Failure Correlation"
+      }
+    },
+    {
+      "id": "T1110.001:detection:0:3",
+      "text": "T1110.001 — Password Guessing: CÁCH PHÁT HIỆN\n\n- Password guessing attempts against web-based apps (e.g., Dropbox, Google Workspace) reflected in API or sign-in logs\n  Nền tảng: SaaS\n  Ngưỡng điều chỉnh được:\n    * AppContext: Which SaaS apps should be monitored for brute force attempts\n    * EmailPattern: Limit scope to enterprise domains or service accounts",
+      "metadata": {
+        "technique_id": "T1110.001",
+        "technique_name": "Password Guessing",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/001",
+        "chunk_type": "detection",
+        "strategy": "Password Guessing via Multi-Source Authentication Failure Correlation"
+      }
+    },
+    {
+      "id": "T1110.001:mitigation:M1027",
+      "text": "T1110.001 — Password Guessing: BIỆN PHÁP KHẮC PHỤC M1027 Password Policies\n\nRefer to NIST guidelines when creating password policies.",
+      "metadata": {
+        "technique_id": "T1110.001",
+        "technique_name": "Password Guessing",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/001",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1027",
+        "mitigation_name": "Password Policies"
+      }
+    },
+    {
+      "id": "T1110.001:mitigation:M1032",
+      "text": "T1110.001 — Password Guessing: BIỆN PHÁP KHẮC PHỤC M1032 Multi-factor Authentication\n\nUse multi-factor authentication. Where possible, also enable multi-factor authentication on externally facing services.",
+      "metadata": {
+        "technique_id": "T1110.001",
+        "technique_name": "Password Guessing",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/001",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1032",
+        "mitigation_name": "Multi-factor Authentication"
+      }
+    },
+    {
+      "id": "T1110.001:mitigation:M1051",
+      "text": "T1110.001 — Password Guessing: BIỆN PHÁP KHẮC PHỤC M1051 Update Software\n\nUpgrade management services to the latest supported and compatible version.  Specifically, any version providing increased password complexity or policy enforcement preventing default or weak passwords.",
+      "metadata": {
+        "technique_id": "T1110.001",
+        "technique_name": "Password Guessing",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/001",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1051",
+        "mitigation_name": "Update Software"
+      }
+    },
+    {
+      "id": "T1110.001:mitigation:M1036",
+      "text": "T1110.001 — Password Guessing: BIỆN PHÁP KHẮC PHỤC M1036 Account Use Policies\n\nSet account lockout policies after a certain number of failed login attempts to prevent passwords from being guessed. Too strict a policy may create a denial of service condition and render environments un-usable, with all accounts used in the brute force being locked-out. Use conditional access policies to block logins from non-compliant devices or from outside defined organization IP ranges. Consider blocking risky authentication requests, such as those originating from anonymizing services/proxies.",
+      "metadata": {
+        "technique_id": "T1110.001",
+        "technique_name": "Password Guessing",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/001",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1036",
+        "mitigation_name": "Account Use Policies"
+      }
+    },
+    {
+      "id": "T1110.001:data_sources:0",
+      "text": "T1110.001 — Password Guessing: NGUỒN DỮ LIỆU CẦN CÓ\n\n- Password Guessing via Multi-Source Authentication Failure Correlation",
+      "metadata": {
+        "technique_id": "T1110.001",
+        "technique_name": "Password Guessing",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/001",
+        "chunk_type": "data_sources"
+      }
+    },
+    {
+      "id": "T1110.002:overview:0",
+      "text": "T1110.002 — Password Cracking\nChiến thuật: credential-access\n\nAdversaries may use password cracking to attempt to recover usable credentials, such as plaintext passwords, when credential material such as password hashes are obtained. OS Credential Dumping can be used to obtain password hashes, this may only get an adversary so far when Pass the Hash is not an option. Further,  adversaries may leverage Data from Configuration Repository in order to obtain hashed credentials for network devices.",
+      "metadata": {
+        "technique_id": "T1110.002",
+        "technique_name": "Password Cracking",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/002",
+        "chunk_type": "overview"
+      }
+    },
+    {
+      "id": "T1110.002:overview:1",
+      "text": "T1110.002 — Password Cracking (tiếp)\n\nTechniques to systematically guess the passwords used to compute hashes are available, or the adversary may use a pre-computed rainbow table to crack hashes. Cracking hashes is usually done on adversary-controlled systems outside of the target network. The resulting plaintext password resulting from a successfully cracked hash may be used to log into systems, resources, and services in which the account has access.",
+      "metadata": {
+        "technique_id": "T1110.002",
+        "technique_name": "Password Cracking",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/002",
+        "chunk_type": "overview"
+      }
+    },
+    {
+      "id": "T1110.002:detection:0:0",
+      "text": "T1110.002 — Password Cracking: CÁCH PHÁT HIỆN\n\nChiến lược phát hiện: Post-Credential Dump Password Cracking Detection via Suspicious File Access and Hash Analysis Tools\n\n- Use of hash-cracking tools (e.g., John the Ripper, Hashcat) after credential dumping, combined with high CPU usage or GPU invocation via unsigned binaries accessing password hash files\n  Nền tảng: Windows\n  Ngưỡng điều chỉnh được:\n    * HashToolName: Match execution against known cracking toolnames like hashcat.exe, john.exe, etc.\n    * FilePathIndicators: Watch for access to common hash dump locations (e.g., SAM, SYSTEM, NTDS.dit)\n    * ExecutionContext: Run context: local interactive user vs. scheduled task or remote session",
+      "metadata": {
+        "technique_id": "T1110.002",
+        "technique_name": "Password Cracking",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/002",
+        "chunk_type": "detection",
+        "strategy": "Post-Credential Dump Password Cracking Detection via Suspicious File Access and Hash Analysis Tools"
+      }
+    },
+    {
+      "id": "T1110.002:detection:0:1",
+      "text": "T1110.002 — Password Cracking: CÁCH PHÁT HIỆN\n\n- Execution of hash cracking binaries or scripts (e.g., john, hashcat) following access to shadow file or dumped hashes\n  Nền tảng: Linux\n  Ngưỡng điều chỉnh được:\n    * ShadowAccessPattern: Access to /etc/shadow or known dumped hash files\n    * CrackingBinaryPath: Tool path or name associated with hash cracking\n    * CPUUsageThreshold: Sustained CPU load post-credential dump can be an indicator\n\n- Unsigned or scripting-based processes invoking password cracking binaries or accessing hashed credential artifacts post-login\n  Nền tảng: macOS\n  Ngưỡng điều chỉnh được:\n    * UnsignedBinaryPath: Path to untrusted binaries launched by user\n    * UserPrivilegeLevel: Helps distinguish between system and user-launched activity",
+      "metadata": {
+        "technique_id": "T1110.002",
+        "technique_name": "Password Cracking",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/002",
+        "chunk_type": "detection",
+        "strategy": "Post-Credential Dump Password Cracking Detection via Suspicious File Access and Hash Analysis Tools"
+      }
+    },
+    {
+      "id": "T1110.002:detection:0:2",
+      "text": "T1110.002 — Password Cracking: CÁCH PHÁT HIỆN\n\n- Sudden valid logins from accounts that previously had credentials dumped but had not authenticated successfully in the past; correlated with timeline of suspected hash cracking\n  Nền tảng: Identity Provider\n  Ngưỡng điều chỉnh được:\n    * PostDumpTimeWindow: Detection window after credential dumping to watch for successful logins\n    * LoginLocationRisk: Use IP/geolocation risk scoring to flag unusual access\n\n- Offline cracking inferred by subsequent successful CLI or web-based authentications into routers or switches from previously dumped accounts\n  Nền tảng: Network Devices\n  Ngưỡng điều chỉnh được:\n    * LogonTimeCorrelation: Window to link credential theft and reuse\n    * SourceDeviceTag: Filters based on where cracking may have occurred externally",
+      "metadata": {
+        "technique_id": "T1110.002",
+        "technique_name": "Password Cracking",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/002",
+        "chunk_type": "detection",
+        "strategy": "Post-Credential Dump Password Cracking Detection via Suspicious File Access and Hash Analysis Tools"
+      }
+    },
+    {
+      "id": "T1110.002:mitigation:M1027",
+      "text": "T1110.002 — Password Cracking: BIỆN PHÁP KHẮC PHỤC M1027 Password Policies\n\nRefer to NIST guidelines when creating password policies.",
+      "metadata": {
+        "technique_id": "T1110.002",
+        "technique_name": "Password Cracking",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/002",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1027",
+        "mitigation_name": "Password Policies"
+      }
+    },
+    {
+      "id": "T1110.002:mitigation:M1032",
+      "text": "T1110.002 — Password Cracking: BIỆN PHÁP KHẮC PHỤC M1032 Multi-factor Authentication\n\nUse multi-factor authentication. Where possible, also enable multi-factor authentication on externally facing services.",
+      "metadata": {
+        "technique_id": "T1110.002",
+        "technique_name": "Password Cracking",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/002",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1032",
+        "mitigation_name": "Multi-factor Authentication"
+      }
+    },
+    {
+      "id": "T1110.002:data_sources:0",
+      "text": "T1110.002 — Password Cracking: NGUỒN DỮ LIỆU CẦN CÓ\n\n- Post-Credential Dump Password Cracking Detection via Suspicious File Access and Hash Analysis Tools",
+      "metadata": {
+        "technique_id": "T1110.002",
+        "technique_name": "Password Cracking",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/002",
+        "chunk_type": "data_sources"
+      }
+    },
+    {
+      "id": "T1110.003:overview:0",
+      "text": "T1110.003 — Password Spraying\nChiến thuật: credential-access\n\nAdversaries may use a single or small list of commonly used passwords against many different accounts to attempt to acquire valid account credentials. Password spraying uses one password (e.g. 'Password01'), or a small list of commonly used passwords, that may match the complexity policy of the domain. Logins are attempted with that password against many different accounts on a network to avoid account lockouts that would normally occur when brute forcing a single account with many passwords.\n\nTypically, management services over commonly used ports are used when password spraying. Commonly targeted services include the following:",
+      "metadata": {
+        "technique_id": "T1110.003",
+        "technique_name": "Password Spraying",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/003",
+        "chunk_type": "overview"
+      }
+    },
+    {
+      "id": "T1110.003:overview:1",
+      "text": "T1110.003 — Password Spraying (tiếp)\n\n* SSH (22/TCP)\n* Telnet (23/TCP)\n* FTP (21/TCP)\n* NetBIOS / SMB / Samba (139/TCP & 445/TCP)\n* LDAP (389/TCP)\n* Kerberos (88/TCP)\n* RDP / Terminal Services (3389/TCP)\n* HTTP/HTTP Management Services (80/TCP & 443/TCP)\n* MSSQL (1433/TCP)\n* Oracle (1521/TCP)\n* MySQL (3306/TCP)\n* VNC (5900/TCP)\n\nIn addition to management services, adversaries may \"target single sign-on (SSO) and cloud-based applications utilizing federated authentication protocols,\" as well as externally facing email applications, such as Office 365.",
+      "metadata": {
+        "technique_id": "T1110.003",
+        "technique_name": "Password Spraying",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/003",
+        "chunk_type": "overview"
+      }
+    },
+    {
+      "id": "T1110.003:overview:2",
+      "text": "T1110.003 — Password Spraying (tiếp)\n\nIn order to avoid detection thresholds, adversaries may deliberately throttle password spraying attempts to avoid triggering security alerting. Additionally, adversaries may leverage LDAP and Kerberos authentication attempts, which are less likely to trigger high-visibility events such as Windows \"logon failure\" event ID 4625 that is commonly triggered by failed SMB connection attempts.",
+      "metadata": {
+        "technique_id": "T1110.003",
+        "technique_name": "Password Spraying",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/003",
+        "chunk_type": "overview"
+      }
+    },
+    {
+      "id": "T1110.003:detection:0:0",
+      "text": "T1110.003 — Password Spraying: CÁCH PHÁT HIỆN\n\nChiến lược phát hiện: Distributed Password Spraying via Authentication Failures Across Multiple Accounts\n\n- A high volume of authentication failures using a single password (or small set) across many different user accounts within a defined time window\n  Nền tảng: Windows\n  Ngưỡng điều chỉnh được:\n    * PasswordReuseThreshold: Number of distinct accounts a password is used against before alerting\n    * TimeWindow: Window over which the correlation is measured (e.g., 10 mins)\n    * TargetGroupFilter: Limit detection to sensitive or monitored user groups (e.g., Admins)",
+      "metadata": {
+        "technique_id": "T1110.003",
+        "technique_name": "Password Spraying",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/003",
+        "chunk_type": "detection",
+        "strategy": "Distributed Password Spraying via Authentication Failures Across Multiple Accounts"
+      }
+    },
+    {
+      "id": "T1110.003:detection:0:1",
+      "text": "T1110.003 — Password Spraying: CÁCH PHÁT HIỆN\n\n- Authentication failures across different accounts using a repeated or similar password via SSH or PAM stack within a short window\n  Nền tảng: Linux\n  Ngưỡng điều chỉnh được:\n    * PasswordReusePattern: Repetition or minor variation of the same password across user attempts\n    * IPAggregationWindow: Length of time to observe distributed spray attempts from single source\n\n- Multiple failed login attempts across different users using common password patterns (e.g., 'Welcome2023')\n  Nền tảng: macOS\n  Ngưỡng điều chỉnh được:\n    * RetryCountThreshold: Total number of attempts before alerting\n    * CommonPasswordList: List of passwords considered suspicious due to widespread use",
+      "metadata": {
+        "technique_id": "T1110.003",
+        "technique_name": "Password Spraying",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/003",
+        "chunk_type": "detection",
+        "strategy": "Distributed Password Spraying via Authentication Failures Across Multiple Accounts"
+      }
+    },
+    {
+      "id": "T1110.003:detection:0:2",
+      "text": "T1110.003 — Password Spraying: CÁCH PHÁT HIỆN\n\n- Sign-in failures across enterprise SSO applications or SaaS platforms from same IP address using the same password against multiple user identities\n  Nền tảng: Identity Provider\n  Ngưỡng điều chỉnh được:\n    * GeoIPAnomalyCheck: Use geolocation mismatches to strengthen signal\n    * FailedUserRatio: Proportion of total user base affected to filter noise\n\n- Authentication failure logs on routers/switches showing repeated use of default or common passwords across multiple accounts\n  Nền tảng: Network Devices\n  Ngưỡng điều chỉnh được:\n    * AuthFailureBurst: Cluster of failed attempts in short period indicating spray\n    * InterfaceFilter: Limit detection to console/SSH vs web UI interfaces",
+      "metadata": {
+        "technique_id": "T1110.003",
+        "technique_name": "Password Spraying",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/003",
+        "chunk_type": "detection",
+        "strategy": "Distributed Password Spraying via Authentication Failures Across Multiple Accounts"
+      }
+    },
+    {
+      "id": "T1110.003:detection:0:3",
+      "text": "T1110.003 — Password Spraying: CÁCH PHÁT HIỆN\n\n- Repeated failed authentication attempts to container APIs, control planes, or login shells across many user names using same password\n  Nền tảng: Containers\n  Ngưỡng điều chỉnh được:\n    * OrchestrationScope: Detect spray attempts scoped to single pod vs full cluster\n    * ServiceAccountFilter: Limit detection to non-service accounts to reduce noise\n\n- Failed authentication attempts across user mailboxes using identical or common passwords (e.g., OWA brute attempts)\n  Nền tảng: Office Suite\n  Ngưỡng điều chỉnh được:\n    * MailboxAccessAttempts: Threshold on mailbox login failures by same IP\n    * EmailPatternAnalysis: Match target usernames to common spray dictionaries",
+      "metadata": {
+        "technique_id": "T1110.003",
+        "technique_name": "Password Spraying",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/003",
+        "chunk_type": "detection",
+        "strategy": "Distributed Password Spraying via Authentication Failures Across Multiple Accounts"
+      }
+    },
+    {
+      "id": "T1110.003:detection:0:4",
+      "text": "T1110.003 — Password Spraying: CÁCH PHÁT HIỆN\n\n- SaaS applications receiving authentication failures for dozens of accounts using same password or login signature\n  Nền tảng: SaaS\n  Ngưỡng điều chỉnh được:\n    * CloudAppScope: Restrict detection to identity providers or select high-risk SaaS platforms\n    * UserPopulationSensitivity: Adjust based on size and role of account pool",
+      "metadata": {
+        "technique_id": "T1110.003",
+        "technique_name": "Password Spraying",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/003",
+        "chunk_type": "detection",
+        "strategy": "Distributed Password Spraying via Authentication Failures Across Multiple Accounts"
+      }
+    },
+    {
+      "id": "T1110.003:mitigation:M1027",
+      "text": "T1110.003 — Password Spraying: BIỆN PHÁP KHẮC PHỤC M1027 Password Policies\n\nRefer to NIST guidelines when creating password policies.",
+      "metadata": {
+        "technique_id": "T1110.003",
+        "technique_name": "Password Spraying",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/003",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1027",
+        "mitigation_name": "Password Policies"
+      }
+    },
+    {
+      "id": "T1110.003:mitigation:M1032",
+      "text": "T1110.003 — Password Spraying: BIỆN PHÁP KHẮC PHỤC M1032 Multi-factor Authentication\n\nUse multi-factor authentication. Where possible, also enable multi-factor authentication on externally facing services.",
+      "metadata": {
+        "technique_id": "T1110.003",
+        "technique_name": "Password Spraying",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/003",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1032",
+        "mitigation_name": "Multi-factor Authentication"
+      }
+    },
+    {
+      "id": "T1110.003:mitigation:M1036",
+      "text": "T1110.003 — Password Spraying: BIỆN PHÁP KHẮC PHỤC M1036 Account Use Policies\n\nSet account lockout policies after a certain number of failed login attempts to prevent passwords from being guessed. Too strict a policy may create a denial of service condition and render environments un-usable, with all accounts used in the brute force being locked-out. Use conditional access policies to block logins from non-compliant devices or from outside defined organization IP ranges. Consider blocking risky authentication requests, such as those originating from anonymizing services/proxies.",
+      "metadata": {
+        "technique_id": "T1110.003",
+        "technique_name": "Password Spraying",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/003",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1036",
+        "mitigation_name": "Account Use Policies"
+      }
+    },
+    {
+      "id": "T1110.003:data_sources:0",
+      "text": "T1110.003 — Password Spraying: NGUỒN DỮ LIỆU CẦN CÓ\n\n- Distributed Password Spraying via Authentication Failures Across Multiple Accounts",
+      "metadata": {
+        "technique_id": "T1110.003",
+        "technique_name": "Password Spraying",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/003",
+        "chunk_type": "data_sources"
+      }
+    },
+    {
+      "id": "T1110.004:overview:0",
+      "text": "T1110.004 — Credential Stuffing\nChiến thuật: credential-access\n\nAdversaries may use credentials obtained from breach dumps of unrelated accounts to gain access to target accounts through credential overlap. Occasionally, large numbers of username and password pairs are dumped online when a website or service is compromised and the user account credentials accessed. The information may be useful to an adversary attempting to compromise accounts by taking advantage of the tendency for users to use the same passwords across personal and business accounts.\n\nCredential stuffing is a risky option because it could cause numerous authentication failures and account lockouts, depending on the organization's login failure policies.\n\nTypically, management services over commonly used ports are used when stuffing credentials. Commonly targeted services include the following:",
+      "metadata": {
+        "technique_id": "T1110.004",
+        "technique_name": "Credential Stuffing",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/004",
+        "chunk_type": "overview"
+      }
+    },
+    {
+      "id": "T1110.004:overview:1",
+      "text": "T1110.004 — Credential Stuffing (tiếp)\n\n* SSH (22/TCP)\n* Telnet (23/TCP)\n* FTP (21/TCP)\n* NetBIOS / SMB / Samba (139/TCP & 445/TCP)\n* LDAP (389/TCP)\n* Kerberos (88/TCP)\n* RDP / Terminal Services (3389/TCP)\n* HTTP/HTTP Management Services (80/TCP & 443/TCP)\n* MSSQL (1433/TCP)\n* Oracle (1521/TCP)\n* MySQL (3306/TCP)\n* VNC (5900/TCP)\n\nIn addition to management services, adversaries may \"target single sign-on (SSO) and cloud-based applications utilizing federated authentication protocols,\" as well as externally facing email applications, such as Office 365.",
+      "metadata": {
+        "technique_id": "T1110.004",
+        "technique_name": "Credential Stuffing",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/004",
+        "chunk_type": "overview"
+      }
+    },
+    {
+      "id": "T1110.004:detection:0:0",
+      "text": "T1110.004 — Credential Stuffing: CÁCH PHÁT HIỆN\n\nChiến lược phát hiện: Credential Stuffing Detection via Reused Breached Credentials Across Services\n\n- Multiple failed authentication attempts using distinct username/password pairs from a single IP address or session within a short time window, targeting common services like RDP or SMB\n  Nền tảng: Windows\n  Ngưỡng điều chỉnh được:\n    * UsernameUniquenessThreshold: Minimum number of unique usernames in failed login attempts before triggering alert\n    * TimeWindow: Duration (e.g., 5 minutes) to observe the behavior chain of rapid login attempts\n    * SourceIPScope: Whether to group by full IP or CIDR block for bursty behavior from botnets",
+      "metadata": {
+        "technique_id": "T1110.004",
+        "technique_name": "Credential Stuffing",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/004",
+        "chunk_type": "detection",
+        "strategy": "Credential Stuffing Detection via Reused Breached Credentials Across Services"
+      }
+    },
+    {
+      "id": "T1110.004:detection:0:1",
+      "text": "T1110.004 — Credential Stuffing: CÁCH PHÁT HIỆN\n\n- Rapid login failures across different users from a single IP address, targeting SSH or PAM login with distinct username-password pairs\n  Nền tảng: Linux\n  Ngưỡng điều chỉnh được:\n    * LoginFailureRatio: Ratio of failed logins per unique user attempted\n    * AuthServiceFilter: Restrict detection to certain protocols (e.g., sshd, login, su)\n\n- Burst of failed authentications with rotating usernames against loginwindow or remote management service using reused breached credentials\n  Nền tảng: macOS\n  Ngưỡng điều chỉnh được:\n    * DistinctUsernameCount: Tunable threshold for number of attempted usernames in a time window\n    * RemoteAccessFilter: Restrict behavior detection to remote login interfaces",
+      "metadata": {
+        "technique_id": "T1110.004",
+        "technique_name": "Credential Stuffing",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/004",
+        "chunk_type": "detection",
+        "strategy": "Credential Stuffing Detection via Reused Breached Credentials Across Services"
+      }
+    },
+    {
+      "id": "T1110.004:detection:0:2",
+      "text": "T1110.004 — Credential Stuffing: CÁCH PHÁT HIỆN\n\n- Same source IP performing multiple authentication attempts using known breached username/password combinations across different identities in Azure AD, Okta, or Duo\n  Nền tảng: Identity Provider\n  Ngưỡng điều chỉnh được:\n    * BreachedCredentialSourceMatch: Optional enrichment using known leaked credentials database\n    * SSOServiceScope: Targeting only federated or hybrid identity auth flows\n\n- Multiple sign-in failures against cloud-based applications using username/password combinations leaked from unrelated domains\n  Nền tảng: SaaS\n  Ngưỡng điều chỉnh được:\n    * UserAccountOverlap: Correlate credentials reused across multiple SaaS platforms\n    * FailedAttemptsPerIP: Number of failed logins from same IP before alerting",
+      "metadata": {
+        "technique_id": "T1110.004",
+        "technique_name": "Credential Stuffing",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/004",
+        "chunk_type": "detection",
+        "strategy": "Credential Stuffing Detection via Reused Breached Credentials Across Services"
+      }
+    },
+    {
+      "id": "T1110.004:detection:0:3",
+      "text": "T1110.004 — Credential Stuffing: CÁCH PHÁT HIỆN\n\n- Router/firewall/syslog logs showing authentication failures with unique usernames and reused credentials from same source IP\n  Nền tảng: Network Devices\n  Ngưỡng điều chỉnh được:\n    * AuthProtocolFilter: Limit detection to interactive logins rather than SNMP/RPC\n    * FailedAuthBurst: Detection trigger when failure rate exceeds normal profile\n\n- Credential stuffing attempts against Kubernetes API or containerized login shells using stolen or leaked user credentials\n  Nền tảng: Containers\n  Ngưỡng điều chỉnh được:\n    * PodAccessScope: Detect attempts across multiple pods/namespaces using same IP\n    * CredentialSetSize: Number of username/password pairs used in attack attempt",
+      "metadata": {
+        "technique_id": "T1110.004",
+        "technique_name": "Credential Stuffing",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/004",
+        "chunk_type": "detection",
+        "strategy": "Credential Stuffing Detection via Reused Breached Credentials Across Services"
+      }
+    },
+    {
+      "id": "T1110.004:detection:0:4",
+      "text": "T1110.004 — Credential Stuffing: CÁCH PHÁT HIỆN\n\n- Use of leaked credential pairs against Outlook Web Access (OWA), Microsoft 365, or Exchange from a single client IP with multiple failures\n  Nền tảng: Office Suite\n  Ngưỡng điều chỉnh được:\n    * PasswordSourceMatch: Optional: cross-reference to haveibeenpwned or internal credential dumps\n    * MailboxLoginThreshold: Tunable value for how many unique mailbox attempts trigger alert\n\n- Burst of failed login attempts across VM instances using leaked credential pairs from single IP in public cloud environments\n  Nền tảng: IaaS\n  Ngưỡng điều chỉnh được:\n    * InstanceIDScope: Define if detection should group logins per host or across cluster\n    * IPBehaviorHistory: Correlate against past IP reputation or behavioral profiles",
+      "metadata": {
+        "technique_id": "T1110.004",
+        "technique_name": "Credential Stuffing",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/004",
+        "chunk_type": "detection",
+        "strategy": "Credential Stuffing Detection via Reused Breached Credentials Across Services"
+      }
+    },
+    {
+      "id": "T1110.004:mitigation:M1027",
+      "text": "T1110.004 — Credential Stuffing: BIỆN PHÁP KHẮC PHỤC M1027 Password Policies\n\nRefer to NIST guidelines when creating password policies.",
+      "metadata": {
+        "technique_id": "T1110.004",
+        "technique_name": "Credential Stuffing",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/004",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1027",
+        "mitigation_name": "Password Policies"
+      }
+    },
+    {
+      "id": "T1110.004:mitigation:M1018",
+      "text": "T1110.004 — Credential Stuffing: BIỆN PHÁP KHẮC PHỤC M1018 User Account Management\n\nProactively reset accounts that are known to be part of breached credentials either immediately, or after detecting bruteforce attempts.",
+      "metadata": {
+        "technique_id": "T1110.004",
+        "technique_name": "Credential Stuffing",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/004",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1018",
+        "mitigation_name": "User Account Management"
+      }
+    },
+    {
+      "id": "T1110.004:mitigation:M1032",
+      "text": "T1110.004 — Credential Stuffing: BIỆN PHÁP KHẮC PHỤC M1032 Multi-factor Authentication\n\nUse multi-factor authentication. Where possible, also enable multi-factor authentication on externally facing services.",
+      "metadata": {
+        "technique_id": "T1110.004",
+        "technique_name": "Credential Stuffing",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/004",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1032",
+        "mitigation_name": "Multi-factor Authentication"
+      }
+    },
+    {
+      "id": "T1110.004:mitigation:M1036",
+      "text": "T1110.004 — Credential Stuffing: BIỆN PHÁP KHẮC PHỤC M1036 Account Use Policies\n\nSet account lockout policies after a certain number of failed login attempts to prevent passwords from being guessed. Too strict a policy may create a denial of service condition and render environments un-usable, with all accounts used in the brute force being locked-out. Use conditional access policies to block logins from non-compliant devices or from outside defined organization IP ranges. Consider blocking risky authentication requests, such as those originating from anonymizing services/proxies.",
+      "metadata": {
+        "technique_id": "T1110.004",
+        "technique_name": "Credential Stuffing",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/004",
+        "chunk_type": "mitigation",
+        "mitigation_id": "M1036",
+        "mitigation_name": "Account Use Policies"
+      }
+    },
+    {
+      "id": "T1110.004:data_sources:0",
+      "text": "T1110.004 — Credential Stuffing: NGUỒN DỮ LIỆU CẦN CÓ\n\n- Credential Stuffing Detection via Reused Breached Credentials Across Services",
+      "metadata": {
+        "technique_id": "T1110.004",
+        "technique_name": "Credential Stuffing",
+        "tactic": "credential-access",
+        "url": "https://attack.mitre.org/techniques/T1110/004",
+        "chunk_type": "data_sources"
+      }
+    }
+  ]
+}

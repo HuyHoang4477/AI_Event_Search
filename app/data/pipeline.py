@@ -1,0 +1,239 @@
+"""Một đường nạp dữ liệu duy nhất, dùng chung cho dòng lệnh và web.
+
+## Vì sao phải dùng chung
+
+Trước đây chỉ có đường dòng lệnh (`app/data/load.py`). Thêm đường web mà viết
+lại logic nạp là tạo ra **hai đường code làm cùng một việc** — và khi hai
+đường lệch nhau, đường nào lỏng hơn mới là đường thật. Cụ thể ở đây: nếu
+đường web quên chạy kiểm chất lượng, hoặc quên xoá phân vùng cũ trước khi ghi,
+thì dữ liệu nạp qua web sẽ khác dữ liệu nạp qua dòng lệnh mà không ai biết.
+
+Nên mọi con đường đều đi qua `ingest()` ở file này:
+
+    dòng lệnh   app/data/load.py       -> ingest()
+    tải file    POST /api/ingest/commit -> ingest()
+    nối CSDL    POST /api/ingest/db-import -> ingest()
+
+Ba cửa vào, một đường ống.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+from dataclasses import dataclass, field
+from typing import Any, Iterable
+
+from app.data import quality, registry
+from app.data.mapping import engine, spec
+from app.data.schema import COLUMNS, TABLE
+
+INSERT_COLUMNS = [c.name for c in COLUMNS if c.name != "raw_source"]
+
+
+@dataclass
+class IngestResult:
+    ok: bool
+    rows_in: int = 0
+    rows_out: int = 0
+    rows_unparsed: int = 0
+    parse_rate: float = 0.0
+    quality: list[dict] = field(default_factory=list)
+    blocking: list[str] = field(default_factory=list)
+    unparsed_samples: list[str] = field(default_factory=list)
+    pattern_hits: dict[str, int] = field(default_factory=dict)
+    preview: list[dict] = field(default_factory=list)
+    partitions: list[str] = field(default_factory=list)
+    error: str = ""
+    job_id: int | None = None
+
+
+def to_utc(v: Any) -> Any:
+    """Chuẩn hoá datetime về UTC CÓ MANG THÔNG TIN MÚI GIỜ.
+
+    ĐÃ VẤP, và vấp HAI LẦN: bản đầu gọi `.replace(tzinfo=None)` để tạo datetime
+    "trần". clickhouse-connect hiểu datetime trần là GIỜ ĐỊA PHƯƠNG của máy
+    đang chạy rồi quy về UTC — nên log ghi 03:12 bị lưu thành 20:12 hôm trước
+    (lệch đúng 7 tiếng, bằng UTC+7 của Việt Nam).
+
+    Lần một sửa ở `load.py`. Nhưng `pipeline.py` giữ một BẢN SAO của hàm này và
+    bản sao đó không được sửa — nên đường web vẫn lệch 7 tiếng so với đường
+    dòng lệnh, trên cùng một file log. Không lỗi nào được ném ra; hai lần nạp
+    cùng một dữ liệu chỉ đơn giản ra hai mốc thời gian khác nhau.
+
+    Nay chỉ còn MỘT bản, ở đây, và `load.py` dùng lại nó.
+
+    Cách đúng: giữ nguyên thông tin múi giờ, để thư viện tự xử lý.
+    """
+    if isinstance(v, dt.datetime):
+        if v.tzinfo is None:
+            return v.replace(tzinfo=dt.timezone.utc)
+        return v.astimezone(dt.timezone.utc)
+    return v
+
+
+def to_row_tuple(row: dict[str, Any]) -> list[Any]:
+    return [to_utc(row.get(c)) for c in INSERT_COLUMNS]
+
+
+def partitions_of(rows: list[dict], tenant: str, source_system: str) -> set[str]:
+    out = set()
+    for r in rows:
+        ts = r.get("timestamp")
+        if isinstance(ts, dt.datetime):
+            out.add(f"('{tenant}', '{source_system}', {ts:%Y%m})")
+    return out
+
+
+def map_rows(rule: spec.MappingRule, data: Iterable, tenant: str,
+             year_hint: int | None = None):
+    """Áp quy tắc ánh xạ. `data` là dòng chữ hoặc bản ghi dict."""
+    if rule.parse.format in {"jsonl", "json", "records"}:
+        rows, unparsed, st = engine.run_records(rule, data, year_hint)
+    else:
+        rows, unparsed, st = engine.run_text(rule, data, year_hint)
+    for r in rows:
+        r["tenant_id"] = tenant
+    return rows, unparsed, st
+
+
+def ingest(*, rule: spec.MappingRule, data: Iterable, tenant: str,
+           client=None, year_hint: int | None = None,
+           dry_run: bool = False, input_label: str = "",
+           preview_rows: int = 5, rule_text: str = "",
+           log_registry: bool = True) -> IngestResult:
+    """Chạy trọn một mẻ nạp.
+
+    `dry_run=True` làm đủ mọi thứ TRỪ việc ghi vào ClickHouse — nên màn hình
+    xem trước bên web thấy đúng cái mà lần nạp thật sẽ tạo ra, kể cả kết quả
+    kiểm chất lượng. Xem trước mà đi đường khác thì nó không còn là xem trước.
+    """
+    src_id = rule_id = job_id = None
+    if log_registry:
+        src_id = registry.ensure_source(
+            tenant, rule.id, rule.display_name or rule.id, rule.parse.format)
+        # Lưu YAML NGUYÊN VĂN khi có (đường dòng lệnh đọc từ file). Bản
+        # `model_dump_json` đã mất chú thích và thứ tự người viết — mà quy tắc
+        # ánh xạ là tài liệu người đọc, không phải chỉ là dữ liệu cho máy.
+        rule_id = registry.ensure_rule(
+            src_id, rule_text or rule.model_dump_json(indent=1), rule.version)
+        job_id = registry.start_job(tenant, src_id, rule_id,
+                                    input_label or "(không rõ)")
+
+    try:
+        rows, unparsed, st = map_rows(rule, data, tenant, year_hint)
+    except Exception as e:  # noqa: BLE001
+        registry.finish_job(job_id, rows_in=0, rows_out=0, rows_unparsed=0,
+                            parse_rate=0.0, status="failed", error=str(e)[:500])
+        return IngestResult(ok=False, error=f"{type(e).__name__}: {e}",
+                            job_id=job_id)
+
+    # Chốt lần hai cho cùng một lỗi: nếu `timestamp` không phải datetime thì
+    # khoá phân vùng không dựng được, và lần nạp lại sẽ NHÂN ĐÔI dữ liệu thay
+    # vì ghi đè. Thà từ chối ngay còn hơn im lặng làm hỏng dữ liệu.
+    xau = next((r for r in rows
+                if r.get("timestamp") is not None
+                and not isinstance(r["timestamp"], dt.datetime)), None)
+    if xau is not None:
+        loi = (f"cột 'timestamp' phải là ngày giờ, đang là "
+               f"{type(xau['timestamp']).__name__} ({xau['timestamp']!r}). "
+               f"Thêm `parse:` (ví dụ `parse: iso8601`) vào mục map.timestamp.")
+        registry.finish_job(job_id, rows_in=st.total, rows_out=0,
+                            rows_unparsed=len(unparsed),
+                            parse_rate=st.parse_rate, status="failed",
+                            error=loi)
+        return IngestResult(ok=False, rows_in=st.total, error=loi, job_id=job_id)
+
+    checks = quality.run_checks(rule, rows, st.parse_rate)
+    if log_registry:
+        registry.save_quality(job_id, checks)
+
+    q = [{"check": c.check, "column": c.column, "severity": c.severity,
+          "passed": c.passed, "observed": c.observed,
+          "threshold": c.threshold} for c in checks]
+    blocking = [f"{c.check}({c.column})" for c in checks if c.is_blocking]
+
+    # Xem trước: vài dòng ĐÃ ánh xạ, bỏ cột rỗng cho dễ đọc.
+    preview = [{k: (v.isoformat() if isinstance(v, dt.datetime) else v)
+                for k, v in r.items()
+                if v not in (None, "", [], {}) and k != "tenant_id"}
+               for r in rows[:preview_rows]]
+
+    res = IngestResult(
+        ok=not blocking, rows_in=st.total, rows_out=len(rows),
+        rows_unparsed=len(unparsed), parse_rate=st.parse_rate,
+        quality=q, blocking=blocking,
+        unparsed_samples=[f"dòng {n}: {ln[:160]}" for n, ln in unparsed[:5]],
+        pattern_hits=dict(st.pattern_hits or {}), preview=preview,
+        job_id=job_id)
+
+    if blocking:
+        registry.finish_job(job_id, rows_in=st.total, rows_out=0,
+                            rows_unparsed=len(unparsed),
+                            parse_rate=st.parse_rate, status="failed",
+                            error="; ".join(blocking))
+        res.error = ("Không đạt kiểm chất lượng mức 'error', không nạp: "
+                     + ", ".join(blocking))
+        return res
+
+    if dry_run or client is None:
+        registry.finish_job(job_id, rows_in=st.total, rows_out=0,
+                            rows_unparsed=len(unparsed),
+                            parse_rate=st.parse_rate, status="success",
+                            error="chạy thử, chưa ghi")
+        return res
+
+    # ── Ghi vào ClickHouse ──────────────────────────────────────────
+    # Nạp lại = xoá phân vùng rồi ghi lại. Đây là cách đạt idempotent mà không
+    # cần ReplacingMergeTree — với ReplacingMergeTree thì dữ liệu trùng vẫn
+    # hiện ra cho tới khi ClickHouse chạy gộp ngầm, mà lúc nào gộp thì mình
+    # không điều khiển được.
+    # ĐÃ VẤP: `event_raw` từng KHÔNG nằm trong vòng xoá này, nên bảng chính thì
+    # idempotent còn bản ghi gốc thì nhân thêm một bộ đầy đủ sau MỖI lần nạp
+    # lại — 5 lần nạp ra 5 bản của cùng một `event_id`. Không lỗi nào được ném
+    # ra, và trang tra cứu vẫn trông bình thường vì nó lọc theo `event_id`.
+    # Chỉ lộ ra khi đếm: `count()` gấp 5 lần `uniqExact(event_id)`.
+    # Hai bảng có CÙNG khoá phân vùng nên cùng một chuỗi `p` dùng được cho cả hai.
+    for p in (parts := sorted(partitions_of(rows, tenant, rule.id))):
+        for t in (TABLE, "event_raw"):
+            client.command(f"ALTER TABLE soc.{t} DROP PARTITION {p}")
+        for gold in ("gold_scan_1m", "gold_auth_1m", "gold_session_1m"):
+            try:
+                client.command(f"ALTER TABLE soc.{gold} DROP PARTITION {p}")
+            except Exception:  # noqa: BLE001,S110
+                pass
+    res.partitions = parts
+
+    client.insert(f"soc.{TABLE}", [to_row_tuple(r) for r in rows],
+                  column_names=INSERT_COLUMNS)
+    client.insert(
+        "soc.event_raw",
+        [[r["event_id"], tenant, rule.id, to_utc(r["timestamp"]),
+          r.get("message", "")] for r in rows],
+        column_names=["event_id", "tenant_id", "source_system", "timestamp",
+                      "raw_source"])
+
+    registry.finish_job(job_id, rows_in=st.total, rows_out=len(rows),
+                        rows_unparsed=len(unparsed),
+                        parse_rate=st.parse_rate, status="success")
+    moi_nhat = max((r["timestamp"] for r in rows if r.get("timestamp")),
+                   default=None)
+    registry.touch_collector(tenant, src_id, input_label or rule.id,
+                             len(rows), moi_nhat)
+    return res
+
+
+def admin_client(host: str | None = None, port: int | None = None):
+    """Kết nối ClickHouse bằng tài khoản quản trị — CHỈ để nạp dữ liệu.
+
+    Đây là tài khoản duy nhất được ghi. Tuyệt đối không dùng nó cho đường phục
+    vụ truy vấn: mọi truy vấn của tác tử và của chuyên viên đều đi qua tài
+    khoản chỉ-đọc theo khách hàng, để row policy có hiệu lực.
+    """
+    import clickhouse_connect
+
+    from app.config import settings
+    return clickhouse_connect.get_client(
+        host=host or settings.clickhouse_host,
+        port=port or settings.clickhouse_port,
+        username=settings.clickhouse_admin_user,
+        password=settings.clickhouse_admin_password)

@@ -1,0 +1,306 @@
+"""API điều tra bằng chat đa lượt (mục 11.2 nhóm B của kế hoạch).
+
+    POST   /api/chat                    gửi câu hỏi
+    GET    /api/runs/{id}               đích hỏi lại mỗi giây của frontend
+    POST   /api/runs/{id}/approve       duyệt (kèm SQL đã sửa nếu có)
+    POST   /api/runs/{id}/reject        từ chối
+    GET    /api/sessions/{id}           toàn bộ lượt, để vẽ lại khung chat
+    DELETE /api/sessions/{id}/context   "bắt đầu lại"
+
+Dùng cách hỏi lại mỗi giây, KHÔNG dùng SSE: frontend đã có react-query, hỏi
+lại là 5 dòng code, dễ gỡ lỗi. SSE là việc đánh bóng nửa ngày nếu còn thời gian.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import time
+import uuid
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.agents import context as ctxmod
+from app.agents import store
+from app.agents.graph import GraphContext, approve, reject, run_graph
+from app.agents.state import RunState, RunStatus
+from app.api.deps import CurrentUser, current_user, graph_context
+from app.query.executor import data_max_timestamp
+
+router = APIRouter(prefix="/api", tags=["chat"])
+
+
+# ── Thân yêu cầu ──────────────────────────────────────────────────────
+class ChatRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    prompt: str = Field(min_length=1, max_length=2000)
+    session_id: str | None = None
+    language: str = "vi"
+    # Nguồn dữ liệu người dùng chọn. Rỗng = mọi nguồn.
+    #
+    # Khác `tenant_id` ở chỗ: nguồn thì người dùng ĐƯỢC chọn, còn khách hàng
+    # thì không — nên nguồn nhận từ thân yêu cầu là đúng, tenant thì không
+    # bao giờ. Danh sách được đối chiếu với các nguồn của chính khách hàng đó
+    # trước khi dùng, nên không dò sang nguồn của người khác được.
+    source_systems: list[str] = Field(default_factory=list, max_length=20)
+
+    # Mô hình người dùng chọn. Rỗng = dùng cấu hình trong .env.
+    #
+    # Giống `source_systems`, khác `tenant_id`: đây là lựa chọn người dùng
+    # ĐƯỢC phép làm. Nhưng nó chỉ nhận TÊN nhà cung cấp, không nhận địa chỉ
+    # máy chủ — `base_url` luôn lấy từ danh sách cứng trong registry. Cho
+    # nhập địa chỉ là mở đường trỏ hệ thống sang máy chủ của người ngoài, và
+    # mọi prompt (kèm danh mục cột và số liệu tổng hợp) sẽ đi theo.
+    #
+    # Khoá API thì KHÔNG nhận từ đây trong mọi trường hợp: nó ở .env, máy chủ
+    # tự tra theo nhà cung cấp.
+    llm_provider: str | None = Field(default=None, max_length=32)
+    llm_model: str | None = Field(default=None, max_length=120)
+
+
+class ApproveRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    edited_sql: str | None = None
+
+
+class RejectRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reason: str = Field(default="", max_length=500)
+
+
+def _doi_mo_hinh(kind: str | None, model: str | None) -> GraphContext:
+    """Dựng bối cảnh với mô hình người dùng chọn, kèm lỗi đọc được.
+
+    Ba loại lỗi, ba thông báo khác nhau — vì ba cách sửa khác nhau:
+    tên sai thì sửa lựa chọn, chưa bật thì hỏi người quản trị, gọi hỏng thì xem máy
+    chủ. Gộp cả ba thành "không dùng được mô hình" thì người dùng không biết
+    phải làm gì.
+    """
+    from app.api.deps import build_graph_context
+    from app.config import LOCAL_PROVIDERS, settings
+    from app.llm.base import LLMError
+    from app.llm.registry import KNOWN_BASE_URLS
+
+    kind = (kind or "").strip().lower() or None
+    if kind and kind not in KNOWN_BASE_URLS and kind != "anthropic":
+        raise HTTPException(
+            400, f"Không có mô hình nào của '{kind}' trong hệ thống. "
+                 f"Chọn lại trong danh sách.")
+    if kind and kind not in LOCAL_PROVIDERS and not settings.key_for(kind):
+        # Thông báo cho CHUYÊN VIÊN, không phải cho người vận hành: họ không
+        # biết `.env` là gì và cũng không sửa được nó. Nói đúng thứ họ làm
+        # được — hỏi ai. Tên biến cần thêm nằm ở `admin_hint` của
+        # GET /api/meta/models, dành cho người vận hành.
+        raise HTTPException(
+            400, f"Mô hình của '{kind}' chưa được bật trên hệ thống này. "
+                 f"Liên hệ người quản trị, hoặc chọn một mô hình khác "
+                 f"trong danh sách.")
+    try:
+        return build_graph_context(kind=kind, model=model)
+    except LLMError as e:
+        raise HTTPException(400, f"không dựng được mô hình: {str(e)[:200]}") from None
+
+
+# ── Điểm cuối ─────────────────────────────────────────────────────────
+@router.post("/chat")
+def chat(req: ChatRequest, user: CurrentUser = Depends(current_user),
+         g: GraphContext = Depends(graph_context)) -> dict:
+    t0 = time.perf_counter()
+
+    # Người dùng chọn mô hình trên giao diện thì dựng lại bối cảnh với đúng mô
+    # hình đó. Khoá API KHÔNG đi qua đây — registry tự tra trong .env.
+    if req.llm_provider or req.llm_model:
+        g = _doi_mo_hinh(req.llm_provider, req.llm_model)
+
+    session_id = req.session_id or str(uuid.uuid4())
+    store.create_session(session_id, user.tenant_id, user.user_id,
+                         title=req.prompt[:80])
+
+    sess = store.get_session_context(session_id, user.tenant_id)
+    g.session_context = sess.get("context_json") or {}
+    g.source_systems = _validate_sources(req.source_systems, user.tenant_id)
+    g.now = data_max_timestamp(user.tenant_id, host=g.ch_host, port=g.ch_port)
+
+    turn = store.next_turn_index(session_id, user.tenant_id)
+    parent = None
+    if turn > 1:
+        runs = store.list_runs(session_id, user.tenant_id)
+        prev = [r for r in runs if r["status"] == "needs_clarification"]
+        if prev:
+            # Lượt này trả lời câu hỏi làm rõ của lượt trước (mục 8B.5).
+            parent = str(prev[-1]["id"])
+
+    state = RunState(session_id=session_id, tenant_id=user.tenant_id,
+                     user_id=user.user_id, prompt=req.prompt,
+                     language=req.language, turn_index=turn,
+                     parent_run_id=parent)
+    g.save = store.save_run
+    state = run_graph(state, g)
+
+    _finish_turn(state, sess, g)
+    store.write_audit(tenant_id=user.tenant_id, user_id=user.user_id,
+                      run_id=state.run_id, action="query",
+                      prompt=req.prompt, sql_executed=state.sql,
+                      guardrail_verdict="passed" if state.sql else "",
+                      latency_ms=int((time.perf_counter() - t0) * 1000))
+    return state.public()
+
+
+@router.get("/runs/{run_id}")
+def get_run(run_id: str, user: CurrentUser = Depends(current_user)) -> dict:
+    s = store.load_run(run_id, user.tenant_id)
+    if s is None:
+        raise HTTPException(404, "không có lượt chạy này")
+    return s.public()
+
+
+@router.post("/runs/{run_id}/approve", status_code=202)
+def approve_run(run_id: str, req: ApproveRequest, bg: BackgroundTasks,
+                user: CurrentUser = Depends(current_user),
+                g: GraphContext = Depends(graph_context)) -> dict:
+    s = store.load_run(run_id, user.tenant_id)
+    if s is None:
+        raise HTTPException(404, "không có lượt chạy này")
+    if s.status is not RunStatus.AWAITING_APPROVAL:
+        raise HTTPException(
+            409, f"lượt này đang ở trạng thái '{s.status.value}', "
+                 f"không phải đang chờ duyệt")
+
+    g.save = store.save_run
+    g.now = data_max_timestamp(user.tenant_id, host=g.ch_host, port=g.ch_port)
+    sess = store.get_session_context(s.session_id, user.tenant_id)
+    g.session_context = sess.get("context_json") or {}
+
+    # Trả 202 ngay, chạy nền. Frontend chuyển sang hỏi lại GET /api/runs/{id}.
+    #
+    # Ghi 'executing' vào CSDL bằng một BẢN SAO, giữ nguyên trạng thái của `s`.
+    # ĐÃ VẤP: đổi thẳng `s.status` rồi mới gọi `approve(s, ...)` thì hàm đó
+    # thấy trạng thái không còn là 'awaiting_approval' và ném ValueError —
+    # trong tác vụ nền, tức là sau khi đã trả 202, nên lỗi không tới được
+    # frontend và lượt chạy kẹt ở 'executing' vĩnh viễn.
+    #
+    # Chốt duyệt phải được kiểm ở ĐÚNG MỘT CHỖ (`approve()`), nên đường này
+    # không được phép vô hiệu hoá nó để đi qua.
+    executing = s.model_copy(deep=True)
+    executing.status = RunStatus.EXECUTING
+    store.save_run(executing)
+
+    def _work() -> None:
+        done = approve(s, g, approved_by=user.user_id,
+                       edited_sql=req.edited_sql or "")
+        _finish_turn(done, sess, g)
+        store.write_audit(tenant_id=user.tenant_id, user_id=user.user_id,
+                          run_id=done.run_id, action="approve",
+                          sql_executed=done.edited_sql or done.sql,
+                          guardrail_verdict=(
+                              "passed" if (done.guardrail or {}).get("passed")
+                              else "blocked"),
+                          row_count=(done.result or {}).get("row_count"))
+
+    bg.add_task(_work)
+    return {"run_id": run_id, "status": "executing"}
+
+
+@router.post("/runs/{run_id}/reject")
+def reject_run(run_id: str, req: RejectRequest,
+               user: CurrentUser = Depends(current_user),
+               g: GraphContext = Depends(graph_context)) -> dict:
+    s = store.load_run(run_id, user.tenant_id)
+    if s is None:
+        raise HTTPException(404, "không có lượt chạy này")
+    if s.status is not RunStatus.AWAITING_APPROVAL:
+        raise HTTPException(409, f"lượt này đang ở '{s.status.value}'")
+
+    g.save = store.save_run
+    s = reject(s, g, reason=req.reason)
+    store.write_audit(tenant_id=user.tenant_id, user_id=user.user_id,
+                      run_id=run_id, action="reject", prompt=req.reason)
+    return s.public()
+
+
+@router.get("/sessions")
+def list_sessions(limit: int = 30,
+                  user: CurrentUser = Depends(current_user)) -> dict:
+    """Lịch sử hội thoại — danh sách phiên của chính người đang đăng nhập.
+
+    Thiếu điểm cuối này thì mỗi lần tải lại trang là mất sạch: các lượt chỉ
+    sống trong bộ nhớ trình duyệt, dù máy chủ đã lưu đủ trong PostgreSQL.
+    """
+    rows = store.list_sessions(user.tenant_id, user.user_id, limit=limit)
+    return {"items": [
+        {"session_id": str(r["id"]),
+         # Câu hỏi đầu tiên mô tả phiên chính xác hơn tiêu đề tự sinh.
+         "title": (r["cau_dau"] or r["title"] or "(chưa có câu hỏi)")[:90],
+         "turn_count": r["so_luot"],
+         "updated_at": (r["lan_cuoi"] or r["created_at"]).isoformat()}
+        for r in rows]}
+
+
+@router.get("/sessions/{session_id}")
+def get_session(session_id: str,
+                user: CurrentUser = Depends(current_user)) -> dict:
+    runs = store.list_runs(session_id, user.tenant_id)
+    if not runs:
+        raise HTTPException(404, "không có phiên này")
+    sess = store.get_session_context(session_id, user.tenant_id)
+    return {
+        "session_id": session_id,
+        "turn_count": sess.get("turn_count", 0),
+        "turns": [{"run_id": str(r["id"]), "turn_index": r["turn_index"],
+                   "prompt": r["prompt"], "status": r["status"],
+                   "created_at": r["created_at"].isoformat()} for r in runs],
+        # Chỉ trả phần TÓM TẮT ngữ cảnh, không trả nguyên khối: nó chứa dữ liệu
+        # của các lượt trước và không cần lộ hết ra giao diện.
+        "context_summary": {
+            "entities": (sess.get("context_json") or {}).get("entities", {}),
+            "findings": (sess.get("context_json") or {}).get("findings", []),
+        },
+    }
+
+
+@router.delete("/sessions/{session_id}/context")
+def clear_context(session_id: str,
+                  user: CurrentUser = Depends(current_user)) -> dict:
+    """'Bắt đầu lại' — xoá ngữ cảnh mang theo, GIỮ lịch sử các lượt."""
+    store.clear_session_context(session_id, user.tenant_id)
+    return {"session_id": session_id, "context_cleared": True}
+
+
+# ── Nội bộ ────────────────────────────────────────────────────────────
+def _validate_sources(keys: list[str], tenant_id: str) -> list[str]:
+    """Chỉ giữ những nguồn THẬT SỰ thuộc về khách hàng này.
+
+    Không tin danh sách gửi lên: người dùng có thể gõ tên nguồn của khách hàng
+    khác. Đối chiếu với `data_sources` rồi mới dùng — dù ROW POLICY của
+    ClickHouse vẫn là lớp chặn cuối, chặn sớm thì thông báo lỗi rõ hơn nhiều
+    so với "truy vấn trả về rỗng".
+    """
+    if not keys:
+        return []
+    from app.db.engine import fetch_all
+    rows = fetch_all(
+        "SELECT source_key FROM data_sources "
+        "WHERE tenant_id = %s AND source_key = ANY(%s)",
+        (tenant_id, list(keys)))
+    hop_le = {r["source_key"] for r in rows}
+    la = sorted(set(keys) - hop_le)
+    if la:
+        raise HTTPException(400, f"không có nguồn dữ liệu: {', '.join(la)}")
+    return sorted(hop_le)
+
+
+
+def _finish_turn(state: RunState, sess: dict, g: GraphContext) -> None:
+    """Cập nhật ngữ cảnh phiên sau khi một lượt kết thúc.
+
+    Chỉ cập nhật khi lượt đã xong — lượt đang chờ duyệt chưa có kết quả nên
+    chưa có gì để mang sang lượt sau.
+    """
+    if state.status not in {RunStatus.DONE, RunStatus.NEEDS_CLARIFICATION}:
+        return
+    ctx = ctxmod.update_context(sess.get("context_json") or {}, state, g.cfg)
+    store.save_session_context(state.session_id, state.tenant_id, ctx,
+                               state.turn_index)

@@ -1,0 +1,133 @@
+id: sshd_auth
+version: 1
+display_name: "Đăng nhập SSH Linux (auth.log)"
+
+observer:
+  vendor: OpenSSH
+  product: sshd
+  type: endpoint
+
+# ── Bước 1: bóc dòng text thành các trường thô ───────────────────────
+parse:
+  format: text
+  # Nhiều mẫu, thử LẦN LƯỢT. Mẫu đầu bắt kết quả xác thực (thứ T1110/T1078
+  # cần); các mẫu sau bắt những dòng khác để tỉ lệ bóc tách không thấp giả tạo.
+  patterns:
+    - name: ssh_password_result
+      regex: |
+        ^(?P<syslog_ts>\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2})\s+
+        (?P<host>\S+)\s+sshd\[(?P<pid>\d+)\]:\s+
+        (?P<result>Failed|Accepted)\s+(?P<method>password|publickey)\s+for\s+
+        (?P<invalid>invalid\s+user\s+)?(?P<user>\S+)\s+
+        from\s+(?P<src_ip>\S+)\s+port\s+(?P<src_port>\d+)
+
+    - name: ssh_disconnect
+      regex: |
+        ^(?P<syslog_ts>\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2})\s+
+        (?P<host>\S+)\s+sshd\[(?P<pid>\d+)\]:\s+
+        (?:Received\s+disconnect|Disconnected)\s+from\s+
+        (?P<src_ip>\S+)(?:\s+port\s+(?P<src_port>\d+))?
+
+    # sshd ghi dong nay khi tai khoan khong ton tai — day la tin hieu do TEN
+    # tai khoan (username enumeration), mot bien the cua T1110.
+    - name: ssh_invalid_user
+      regex: |
+        ^(?P<syslog_ts>\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2})\s+
+        (?P<host>\S+)\s+sshd\[(?P<pid>\d+)\]:\s+
+        Invalid\s+user\s+(?P<user>\S+)\s+from\s+(?P<src_ip>\S+)
+        (?:\s+port\s+(?P<src_port>\d+))?
+
+    - name: ssh_session
+      regex: |
+        ^(?P<syslog_ts>\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2})\s+
+        (?P<host>\S+)\s+sshd\[(?P<pid>\d+)\]:\s+
+        pam_unix\(sshd:session\):\s+session\s+(?P<sess>opened|closed)\s+
+        for\s+user\s+(?P<user>\S+)
+
+  # Giữ lại dòng không khớp để soi, đừng vứt im lặng.
+  on_no_match: keep_unparsed
+
+# ── Bước 2: ánh xạ trường thô sang cột chung ─────────────────────────
+map:
+  timestamp:
+    from: syslog_ts
+    parse: syslog_bsd        # "Mar  7 03:12:41" — KHÔNG có năm trong dòng log
+    year_hint: from_filename # nên phải suy ra từ ngoài
+    type: datetime
+
+  host_name:   {from: host, transform: [lower], type: str}
+  process_pid: {from: pid, type: uint32}
+  process_name: {const: sshd}
+
+  user_name:
+    from: user
+    transform: [lower, strip_domain]
+    type: str
+
+  source_ip:   {from: src_ip, type: ipv4}
+  source_port: {from: src_port, type: uint16}
+
+  network_protocol: {const: ssh}
+  logon_type:       {const: ssh}
+  event_category:   {const: authentication}
+  event_kind:       {const: event}
+
+  event_action:
+    rules:
+      - when: {field: sess, op: not_empty}
+        then: session
+      - then: logon
+
+  event_outcome:
+    rules:
+      - when: {field: result, op: eq, value: Failed}
+        then: failure
+      - when: {field: result, op: eq, value: Accepted}
+        then: success
+      # Dong "Invalid user ... from ..." khong co tu Failed/Accepted nhung
+      # van la mot lan xac thuc that bai.
+      - when: {field: _pattern, op: eq, value: ssh_invalid_user}
+        then: failure
+      - then: ""           # disconnect/session khong co ket qua xac thuc
+
+  # Chi tiết đắt giá: sai-mật-khẩu trên MỘT tài khoản = dò mật khẩu thường;
+  # user-không-tồn-tại trên NHIỀU tài khoản = rải mật khẩu (T1110.003).
+  auth_failure_reason:
+    rules:
+      - when: {field: invalid, op: not_empty}
+        then: unknown_user
+      - when: {field: _pattern, op: eq, value: ssh_invalid_user}
+        then: unknown_user
+      - when: {field: result, op: eq, value: Failed}
+        then: bad_password
+      - then: ""
+
+  auth_package:
+    from: method
+    lookup:
+      password: password
+      publickey: publickey
+    default: ""
+
+  message: {from: _raw, type: str}
+
+# Trường thô chưa dùng đi vào extra_fields, có tiền tố để biết từ nguồn nào.
+extra_fields:
+  mode: rest
+  prefix: "sshd."
+
+# Băm từ NỘI DUNG sự kiện. KHÔNG băm collector_id — cùng một dòng log đến qua
+# hai đường (gửi thẳng và qua máy trung gian syslog) phải ra CÙNG một mã, nếu
+# không thì không khử trùng lặp được (mục 2H.5).
+event_id:
+  strategy: hash
+  fields: [timestamp, host_name, source_ip, source_port, user_name, event_action]
+
+quality:
+  - {check: parse_rate, threshold: 0.95, severity: error}
+  - {check: not_null,  column: timestamp,     threshold: 1.00, severity: error}
+  - {check: fill_rate, column: source_ip,     threshold: 0.90, severity: warn}
+  - {check: enum_closed, column: event_outcome,
+     values: ["success", "failure", ""], severity: error}
+  - {check: enum_closed, column: auth_failure_reason,
+     values: ["bad_password", "unknown_user", ""], severity: error}

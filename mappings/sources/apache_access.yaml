@@ -1,0 +1,88 @@
+id: apache_access
+version: 1
+display_name: "Truy cập web Apache (access log)"
+
+observer:
+  vendor: Apache
+  product: Apache
+  type: webserver
+
+parse:
+  format: text
+  # Hai mẫu cho cùng một loại log: `combined` (có referer + user-agent) và
+  # `common` (không có). Rất hay gặp khi các máy chủ cấu hình khác nhau —
+  # đây chính là cách xử lý ở mục 2H.4, không cần tách thành hai nguồn.
+  patterns:
+    - name: apache_combined
+      regex: |
+        ^(?P<client_ip>\S+)\s+\S+\s+(?P<remote_user>\S+)\s+
+        \[(?P<ts>[^\]]+)\]\s+
+        "(?P<method>[A-Z]+)\s+(?P<path>[^"\s]*)(?:\?(?P<query>[^"\s]*))?\s+\S+"\s+
+        (?P<status>\d{3})\s+(?P<size>\S+)\s+
+        "(?P<referer>[^"]*)"\s+"(?P<ua>[^"]*)"
+
+    - name: apache_common
+      regex: |
+        ^(?P<client_ip>\S+)\s+\S+\s+(?P<remote_user>\S+)\s+
+        \[(?P<ts>[^\]]+)\]\s+
+        "(?P<method>[A-Z]+)\s+(?P<path>[^"\s]*)(?:\?(?P<query>[^"\s]*))?\s+\S+"\s+
+        (?P<status>\d{3})\s+(?P<size>\S+)
+
+  on_no_match: keep_unparsed
+
+map:
+  timestamp: {from: ts, parse: apache_clf, type: datetime}
+
+  event_category: {const: web}
+  event_kind:     {const: event}
+  event_action:   {const: http_request}
+
+  # Trạng thái 4xx/5xx là "thất bại" — tỉ lệ 404 cao chính là chữ ký rà quét
+  # đường dẫn web (T1046), xem bảng gold_scan_1m.
+  event_outcome:
+    rules:
+      - when: {field: status, op: startswith, value: "2"}
+        then: success
+      - when: {field: status, op: startswith, value: "3"}
+        then: success
+      - then: failure
+
+  source_ip:   {from: client_ip, type: ipv4}
+  http_method: {from: method, transform: [upper], type: str}
+  http_response_status_code: {from: status, type: uint16}
+
+  url_path:  {from: path, type: str}
+  url_query: {from: query, type: str}
+
+  # Công cụ quét thường để lộ tên ở đây: WPScan, dirb, nmap, sqlmap.
+  user_agent: {from: ua, type: str}
+
+  destination_bytes: {from: size, type: uint64}
+  network_protocol:  {const: http}
+
+  # Apache ghi remote_user là '-' khi không có xác thực HTTP.
+  user_name:
+    rules:
+      - when: {field: remote_user, op: eq, value: "-"}
+        then: ""
+      - when: {field: remote_user, op: not_empty}
+        then: ""      # giữ rỗng; giá trị thật lấy ở dòng dưới nếu cần
+      - then: ""
+
+  message: {from: _raw, type: str}
+
+extra_fields:
+  mode: rest
+  prefix: "apache."
+
+event_id:
+  strategy: hash
+  fields: [timestamp, source_ip, http_method, url_path, http_response_status_code]
+
+quality:
+  - {check: parse_rate, threshold: 0.98, severity: error}
+  - {check: not_null,  column: timestamp, threshold: 1.00, severity: error}
+  - {check: fill_rate, column: source_ip, threshold: 0.99, severity: error}
+  - {check: enum_closed, column: http_method,
+     values: ["GET", "POST", "PUT", "DELETE", "HEAD", "OPTIONS", "PATCH", ""],
+     severity: warn}

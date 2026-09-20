@@ -1,0 +1,87 @@
+# Nguồn log do "khách hàng" tự nạp, KHÔNG có trong danh sách chuẩn bị sẵn.
+#
+# File này bắt đầu từ bản nháp do app/data/mapping/detect.py tự sinh
+# (mappings/drafts/pfsense_fw.draft.yaml — 11/14 trường tự đoán được cột đích).
+# Người xem lại chỉ phải sửa 4 chỗ, đánh dấu [SỬA TAY] bên dưới.
+#
+# Đây là bằng chứng cho câu "thêm nguồn log mới không cần sửa dòng Python nào".
+
+id: pfsense_fw
+version: 1
+display_name: "Tường lửa pfSense (filterlog)"   # [SỬA TAY 1/4]
+
+observer:                                        # [SỬA TAY 2/4]
+  vendor: Netgate
+  product: pfSense
+  type: firewall
+
+parse:
+  format: text
+  patterns:
+    # Mẫu này lấy nguyên từ thư viện mẫu có sẵn, không phải tự viết.
+    # Phần đuôi dạng key=value được bộ dò tự bóc thêm.
+    - name: syslog_bsd
+      regex: |
+        ^(?P<syslog_ts>\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2})\s+(?P<host>\S+)\s+
+        (?P<program>[\w\-/]+)(?:\[(?P<pid>\d+)\])?:\s+
+        action=(?P<action>\S+)\s+interface=(?P<interface>\S+)\s+
+        proto=(?P<proto>\S+)\s+srcip=(?P<srcip>\S+)\s+srcport=(?P<srcport>\d+)\s+
+        dstip=(?P<dstip>\S+)\s+dstport=(?P<dstport>\d+)\s+
+        tcpflags=(?P<tcpflags>\S*)\s+length=(?P<length>\d+)
+  on_no_match: keep_unparsed
+
+map:
+  timestamp: {from: syslog_ts, type: datetime, parse: syslog_bsd,
+              year_hint: from_filename}
+  host_name: {from: host, type: str}
+
+  # [SỬA TAY 3/4] — phân biệt host_name với observer_host.
+  # Tường lửa GHI LẠI kết nối của máy khác, nó không phải máy bị tấn công.
+  # Không tách hai khái niệm này thì câu hỏi "máy nào bị quét cổng?" sẽ trả
+  # lời ra tên tường lửa (mục 2H.1).
+  observer_host: {from: host, type: str}
+
+  process_pid: {from: pid, type: uint32}
+  process_name: {from: program, type: str}
+
+  source_ip:        {from: srcip, type: ipv4}
+  source_port:      {from: srcport, type: uint16}
+  destination_ip:   {from: dstip, type: ipv4}
+  destination_port: {from: dstport, type: uint16}
+
+  network_transport:        {from: proto, transform: [lower], type: str}
+  network_connection_state: {from: tcpflags, type: str}
+  network_direction:        {const: inbound}
+
+  event_category: {const: network}   # [SỬA TAY 4/4]
+  event_kind:     {const: flow}
+  event_action:   {from: action, type: str}
+
+  # Tường lửa chặn = kết nối thất bại. Đây là chữ ký rà quét cổng: máy quét
+  # gõ nhiều cửa và phần lớn bị chặn.
+  event_outcome:
+    from: action
+    lookup:
+      block: failure
+      reject: failure
+      pass: success
+    default: unknown
+
+  source_bytes: {from: length, type: uint64}
+  message:      {from: _raw, type: str}
+
+extra_fields:
+  mode: rest
+  prefix: "pfsense."     # interface, length... tự rơi vào đây
+
+event_id:
+  strategy: hash
+  fields: [timestamp, source_ip, source_port, destination_ip, destination_port]
+
+quality:
+  - {check: parse_rate, threshold: 0.95, severity: error}
+  - {check: not_null,  column: timestamp,      threshold: 1.00, severity: error}
+  - {check: fill_rate, column: source_ip,      threshold: 0.99, severity: error}
+  - {check: fill_rate, column: destination_port, threshold: 0.99, severity: error}
+  - {check: enum_closed, column: event_outcome,
+     values: ["success", "failure", "unknown"], severity: error}

@@ -1,147 +1,185 @@
 "use client";
 
-import { useState } from "react";
-import { auditRows } from "@/lib/mock-data";
+import { Fragment, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 
-/* ─── Latency Indicator ──────────────────────────────────────────── */
-function LatencyBadge({ ms }) {
-  let cls = "text-emerald-400 bg-emerald-400/[0.08]";
-  if (ms > 5000) cls = "text-rose-400 bg-rose-400/[0.08]";
-  else if (ms > 1000) cls = "text-amber-400 bg-amber-400/[0.08]";
-  else if (ms > 500) cls = "text-yellow-300 bg-yellow-300/[0.06]";
+import { listAudit } from "@/lib/api/chat";
 
+/**
+ * Nhật ký kiểm toán — hạng mục giao nộp của đề tài.
+ *
+ * Trước đây trang này đọc `mock-data.js`. Nay đọc bảng `audit_log` thật, nơi
+ * mọi lượt hỏi / duyệt / từ chối / đào sâu đều để lại dấu vết.
+ *
+ * Điểm đáng nhấn khi phản biện: cột `sql_executed` lưu câu SAU chuẩn hoá, tức
+ * đúng chuỗi đã gửi cho ClickHouse chứ không phải chuỗi AI đề xuất trước kiểm
+ * duyệt. Lưu chuỗi trước kiểm duyệt thì nhật ký sai lệch ngay tại chỗ nó cần
+ * chính xác nhất.
+ */
+
+const HANH_DONG = {
+  query: { nhan: "Hỏi", cls: "bg-teal-50 text-teal-700" },
+  approve: { nhan: "Duyệt", cls: "bg-emerald-50 text-emerald-700" },
+  reject: { nhan: "Từ chối", cls: "bg-rose-50 text-rose-700" },
+  drilldown: { nhan: "Đào sâu", cls: "bg-violet-50 text-violet-700" },
+  search: { nhan: "Tra cứu", cls: "bg-amber-50 text-amber-700" }
+};
+
+function ChipHanhDong({ action }) {
+  const a = HANH_DONG[action] ?? { nhan: action, cls: "bg-slate-100 text-slate-600" };
   return (
-    <span className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${cls}`}>
-      {ms.toLocaleString()} ms
+    <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${a.cls}`}>
+      {a.nhan}
     </span>
   );
 }
 
-/* ─── Mode Badge ─────────────────────────────────────────────────── */
-function ModeBadge({ mode }) {
-  const styles = {
-    AI:  "bg-cyan-400/[0.08] text-cyan-300 border-cyan-400/20",
-    DSL: "bg-violet-400/[0.08] text-violet-300 border-violet-400/20",
-    KQL: "bg-blue-400/[0.08] text-blue-300 border-blue-400/20",
-  };
+function ChipKiemDuyet({ verdict }) {
+  if (!verdict) return <span className="text-slate-400">—</span>;
+  const dat = verdict === "passed";
   return (
-    <span className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${styles[mode] || styles.DSL}`}>
-      {mode}
+    <span
+      className={
+        "rounded px-1.5 py-0.5 text-[10px] font-medium " +
+        (dat ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700")
+      }
+    >
+      {dat ? "đạt" : "bị chặn"}
     </span>
   );
 }
 
-/* ─── Stats ──────────────────────────────────────────────────────── */
-function StatPill({ label, value, color }) {
+function DoTre({ ms }) {
+  if (ms == null) return <span className="text-slate-400">—</span>;
+  const mau = ms < 2000 ? "text-emerald-600" : ms < 10000 ? "text-amber-600" : "text-rose-600";
   return (
-    <div className="flex items-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.015] px-4 py-3">
-      <span className={`h-2 w-2 rounded-full ${color}`} />
-      <div>
-        <div className="text-[10px] font-semibold uppercase tracking-[0.15em] text-slate-500">{label}</div>
-        <div className="text-sm font-bold text-slate-200">{value}</div>
-      </div>
-    </div>
+    <span className={`tabular-nums ${mau}`}>
+      {ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`}
+    </span>
   );
 }
 
 export default function AuditPage() {
-  const [expandedId, setExpandedId] = useState(null);
+  const [moId, setMoId] = useState(null);
+  const [loc, setLoc] = useState("");
 
-  const totalQueries = auditRows.length;
-  const avgLatency = Math.round(auditRows.reduce((s, r) => s + r.latency, 0) / totalQueries);
-  const aiSuccessRate = Math.round(
-    (auditRows.filter((r) => r.mode === "AI" && r.success).length /
-      Math.max(auditRows.filter((r) => r.mode === "AI").length, 1)) *
-      100
-  );
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["audit", loc],
+    queryFn: () => listAudit(100, loc || null),
+    staleTime: 10000
+  });
 
   return (
-    <div className="space-y-5">
-      {/* ── Stats Bar ────────────────────────────────────────── */}
-      <section className="grid gap-3 grid-cols-3 animate-fade-in">
-        <StatPill label="Total Queries" value={totalQueries} color="bg-cyan-400" />
-        <StatPill label="Avg Latency" value={`${avgLatency} ms`} color="bg-amber-400" />
-        <StatPill label="AI Success Rate" value={`${aiSuccessRate}%`} color="bg-emerald-400" />
-      </section>
-
-      {/* ── Table ────────────────────────────────────────────── */}
-      <section className="glass rounded-2xl p-5 animate-slide-up">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-slate-100">Audit Log</h2>
-          <p className="mt-1 text-[11px] text-slate-500">
-            Complete history of prompts, DSL, latency, and results for every search query.
+          <h2 className="text-lg font-semibold text-slate-900">Nhật ký kiểm toán</h2>
+          <p className="text-xs text-slate-500">
+            Mọi thao tác đều được ghi lại. Câu SQL lưu ở đây là câu{" "}
+            <strong>đã chuẩn hoá</strong> — đúng thứ cơ sở dữ liệu thực sự chạy.
           </p>
         </div>
+        <select
+          value={loc}
+          onChange={(e) => setLoc(e.target.value)}
+          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] text-slate-700 outline-none focus:border-teal-500"
+        >
+          <option value="">Mọi hành động</option>
+          {Object.entries(HANH_DONG).map(([k, v]) => (
+            <option key={k} value={k}>{v.nhan}</option>
+          ))}
+        </select>
+      </div>
 
-        <div className="mt-4 overflow-x-auto rounded-xl border border-white/[0.06]">
-          <table className="w-full text-left text-[12px]">
+      {isError && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+          Không tải được nhật ký. Kiểm tra backend và PostgreSQL đang chạy.
+        </div>
+      )}
+
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
             <thead>
-              <tr className="border-b border-white/[0.06] bg-white/[0.02]">
-                <th className="px-3 py-2.5 font-semibold text-slate-500 text-[10px] uppercase tracking-wider">Time</th>
-                <th className="px-3 py-2.5 font-semibold text-slate-500 text-[10px] uppercase tracking-wider">User</th>
-                <th className="px-3 py-2.5 font-semibold text-slate-500 text-[10px] uppercase tracking-wider">Mode</th>
-                <th className="px-3 py-2.5 font-semibold text-slate-500 text-[10px] uppercase tracking-wider">Prompt</th>
-                <th className="px-3 py-2.5 font-semibold text-slate-500 text-[10px] uppercase tracking-wider">Latency</th>
-                <th className="px-3 py-2.5 font-semibold text-slate-500 text-[10px] uppercase tracking-wider">Results</th>
-                <th className="px-3 py-2.5 font-semibold text-slate-500 text-[10px] uppercase tracking-wider">Status</th>
+              <tr className="border-b border-slate-200 text-left text-[10px] uppercase tracking-wider text-slate-500">
+                <th className="px-3 py-2.5 font-semibold">Thời điểm</th>
+                <th className="px-3 py-2.5 font-semibold">Người dùng</th>
+                <th className="px-3 py-2.5 font-semibold">Hành động</th>
+                <th className="px-3 py-2.5 font-semibold">Câu hỏi</th>
+                <th className="px-3 py-2.5 font-semibold">Kiểm duyệt</th>
+                <th className="px-3 py-2.5 font-semibold">Độ trễ</th>
+                <th className="px-3 py-2.5 font-semibold">Kết quả</th>
               </tr>
             </thead>
             <tbody>
-              {auditRows.map((row) => (
-                <>
+              {(data ?? []).map((row) => (
+                // `key` phải nằm ở PHẦN TỬ NGOÀI CÙNG mà map() trả ra — ở đây
+                // là fragment, nên phải dùng <Fragment key=...> chứ không viết
+                // tắt được thành <>.
+                <Fragment key={row.id}>
                   <tr
-                    key={row.id}
-                    onClick={() => setExpandedId(expandedId === row.id ? null : row.id)}
-                    className="border-t border-white/[0.04] cursor-pointer table-row-hover transition-colors"
+                    onClick={() => setMoId(moId === row.id ? null : row.id)}
+                    className="cursor-pointer border-t border-slate-200 transition-colors hover:bg-slate-50"
                   >
-                    <td className="px-3 py-2.5 text-slate-500 tabular-nums whitespace-nowrap">
-                      {new Date(row.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                    <td className="whitespace-nowrap px-3 py-2.5 tabular-nums text-slate-500">
+                      {new Date(row.created_at).toLocaleString("vi-VN", {
+                        day: "2-digit", month: "2-digit",
+                        hour: "2-digit", minute: "2-digit"
+                      })}
                     </td>
-                    <td className="px-3 py-2.5 font-mono text-slate-300">{row.user}</td>
-                    <td className="px-3 py-2.5"><ModeBadge mode={row.mode} /></td>
-                    <td className="px-3 py-2.5 text-slate-300 max-w-[260px] truncate">{row.prompt}</td>
-                    <td className="px-3 py-2.5"><LatencyBadge ms={row.latency} /></td>
-                    <td className="px-3 py-2.5">
-                      <span className="inline-flex items-center rounded-md bg-cyan-400/[0.06] px-1.5 py-0.5 text-[10px] font-semibold text-cyan-300 tabular-nums">
-                        {row.resultCount}
-                      </span>
+                    <td className="px-3 py-2.5 font-mono text-slate-700">{row.user}</td>
+                    <td className="px-3 py-2.5"><ChipHanhDong action={row.action} /></td>
+                    <td className="max-w-[280px] truncate px-3 py-2.5 text-slate-700">
+                      {row.prompt || <span className="text-slate-400">—</span>}
                     </td>
-                    <td className="px-3 py-2.5">
-                      {row.success ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] text-emerald-400">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />OK
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-[10px] text-rose-400">
-                          <span className="h-1.5 w-1.5 rounded-full bg-rose-400" />Failed
-                        </span>
-                      )}
+                    <td className="px-3 py-2.5"><ChipKiemDuyet verdict={row.guardrail_verdict} /></td>
+                    <td className="px-3 py-2.5"><DoTre ms={row.latency_ms} /></td>
+                    <td className="px-3 py-2.5 tabular-nums text-slate-500">
+                      {row.row_count ?? "—"}
                     </td>
                   </tr>
-                  {expandedId === row.id && (
-                    <tr key={`exp-${row.id}`} className="animate-fade-in">
-                      <td colSpan={7} className="px-3 py-3 border-t border-white/[0.04]">
-                        <div className="rounded-xl border border-white/[0.06] bg-white/[0.01] p-4">
-                          <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500 mb-2">
-                            Generated DSL
+
+                  {moId === row.id && (
+                    <tr className="animate-fade-in">
+                      <td colSpan={7} className="border-t border-slate-200 px-3 py-3">
+                        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                          <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+                            SQL đã chạy
                           </div>
-                          {row.dsl ? (
-                            <pre className="font-mono text-[11px] text-slate-400 leading-relaxed whitespace-pre-wrap break-all">
-                              {row.dsl}
+                          {row.sql_executed ? (
+                            <pre className="overflow-x-auto whitespace-pre-wrap font-mono text-[10.5px] leading-relaxed text-slate-700">
+                              {row.sql_executed}
                             </pre>
                           ) : (
-                            <p className="text-[11px] text-slate-600 italic">No DSL generated — query failed before DSL creation.</p>
+                            <p className="text-[11px] text-slate-500">
+                              Hành động này không chạy câu lệnh nào.
+                            </p>
+                          )}
+                          {row.run_id && (
+                            <div className="mt-2 font-mono text-[10px] text-slate-400">
+                              lượt chạy {row.run_id}
+                            </div>
                           )}
                         </div>
                       </td>
                     </tr>
                   )}
-                </>
+                </Fragment>
               ))}
             </tbody>
           </table>
         </div>
-      </section>
+
+        {isLoading && (
+          <p className="p-4 text-xs text-slate-500">Đang tải…</p>
+        )}
+        {!isLoading && data?.length === 0 && (
+          <p className="p-4 text-xs text-slate-500">
+            Chưa có thao tác nào được ghi. Hỏi một câu ở trang Điều tra để bắt
+            đầu.
+          </p>
+        )}
+      </div>
     </div>
   );
 }

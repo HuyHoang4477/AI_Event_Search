@@ -1,22 +1,3 @@
-"""Xác thực và danh mục giá trị — nhóm A và E của kế hoạch (mục 11.2).
-
-## Nói thẳng về mức độ xác thực hiện tại
-
-`POST /api/auth/login` **KHÔNG kiểm mật khẩu**. Nó nhận email, tra bảng
-`users`, và trả về một token dạng `<tenant>:<user_id>`.
-
-Để nguyên như vậy có chủ đích, và nói rõ ra thay vì che đi:
-
-  - Đề tài tập trung vào **ranh giới dữ liệu** (AI thấy gì, người thấy gì,
-    khách hàng này có thấy khách hàng kia không), không phải vào xác thực.
-    Bốn lớp cách ly khách hàng đều hoạt động độc lập với cách token được cấp.
-  - Một form mật khẩu **giả vờ** kiểm mật khẩu còn tệ hơn: người xem demo sẽ
-    tưởng hệ thống có xác thực thật.
-
-Đổi sang JWT thật là sửa đúng hai chỗ: hàm này và `app/api/deps.py::current_user`.
-Mọi thứ khác không đụng tới, vì chúng chỉ làm việc với `CurrentUser`.
-"""
-
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -28,46 +9,14 @@ from app.db.engine import fetch_all, fetch_one
 router = APIRouter(prefix="/api", tags=["auth"])
 
 
-class LoginRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    email: str = Field(min_length=3, max_length=200)
-    # Nhận nhưng KHÔNG dùng. Có mặt để hợp đồng API không phải đổi khi gắn
-    # xác thực thật, và để giao diện không phải sửa lúc đó.
-    password: str = ""
-
-
 @router.post("/auth/login")
-def login(req: LoginRequest) -> dict:
-    u = fetch_one(
-        "SELECT id, tenant_id, email, display_name, role FROM users "
-        "WHERE lower(email) = lower(%s)", (req.email.strip(),))
-    if u is None:
-        raise HTTPException(401, "không có tài khoản này")
-
-    return {
-        # Đúng khuôn mà `current_user` đọc. Đổi sang JWT thì chỉ dòng này đổi.
-        "token": f"{u['tenant_id']}:{u['id']}",
-        "user": {"id": u["id"], "tenant_id": u["tenant_id"],
-                 "email": u["email"], "display_name": u["display_name"],
-                 "role": u["role"]},
-        "auth_mode": "tam_thoi_khong_kiem_mat_khau",
-    }
+def login():
+    raise HTTPException(410, "Đăng nhập demo đã tắt; sử dụng Google OIDC + TOTP")
 
 
 @router.get("/auth/users")
-def list_login_options() -> dict:
-    """Danh sách tài khoản để chọn trên màn hình đăng nhập.
-
-    Chỉ hợp lệ vì đây là bản demo chưa có mật khẩu. Khi gắn xác thực thật thì
-    điểm cuối này phải bị XOÁ — liệt kê tài khoản của cả hệ thống cho người
-    chưa đăng nhập là một lỗ hổng, không phải tiện ích.
-    """
-    rows = fetch_all(
-        "SELECT id, tenant_id, email, display_name, role FROM users "
-        "ORDER BY tenant_id, id")
-    return {"items": [dict(r) for r in rows],
-            "note": "Bản demo chưa có mật khẩu. Xoá điểm cuối này khi gắn JWT."}
+def list_login_options():
+    raise HTTPException(410, "Danh sách tài khoản demo đã tắt")
 
 
 @router.get("/auth/me")

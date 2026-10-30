@@ -18,7 +18,7 @@ services:
       CLICKHOUSE_ADMIN_PASSWORD: soc_pass
 
       POSTGRES_HOST: postgres
-      POSTGRES_PORT: 5432
+      POSTGRES_PORT: 5433
       POSTGRES_DB: soc_meta
       POSTGRES_USER: soc_app
       POSTGRES_PASSWORD: soc_app_pass
@@ -54,7 +54,7 @@ services:
     image: docker.io/library/postgres:16-alpine
     container_name: ai-event-search-postgres
     ports:
-      - "5432:5432"
+      - "5433:5432"
     environment:
       POSTGRES_DB: soc_meta
       POSTGRES_USER: soc_app

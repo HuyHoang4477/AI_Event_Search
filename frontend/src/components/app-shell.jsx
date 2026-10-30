@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
-import { getProvider } from "@/lib/api/chat";
+import { getProvider, me } from "@/lib/api/chat";
 
 const NAV = [
   {
@@ -129,6 +129,65 @@ function AIStatus() {
   );
 }
 
+const ROLE_LABELS = {
+  admin: "Quản trị viên",
+  senior_analyst: "Chuyên viên cấp cao",
+  analyst: "Chuyên viên SOC"
+};
+
+function UserAccount() {
+  const pathname = usePathname();
+  const isLogin = pathname?.startsWith("/login");
+  const { data: user, isPending, isError } = useQuery({
+    queryKey: ["current-user"],
+    queryFn: me,
+    enabled: !isLogin,
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: "always"
+  });
+  const account = !isError ? user : null;
+  const name = account?.display_name?.trim() || account?.email || "Tài khoản";
+  const initials = name.split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase();
+
+  return (
+    <Link href="/login" aria-label="Thông tin tài khoản và đăng xuất"
+      className="mt-3 flex min-w-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-500 transition hover:bg-slate-100 hover:text-slate-900">
+      <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-teal-50 to-violet-50 text-xs font-bold text-teal-700">
+        {account ? initials : "?"}
+      </div>
+      <div className="min-w-0 flex-1">
+        {account ? <>
+          <div title={name} className="truncate text-[12px] font-medium text-slate-700">{name}</div>
+          <div title={account.email} className="truncate text-[10px] text-slate-500">{account.email}</div>
+          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px]">
+            <span title={account.role} className="rounded bg-teal-50 px-1.5 py-0.5 font-medium text-teal-700">
+              {ROLE_LABELS[account.role] ?? account.role}
+            </span>
+            <span title={account.tenant_name ?? account.tenant_id} className="max-w-full truncate">
+              {account.tenant_name ?? account.tenant_id}
+            </span>
+          </div>
+        </> : <div className="text-[12px] text-slate-600">
+          {isLogin ? "Đăng nhập tài khoản" : isPending ? "Đang tải tài khoản…" : "Không tải được tài khoản"}
+        </div>}
+      </div>
+    </Link>
+  );
+}
+
+function AdminNavigation({ onNavigate }) {
+  const pathname = usePathname();
+  const { data } = useQuery({ queryKey: ["current-user"], queryFn: me,
+    enabled: !pathname?.startsWith("/login"), retry: false });
+  if (data?.role !== "admin") return null;
+  return <Link href="/users" onClick={onNavigate} className={
+    "mt-1 flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition " +
+    (pathname?.startsWith("/users") ? "nav-active" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900")
+  }><span aria-hidden="true" className="inline-flex w-[18px] justify-center">♙</span>Quản lý người dùng</Link>;
+}
+
 /* ─── Mobile Hamburger ───────────────────────────────────────────── */
 function HamburgerButton({ open, onClick }) {
   return (
@@ -147,7 +206,8 @@ function getPageTitle(pathname) {
   if (pathname?.startsWith("/search")) return "Điều tra";
   if (pathname?.startsWith("/audit")) return "Nhật ký kiểm toán";
   if (pathname?.startsWith("/events")) return "Chi tiết sự kiện";
-  if (pathname?.startsWith("/login")) return "Chọn danh tính";
+  if (pathname?.startsWith("/users")) return "Quản lý người dùng";
+  if (pathname?.startsWith("/login")) return "Thông tin cá nhân";
   return "AI Event Search";
 }
 
@@ -187,22 +247,14 @@ export function AppShell({ children }) {
                 </Link>
               );
             })}
+            <AdminNavigation />
           </nav>
         </div>
 
         <div className="px-3 pb-5">
           <AIStatus />
 
-          {/* User section */}
-          <Link href="/login" className="mt-3 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-teal-50 to-violet-50 text-xs font-bold text-teal-700">
-              SA
-            </div>
-            <div>
-              <div className="text-[12px] font-medium text-slate-700">SOC Analyst</div>
-              <div className="text-[10px] text-slate-500">analyst@corp.local</div>
-            </div>
-          </Link>
+          <UserAccount />
         </div>
       </aside>
 
@@ -230,10 +282,12 @@ export function AppShell({ children }) {
                     </Link>
                   );
                 })}
+                <AdminNavigation onNavigate={() => setMobileOpen(false)} />
               </nav>
             </div>
             <div className="px-3 pb-5">
               <AIStatus />
+              <UserAccount />
             </div>
           </aside>
         </div>

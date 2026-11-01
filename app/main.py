@@ -27,6 +27,8 @@ from app.api import (routes_auth, routes_chat, routes_dashboard,
                      routes_events, routes_ingest, routes_mapping,
                      routes_meta, routes_sources)
 from app.config import settings
+from app.api import routes_identity
+from app.api import routes_users
 from app.llm.base import LLMUnavailable
 from app.query.executor import QueryError
 from app.query.results import PrivacyViolation
@@ -48,13 +50,15 @@ app.add_middleware(
     # KHÁC NHAU cho CORS, dù chúng trỏ về cùng một máy. Chỉ khai một cái thì
     # mở giao diện bằng địa chỉ kia sẽ bị chặn, và thông báo lỗi của trình
     # duyệt không nói rõ vì sao.
-    allow_origins=["*"],
+    allow_origins=[settings.auth_frontend_url.rstrip("/")],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 app.include_router(routes_auth.router)
+app.include_router(routes_identity.router)
+app.include_router(routes_users.router)
 app.include_router(routes_meta.router)
 app.include_router(routes_chat.router)
 app.include_router(routes_events.router)
@@ -62,6 +66,15 @@ app.include_router(routes_sources.router)
 app.include_router(routes_ingest.router)
 app.include_router(routes_mapping.router)
 app.include_router(routes_dashboard.router)
+
+
+@app.middleware("http")
+async def auth_privacy_headers(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/api/auth/"):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Referrer-Policy"] = "no-referrer"
+    return response
 
 
 # ══════════════════════════════════════════════════════════════════════

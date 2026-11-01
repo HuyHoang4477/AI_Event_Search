@@ -58,6 +58,13 @@ class Settings(BaseSettings):
     )
 
     app_env: str = "development"
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    google_redirect_uri: str = "http://127.0.0.1:8000/api/auth/google/callback"
+    auth_frontend_url: str = "http://127.0.0.1:3000"
+    auth_cookie_secure: bool = True
+    auth_encryption_key: str = ""
+    auth_session_hours: int = Field(default=8, ge=1, le=24)
 
     # ── PostgreSQL: kho vận hành ────────────────────────────────────
     #

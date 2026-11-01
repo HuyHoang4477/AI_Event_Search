@@ -1,158 +1,118 @@
 "use client";
-
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api/client";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { me } from "@/lib/api/chat";
 
-import { login, loginOptions } from "@/lib/api/chat";
-
-/**
- * Chọn danh tính phiên làm việc.
- *
- * ĐÂY CHƯA PHẢI ĐĂNG NHẬP THẬT, và màn hình này nói thẳng điều đó.
- *
- * Bản cũ là một form email/mật khẩu **giả hoàn toàn**: bấm "Sign in" chỉ quay
- * một vòng 1,5 giây rồi không lưu gì. Hệ quả là mọi lời gọi API đều thiếu
- * header `Authorization` và trả 401 — giao diện trông như hỏng.
- *
- * Tệ hơn: một form mật khẩu không kiểm mật khẩu là thứ khiến người xem demo
- * tưởng hệ thống có xác thực thật. Thà hiện đúng cơ chế đang dùng
- * (`Bearer <khách hàng>:<mã người dùng>`, xem `app/api/deps.py`) còn hơn diễn
- * một lớp bảo mật không tồn tại.
- *
- * Đổi sang JWT thật chỉ phải sửa MỘT hàm ở backend và màn hình này.
- */
-
-/* Danh sách tài khoản đọc TỪ API, không ghi cứng ở giao diện.
-   Ghi cứng thì thêm một người dùng vào cơ sở dữ liệu là màn hình này sai
-   ngay, mà không báo gì. */
+const ROLE_LABELS = { admin: "Quản trị viên", senior_analyst: "Chuyên viên cấp cao", analyst: "Chuyên viên SOC" };
 
 export default function LoginPage() {
-  const router = useRouter();
-  const [dangDung, setDangDung] = useState(null);
-
+  const queryClient = useQueryClient();
+  const [status, setStatus] = useState(null), [setup, setSetup] = useState(null);
+  const [code, setCode] = useState(""), [recovery, setRecovery] = useState(false);
+  const [codes, setCodes] = useState([]), [error, setError] = useState(""), [busy, setBusy] = useState(false);
+  const [tenantId, setTenantId] = useState(""), [note, setNote] = useState("");
+  const refresh = () => apiClient.get("/api/auth/status").then(r => setStatus(r.data));
+  const profile = useQuery({
+    queryKey: ["current-user"], queryFn: me, enabled: Boolean(status?.authenticated),
+    retry: false, staleTime: 0, gcTime: 0
+  });
+  useEffect(() => { localStorage.removeItem("token"); refresh().catch(() => setStatus(null)); }, []);
   useEffect(() => {
-    try {
-      setDangDung(window.localStorage.getItem("token"));
-    } catch {
-      /* chế độ riêng tư chặn localStorage — vẫn cho chọn lại */
+    if (!status?.registration) return;
+    const timer = setInterval(() => refresh().catch(() => setStatus(null)), 10000);
+    return () => clearInterval(timer);
+  }, [status?.registration]);
+  async function act(fn) {
+    setBusy(true); setError("");
+    try { await fn(); } catch (e) {
+      const detail = e.response?.data?.detail;
+      setError(typeof detail === "string" ? detail : detail?.message ?? "Không kết nối được máy chủ");
     }
-  }, []);
-
-  const dsNguoiDung = useQuery({
-    queryKey: ["login-options"],
-    queryFn: loginOptions,
-    retry: 1
-  });
-
-  const dangNhap = useMutation({
-    mutationFn: (email) => login(email),
-    onSuccess: (data) => {
-      // Token do MÁY CHỦ cấp, không phải giao diện tự ghép. Đổi sang JWT thật
-      // thì màn hình này không phải sửa gì.
-      window.localStorage.setItem("token", data.token);
-      window.localStorage.setItem("user", JSON.stringify(data.user));
-      router.push("/search");
-    }
-  });
-
-  function dangXuat() {
-    window.localStorage.removeItem("token");
-    window.localStorage.removeItem("user");
-    setDangDung(null);
+    finally { setBusy(false); }
   }
-
-  return (
-    <div className="flex min-h-[70vh] items-center justify-center animate-fade-in">
-      <section className="w-full max-w-md">
-        <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-teal-200 bg-gradient-to-br from-teal-50 to-violet-50">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="hsl(173, 80%, 36%)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-            </svg>
-          </div>
-          <h2 className="gradient-text text-2xl font-bold">AI Event Search</h2>
-          <p className="mt-2 text-[13px] text-slate-500">
-            Chọn danh tính để bắt đầu phiên điều tra.
-          </p>
-        </div>
-
-        <div className="glass-glow space-y-3 rounded-2xl p-6">
-          {dangDung && (
-            <div className="flex items-center justify-between rounded-xl bg-emerald-50 px-3 py-2 text-[12px]">
-              <span className="text-emerald-700">
-                Đang dùng: <code className="font-mono">{dangDung}</code>
-              </span>
-              <button
-                type="button"
-                onClick={dangXuat}
-                className="text-slate-500 hover:text-slate-900"
-              >
-                Đổi
-              </button>
-            </div>
-          )}
-
-          {dsNguoiDung.isLoading && (
-            <p className="px-1 py-2 text-[12px] text-slate-500">Đang tải…</p>
-          )}
-          {dsNguoiDung.isError && (
-            <p className="rounded-lg bg-rose-50 px-3 py-2 text-[12px] text-rose-700">
-              Không kết nối được máy chủ. Kiểm tra backend đang chạy ở{" "}
-              <code>127.0.0.1:8000</code>.
-            </p>
-          )}
-          {dangNhap.isError && (
-            <p className="rounded-lg bg-rose-50 px-3 py-2 text-[12px] text-rose-700">
-              Đăng nhập không thành công.
-            </p>
-          )}
-
-          {(dsNguoiDung.data ?? []).map((u) => (
-            <button
-              key={u.id}
-              type="button"
-              disabled={dangNhap.isPending}
-              onClick={() => dangNhap.mutate(u.email)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-left transition hover:border-teal-300 hover:bg-slate-100"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-[13px] font-medium text-slate-900">
-                  {u.display_name}
-                </span>
-                <span
-                  className={
-                    "rounded px-2 py-0.5 font-mono text-[10px] " +
-                    (u.tenant_id === "acme"
-                      ? "bg-teal-50 text-teal-700"
-                      : "bg-violet-50 text-violet-700")
-                  }
-                >
-                  {u.tenant_id}
-                </span>
-              </div>
-              <div className="mt-0.5 text-[11px] text-slate-500">
-                {u.email} · {u.role}
-              </div>
-            </button>
-          ))}
-
-          {/* Chọn hai khách hàng khác nhau rồi hỏi cùng một câu là cách nhanh
-              nhất để THẤY việc cách ly dữ liệu có thật — không phải đọc code. */}
-          <p className="rounded-lg bg-slate-50 px-3 py-2 text-[11px] leading-relaxed text-slate-500">
-            Thử chọn <strong>ACME</strong> rồi <strong>Globex</strong> và hỏi
-            cùng một câu: mỗi bên chỉ thấy dữ liệu của mình. Đó là bốn lớp cách
-            ly đang hoạt động, không phải giao diện lọc hộ.
-          </p>
-        </div>
-
-        <p className="mt-6 text-center text-[11px] leading-relaxed text-slate-500">
-          Xác thực <strong>tạm thời</strong> dạng{" "}
-          <code className="font-mono">Bearer &lt;khách hàng&gt;:&lt;mã người dùng&gt;</code>.
-          <br />
-          Chưa có mật khẩu — đổi sang JWT chỉ phải sửa một hàm ở backend.
-        </p>
-      </section>
-    </div>
-  );
+  function google() {
+    const invitation = new URLSearchParams(window.location.search).get("invitation");
+    window.location.replace((process.env.NEXT_PUBLIC_API_GATEWAY_URL ?? "") + "/api/auth/google/start" +
+      (invitation ? "?invitation=" + encodeURIComponent(invitation) : ""));
+  }
+  return <main className="mx-auto my-10 max-w-lg space-y-5 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+    <h1 className="text-xl font-semibold">{status?.authenticated ? "Thông tin cá nhân" : status?.registration ? "Yêu cầu tham gia tổ chức" : "Đăng nhập AI Event Search"}</h1>
+    {error && <p role="alert" className="text-red-700">{error}</p>}
+    {!status ? <>
+      <p>Tiếp tục bằng Google để đăng nhập hoặc đăng ký. Người dùng mới có thể gửi yêu cầu tham gia tổ chức ngay tại đây.</p>
+      <button onClick={google} className="rounded bg-teal-700 px-4 py-2 text-white">Đăng nhập / Đăng ký bằng Google</button>
+    </> : status.registration ? <>
+      <p className="break-all text-sm text-slate-600">Đã xác minh Google: {status.email}</p>
+      {status.request_status === "approved" ? <>
+        <p className="rounded-lg bg-emerald-50 p-3 text-emerald-800">Yêu cầu đã được duyệt. Đăng nhập lại để thiết lập hoặc xác minh Google Authenticator.</p>
+        <button onClick={google} className="rounded bg-teal-700 px-4 py-2 text-white">Đăng nhập để tiếp tục</button>
+      </> : status.request_status === "pending" ? <>
+        <p className="rounded-lg bg-amber-50 p-3 text-amber-800">Đang chờ quản trị viên tổ chức {status.tenant_id} phê duyệt. Trang tự cập nhật mỗi 10 giây.</p>
+        <button disabled={busy} onClick={() => act(refresh)} className="text-teal-700 underline">Kiểm tra trạng thái</button>
+      </> : <form className="space-y-4" onSubmit={e => { e.preventDefault(); act(async () => {
+        await apiClient.post("/api/auth/join-request", { tenant_id: tenantId.trim(), note }); await refresh();
+      }); }}>
+        {status.request_status === "rejected" && <p className="text-red-700">Yêu cầu trước đã bị từ chối. Bạn có thể liên hệ quản trị viên hoặc gửi lại thông tin.</p>}
+        <label className="block text-sm">Mã tổ chức
+          <input required maxLength={100} value={tenantId} onChange={e => setTenantId(e.target.value)} placeholder="Nhập mã do quản trị viên cung cấp"
+            className="mt-1 w-full rounded-lg border p-2.5" /></label>
+        <label className="block text-sm">Lời nhắn cho quản trị viên
+          <textarea maxLength={500} value={note} onChange={e => setNote(e.target.value)} className="mt-1 w-full rounded-lg border p-2.5" /></label>
+        <button disabled={busy} className="rounded-lg bg-teal-700 px-4 py-2 text-white disabled:opacity-50">Gửi yêu cầu tham gia</button>
+      </form>}
+      <button disabled={busy} className="text-sm font-semibold text-red-600 hover:text-red-700" onClick={() => act(async () => {
+        await apiClient.post("/api/auth/logout"); setStatus(null); queryClient.setQueryData(["current-user"], null);
+      })}>Đăng xuất / Đổi tài khoản</button>
+    </> : status.authenticated ? <>
+      <div className="flex items-center gap-2 text-sm text-emerald-700">
+        <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-500" />Đã xác thực Google và TOTP
+      </div>
+      {profile.isError ? <p role="alert" className="text-sm text-red-700">Không tải được thông tin cá nhân.
+        <button onClick={() => profile.refetch()} className="ml-2 underline">Thử lại</button>
+      </p> : profile.isPending ? <p className="text-sm text-slate-500">Đang tải thông tin…</p> : <dl className="divide-y divide-slate-100 text-sm">
+        {[
+          ["Họ và tên", profile.data?.display_name || "Chưa cập nhật"],
+          ["Email", profile.data?.email || status.email],
+          ["Vai trò", ROLE_LABELS[profile.data?.role] ?? profile.data?.role ?? "—"],
+          ["Tổ chức", profile.data?.tenant_name || profile.data?.tenant_id || "—"]
+        ].map(([label, value]) => <div key={label} className="grid gap-1 py-3 sm:grid-cols-[110px_1fr] sm:gap-4">
+          <dt className="text-slate-500">{label}</dt><dd className="break-words font-medium text-slate-800">{value}</dd>
+        </div>)}
+      </dl>}
+      {codes.length > 0 && <section><p>Lưu mã khôi phục an toàn. Mỗi mã dùng một lần.</p>
+        <pre className="my-3 select-all rounded bg-slate-100 p-3">{codes.join("\n")}</pre></section>}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+        <a href="/search" className="text-sm font-medium text-teal-700 underline underline-offset-4">Vào hệ thống</a>
+        <button disabled={busy} className="rounded-lg px-3 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50 hover:text-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-500 disabled:opacity-50" onClick={() => act(async () => {
+          await apiClient.post("/api/auth/logout"); setStatus(null); setCodes([]); setSetup(null);
+          queryClient.setQueryData(["current-user"], null);
+        })}>{busy ? "Đang đăng xuất…" : "Đăng xuất"}</button>
+      </div>
+    </> : <>
+      <p>{status.email}</p>
+      {status.needs_setup ? <>
+        <p>Thêm tài khoản vào Google Authenticator bằng QR hoặc khóa bên dưới.</p>
+        {!setup ? <button type="button" disabled={busy}
+          className="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
+          onClick={() => act(async () => {
+          setSetup((await apiClient.post("/api/auth/mfa/setup")).data);
+        })}>{busy ? "Đang tạo mã QR…" : "Thiết lập Authenticator · Tạo mã QR"}</button> : <>
+          <img src={setup.qr_data_url} width="240" height="240" alt="QR thiết lập TOTP" />
+          <code className="block break-all select-all">{setup.secret}</code>
+        </>}
+      </> : <button onClick={() => { setRecovery(!recovery); setCode(""); }}>
+        {recovery ? "Dùng mã Authenticator" : "Dùng mã khôi phục"}</button>}
+      <form className="space-y-3" onSubmit={e => { e.preventDefault(); act(async () => {
+        const endpoint = status.needs_setup ? "confirm" : recovery ? "recovery" : "verify";
+        const { data } = await apiClient.post("/api/auth/mfa/" + endpoint, { code });
+        setCodes(data.recovery_codes ?? []); setCode(""); setSetup(null); await refresh();
+      }); }}>
+        <label className="block">{recovery ? "Mã khôi phục" : "Mã 6 số"}
+          <input value={code} onChange={e => setCode(e.target.value.trim())} autoComplete="one-time-code"
+            inputMode={recovery ? "text" : "numeric"} required className="mt-1 w-full rounded border p-2" /></label>
+        <button disabled={busy || (status.needs_setup && !setup)} className="rounded bg-teal-700 px-4 py-2 text-white">Xác minh</button>
+      </form>
+    </>}
+  </main>;
 }

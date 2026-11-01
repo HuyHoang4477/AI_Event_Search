@@ -22,6 +22,11 @@ dependencies = [
     "openai",
     "anthropic",
     "python-multipart",
+    "httpx>=0.27",
+    "PyJWT[crypto]>=2.10,<3",
+    "pyotp>=2.9,<3",
+    "cryptography>=44",
+    "qrcode>=8",
 ]
 
 [dependency-groups]

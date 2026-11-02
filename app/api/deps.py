@@ -27,6 +27,13 @@ class CurrentUser:
 
 def current_user(request: Request) -> CurrentUser:
     """Resolve a server-side session that has completed MFA."""
+    if not settings.auth_required:
+        return CurrentUser(
+            user_id=settings.auth_dev_user_id,
+            tenant_id=settings.auth_dev_tenant_id,
+            email=settings.auth_dev_email,
+            role=settings.auth_dev_role,
+        )
     from app.auth import session
     s = session(request)
     return CurrentUser(user_id=s["user_id"], tenant_id=s["tenant_id"],

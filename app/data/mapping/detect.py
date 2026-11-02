@@ -17,10 +17,13 @@ không phải kết luận.
 from __future__ import annotations
 
 import json
+import logging
 import re
 from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
+
+log = logging.getLogger("aes.ingest.detect")
 
 # ══════════════════════════════════════════════════════════════════════
 # THƯ VIỆN MẪU CÓ SẴN — thử trước khi bắt người dùng tự viết regex
@@ -217,6 +220,13 @@ def detect_format(sample: str) -> str:
     lines = [x for x in sample.splitlines() if x.strip()][:50]
     if not lines:
         return "text"
+    json_text = sample.lstrip("\ufeff \t\r\n")
+    try:
+        value = json.loads(json_text)
+        if isinstance(value, (dict, list)):
+            return "jsonl"
+    except (json.JSONDecodeError, ValueError):
+        pass
     ok = 0
     for x in lines:
         try:
@@ -235,6 +245,23 @@ def detect_format(sample: str) -> str:
     if top >= 2 and n / len(lines) > 0.8 and '"' not in first[:40]:
         return "csv"
     return "text"
+
+
+def _json_records(text: str) -> list[dict[str, Any]]:
+    """Đọc JSONL, JSON object nhiều dòng hoặc JSON array."""
+    decoder = json.JSONDecoder()
+    text = text.lstrip("\ufeff \t\r\n")
+    records: list[dict[str, Any]] = []
+    pos = 0
+    while pos < len(text):
+        while pos < len(text) and text[pos].isspace():
+            pos += 1
+        if pos >= len(text):
+            break
+        value, pos = decoder.raw_decode(text, pos)
+        values = value if isinstance(value, list) else [value]
+        records.extend(v for v in values if isinstance(v, dict))
+    return records
 
 
 def _summarize(records: list[dict[str, Any]], line_count: int,
@@ -266,28 +293,30 @@ def detect(sample_text: str, max_lines: int = 500) -> Detection:
     """Dò định dạng và bóc tên trường từ vài trăm dòng đầu."""
     lines = [x for x in sample_text.splitlines() if x.strip()][:max_lines]
     fmt = detect_format(sample_text)
+    log.debug("mapping.detect.start format=%s nonempty_lines=%d max_lines=%d",
+              fmt, len(lines), max_lines)
 
     if fmt == "jsonl":
-        recs = []
-        for x in lines:
-            try:
-                obj = json.loads(x)
-                if isinstance(obj, dict):
-                    # Trai phang doi tuong long nhau: Suricata dat http.url,
-                    # alert.signature trong object con; Winlogbeat dat
-                    # winlog.event_data.*. Khong trai phang thi chung bi ep
-                    # thanh chuoi JSON va khong anh xa duoc.
-                    recs.append(flatten(obj))
-            except (json.JSONDecodeError, ValueError):
-                pass
-        return _summarize(recs, len(lines), fmt,
-                          match_rate=len(recs) / len(lines) if lines else 0)
+        try:
+            recs = [flatten(x) for x in _json_records(sample_text)]
+        except (json.JSONDecodeError, ValueError):
+            recs = []
+        result = _summarize(recs, len(lines), fmt,
+                            match_rate=len(recs) / len(lines) if lines else 0)
+        log.info("mapping.detect.result format=%s pattern=jsonl lines=%d "
+                 "records=%d match_rate=%.4f fields=%s", fmt, len(lines),
+                 len(recs), result.match_rate, [f.name for f in result.fields])
+        return result
 
     if fmt in ("csv", "tsv"):
         sep = "\t" if fmt == "tsv" else ","
         header = [h.strip().lstrip("﻿") for h in lines[0].split(sep)]
         recs = [dict(zip(header, x.split(sep))) for x in lines[1:]]
-        return _summarize(recs, len(lines), fmt)
+        result = _summarize(recs, len(lines), fmt)
+        log.info("mapping.detect.result format=%s pattern=delimited lines=%d "
+                 "records=%d fields=%s", fmt, len(lines), len(recs),
+                 [f.name for f in result.fields])
+        return result
 
     # text: thử thư viện mẫu, chọn mẫu khớp nhiều dòng nhất
     best: tuple[float, str, str, list[dict]] | None = None
@@ -303,9 +332,14 @@ def detect(sample_text: str, max_lines: int = 500) -> Detection:
             best = (rate, name, rx, recs)
 
     if best is None:
+        log.warning("mapping.detect.no_match format=text lines=%d patterns=%s",
+                    len(lines), [name for name, _ in KNOWN_PATTERNS])
         return Detection("text", None, None, 0.0, len(lines), [])
 
     rate, name, rx, recs = best
+    log.info("mapping.detect.result format=text pattern=%s lines=%d records=%d "
+             "match_rate=%.4f fields=%s", name, len(lines), len(recs), rate,
+             [k for k in recs[0]] if recs else [])
 
     # Nhiều log thiết bị mạng nhét key=value vào phần đuôi — bóc thêm.
     extra_keys: Counter = Counter()

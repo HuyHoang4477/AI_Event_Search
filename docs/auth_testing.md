@@ -2,6 +2,21 @@
 
 ## 1. Chuẩn bị
 
+Để chạy nhanh trong môi trường local mà không qua Google OAuth/TOTP, đặt:
+
+```dotenv
+APP_ENV=development
+AUTH_REQUIRED=false
+```
+
+Chế độ này chỉ được phép ở `development` hoặc `test`, dùng principal dev
+`acme` và không được bật khi triển khai production. Mặc định an toàn là
+`AUTH_REQUIRED=true`.
+
+Khi dùng chế độ bypass, có thể mở trực tiếp các trang ứng dụng; không cần tạo
+invitation. Các bước Google OAuth bên dưới chỉ áp dụng khi
+`AUTH_REQUIRED=true`.
+
 Backend dùng Google authorization code flow + PKCE, session cookie phía server và TOTP bắt buộc. Người mới có thể đăng ký Google và gửi yêu cầu vào tenant hiện hữu; admin duyệt trên giao diện. Lời mời trực tiếp vẫn dùng được. Phiên chờ OTP tồn tại 10 phút; phiên hoàn tất mặc định 8 giờ. Token demo không còn hoạt động.
 
 ## Luồng mới: đăng ký và duyệt trên web
@@ -80,6 +95,11 @@ Tại thư mục gốc, dùng đúng email Google sẽ đăng nhập:
 ```powershell
 uv run python -m scripts.auth_invite --tenant acme --email your-google-email@gmail.com --role admin
 ```
+
+Khi backend chạy bằng Docker Compose, lệnh trên chạy trên máy host và phải
+kết nối tới cổng PostgreSQL được publish là `5433`. Các giá trị host-local
+trong `.env` phải dùng `POSTGRES_PORT=5433` và `AUTH_FRONTEND_URL` phải trỏ
+tới frontend đang chạy ở `http://localhost:5173`.
 
 CLI chỉ dùng bởi người vận hành có quyền database. Tenant `acme` được seed bởi migration; không tự tạo tenant ClickHouse mới. Lời mời có hạn 24 giờ. Nếu email đã có trong tenant, lời mời liên kết tài khoản hiện hữu và giữ role hiện hữu; `--role` áp dụng cho user mới. Không ghi đè identity đã liên kết.
 

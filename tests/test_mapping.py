@@ -104,6 +104,39 @@ def test_ssh_giu_nguyen_dong_log_goc():
     assert rows[0]["message"].startswith("Mar  7 03:12:41 mail sshd")
 
 
+def test_jsonl_nhan_duoc_dong_chuoi_tu_duong_web():
+    rule = spec.load(MAPPINGS / "winsec_logon.yaml")
+    lines = (RAW / "windows-security/sample_security.jsonl").read_text(
+        encoding="utf-8").splitlines()
+    rows, unparsed, stats = engine.run_records(rule, lines)
+    assert stats.parse_rate == 1.0
+    assert not unparsed
+    assert rows
+
+
+def test_jsonl_nhan_duoc_bom_utf8_o_dong_dau():
+    rule = spec.load(MAPPINGS / "winsec_logon.yaml")
+    first = (RAW / "windows-security/sample_security.jsonl").read_text(
+        encoding="utf-8").splitlines()[0]
+    rows, unparsed, stats = engine.run_records(rule, ["\ufeff" + first])
+    assert stats.parse_rate == 1.0
+    assert not unparsed
+    assert rows
+
+
+def test_json_nhieu_dong_va_mang_json():
+    rule = spec.load(MAPPINGS / "winsec_logon.yaml")
+    first = json.loads(
+        (RAW / "windows-security/sample_security.jsonl").read_text(
+            encoding="utf-8").splitlines()[0])
+    pretty = json.dumps([first, first], ensure_ascii=False, indent=2)
+    rows, unparsed, stats = engine.run_records(rule, pretty.splitlines())
+    assert stats.total == 2
+    assert stats.parse_rate == 1.0
+    assert not unparsed
+    assert len(rows) == 2
+
+
 def test_nhieu_mau_regex_cho_cung_mot_nguon():
     """Apache combined và common trong cùng một file — mục 2H.4."""
     _, (_, _, st) = _run_apache()

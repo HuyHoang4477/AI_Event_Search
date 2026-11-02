@@ -4,11 +4,14 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: ai-event-search-backend
+    env_file:
+      - .env
     ports:
       - "8000:8000"
     environment:
       APP_ENV: development
 
+      # Use Docker service names and container ports, not host ports.
       CLICKHOUSE_HOST: clickhouse
       CLICKHOUSE_PORT: 8123
       CLICKHOUSE_DATABASE: soc
@@ -18,10 +21,12 @@ services:
       CLICKHOUSE_ADMIN_PASSWORD: soc_pass
 
       POSTGRES_HOST: postgres
-      POSTGRES_PORT: 5433
+      POSTGRES_PORT: 5432
       POSTGRES_DB: soc_meta
       POSTGRES_USER: soc_app
       POSTGRES_PASSWORD: soc_app_pass
+      AUTH_FRONTEND_URL: http://localhost:5173
+      AUTH_COOKIE_SECURE: "false"
     depends_on:
       clickhouse:
         condition: service_healthy
@@ -30,9 +35,13 @@ services:
     volumes:
       - ./app:/app/app
       - ./database:/app/database
+      - ./prompts:/app/prompts
       - ./pyproject.toml:/app/pyproject.toml
       - ./uv.lock:/app/uv.lock
-    command: uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    command: >-
+      sh -c "uv run python -m app.db.migrate &&
+      uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+      --reload-dir /app/app --reload-dir /app/prompts"
 
   frontend:
     build:
@@ -48,7 +57,7 @@ services:
       - /app/node_modules
     depends_on:
       - backend
-    command: pnpm dev -- --host 0.0.0.0 --port 5173
+    command: pnpm dev --hostname 0.0.0.0 --port 5173
 
   postgres:
     image: docker.io/library/postgres:16-alpine

@@ -14,6 +14,8 @@ di vao prompt — `RowResult` khong co duong nao toi `to_llm_context()`.
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
+import logging
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
@@ -25,6 +27,7 @@ from app.query.catalog import get_catalog
 from app.query.executor import QueryError, run_rows
 
 router = APIRouter(prefix="/api", tags=["events"])
+log = logging.getLogger("aes.investigation")
 
 # Cot tra ve khi xem dong tho. Co `message` va `raw_source` — dung, vi day la
 # duong danh cho con nguoi.
@@ -131,6 +134,9 @@ def drilldown(run_id: str, req: DrilldownRequest,
     store.write_audit(tenant_id=user.tenant_id, user_id=user.user_id,
                       run_id=run_id, action="drilldown", sql_executed=sql,
                       row_count=r.row_count)
+    log.info("investigation.drilldown run=%s tenant=%s filters=%d limit=%d "
+             "rows=%d", run_id, user.tenant_id, len(conds), req.limit,
+             r.row_count)
     return {"sql": sql, "columns": r.columns, "items": _as_objects(r),
             "row_count": r.row_count}
 
@@ -173,6 +179,9 @@ def search(req: SearchRequest,
     store.write_audit(tenant_id=user.tenant_id, user_id=user.user_id,
                       run_id=None, action="search", sql_executed=sql,
                       row_count=r.row_count)
+    log.info("investigation.event_search tenant=%s filters=%d limit=%d "
+             "rows=%d", user.tenant_id, len(req.filters), req.limit,
+             r.row_count)
     return {"sql": sql, "columns": r.columns, "items": _as_objects(r),
             "row_count": r.row_count}
 
@@ -194,6 +203,10 @@ def get_event(event_id: str,
 
     if not r.rows:
         raise HTTPException(404, "khong co su kien nay")
+    log.info("investigation.event_detail tenant=%s event_id_hash=%s raw=%s",
+             user.tenant_id,
+             hashlib.sha256(event_id.encode("utf-8")).hexdigest()[:12],
+             bool(raw.rows))
     return {
         "event": dict(zip(r.columns, r.rows[0])),
         "raw_source": raw.rows[0][0] if raw.rows else None,

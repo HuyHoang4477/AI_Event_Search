@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import datetime as _dt
 import logging
+import os
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -34,6 +35,13 @@ from app.query.executor import QueryError
 from app.query.results import PrivacyViolation
 
 log = logging.getLogger("aes")
+log.setLevel(os.getenv("LOG_LEVEL", "INFO").upper())
+if not log.handlers:
+    _handler = logging.StreamHandler()
+    _handler.setFormatter(logging.Formatter(
+        "%(asctime)s %(levelname)s %(name)s: %(message)s"))
+    log.addHandler(_handler)
+log.propagate = False
 
 # Mốc khởi động — giúp phân biệt tiến trình mới với tiến trình cũ còn sót.
 _KHOI_DONG = _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds")

@@ -20,12 +20,15 @@ Ba cửa vào, một đường ống.
 from __future__ import annotations
 
 import datetime as dt
+import logging
 from dataclasses import dataclass, field
 from typing import Any, Iterable
 
 from app.data import quality, registry
 from app.data.mapping import engine, spec
 from app.data.schema import COLUMNS, TABLE
+
+log = logging.getLogger("aes.ingest.pipeline")
 
 INSERT_COLUMNS = [c.name for c in COLUMNS if c.name != "raw_source"]
 
@@ -108,6 +111,9 @@ def ingest(*, rule: spec.MappingRule, data: Iterable, tenant: str,
     kiểm chất lượng. Xem trước mà đi đường khác thì nó không còn là xem trước.
     """
     src_id = rule_id = job_id = None
+    log.info("pipeline.start tenant=%s source=%s format=%s dry_run=%s "
+             "input=%s log_registry=%s", tenant, rule.id, rule.parse.format,
+             dry_run, input_label or "(unknown)", log_registry)
     if log_registry:
         src_id = registry.ensure_source(
             tenant, rule.id, rule.display_name or rule.id, rule.parse.format)
@@ -122,10 +128,16 @@ def ingest(*, rule: spec.MappingRule, data: Iterable, tenant: str,
     try:
         rows, unparsed, st = map_rows(rule, data, tenant, year_hint)
     except Exception as e:  # noqa: BLE001
+        log.exception("pipeline.map.failed tenant=%s source=%s job_id=%s",
+                      tenant, rule.id, job_id)
         registry.finish_job(job_id, rows_in=0, rows_out=0, rows_unparsed=0,
                             parse_rate=0.0, status="failed", error=str(e)[:500])
         return IngestResult(ok=False, error=f"{type(e).__name__}: {e}",
                             job_id=job_id)
+    log.info("pipeline.map.result tenant=%s source=%s job_id=%s total=%d "
+             "parsed=%d unparsed=%d parse_rate=%.4f pattern_hits=%s "
+             "cast_failures=%s", tenant, rule.id, job_id, st.total, st.parsed,
+             len(unparsed), st.parse_rate, st.pattern_hits, st.cast_failures)
 
     # Chốt lần hai cho cùng một lỗi: nếu `timestamp` không phải datetime thì
     # khoá phân vùng không dựng được, và lần nạp lại sẽ NHÂN ĐÔI dữ liệu thay
@@ -141,6 +153,9 @@ def ingest(*, rule: spec.MappingRule, data: Iterable, tenant: str,
                             rows_unparsed=len(unparsed),
                             parse_rate=st.parse_rate, status="failed",
                             error=loi)
+        log.error("pipeline.timestamp.invalid tenant=%s source=%s job_id=%s "
+                  "value_type=%s", tenant, rule.id, job_id,
+                  type(xau["timestamp"]).__name__)
         return IngestResult(ok=False, rows_in=st.total, error=loi, job_id=job_id)
 
     checks = quality.run_checks(rule, rows, st.parse_rate)
@@ -151,6 +166,10 @@ def ingest(*, rule: spec.MappingRule, data: Iterable, tenant: str,
           "passed": c.passed, "observed": c.observed,
           "threshold": c.threshold} for c in checks]
     blocking = [f"{c.check}({c.column})" for c in checks if c.is_blocking]
+    log.info("pipeline.quality tenant=%s source=%s job_id=%s checks=%s "
+             "blocking=%s preview_rows=%d", tenant, rule.id, job_id,
+             [(c.check, c.column, c.passed, c.observed, c.threshold)
+              for c in checks], blocking, min(preview_rows, len(rows)))
 
     # Xem trước: vài dòng ĐÃ ánh xạ, bỏ cột rỗng cho dễ đọc.
     preview = [{k: (v.isoformat() if isinstance(v, dt.datetime) else v)
@@ -167,6 +186,8 @@ def ingest(*, rule: spec.MappingRule, data: Iterable, tenant: str,
         job_id=job_id)
 
     if blocking:
+        log.warning("pipeline.blocked tenant=%s source=%s job_id=%s reasons=%s",
+                    tenant, rule.id, job_id, blocking)
         registry.finish_job(job_id, rows_in=st.total, rows_out=0,
                             rows_unparsed=len(unparsed),
                             parse_rate=st.parse_rate, status="failed",
@@ -176,6 +197,9 @@ def ingest(*, rule: spec.MappingRule, data: Iterable, tenant: str,
         return res
 
     if dry_run or client is None:
+        log.info("pipeline.dry_run.done tenant=%s source=%s job_id=%s "
+                 "rows_in=%d rows_out=%d unparsed=%d", tenant, rule.id, job_id,
+                 st.total, len(rows), len(unparsed))
         registry.finish_job(job_id, rows_in=st.total, rows_out=0,
                             rows_unparsed=len(unparsed),
                             parse_rate=st.parse_rate, status="success",
@@ -194,6 +218,8 @@ def ingest(*, rule: spec.MappingRule, data: Iterable, tenant: str,
     # Chỉ lộ ra khi đếm: `count()` gấp 5 lần `uniqExact(event_id)`.
     # Hai bảng có CÙNG khoá phân vùng nên cùng một chuỗi `p` dùng được cho cả hai.
     for p in (parts := sorted(partitions_of(rows, tenant, rule.id))):
+        log.debug("pipeline.partition.replace tenant=%s source=%s partition=%s",
+                  tenant, rule.id, p)
         for t in (TABLE, "event_raw"):
             client.command(f"ALTER TABLE soc.{t} DROP PARTITION {p}")
         for gold in ("gold_scan_1m", "gold_auth_1m", "gold_session_1m"):
@@ -219,6 +245,9 @@ def ingest(*, rule: spec.MappingRule, data: Iterable, tenant: str,
                    default=None)
     registry.touch_collector(tenant, src_id, input_label or rule.id,
                              len(rows), moi_nhat)
+    log.info("pipeline.commit.done tenant=%s source=%s job_id=%s rows_in=%d "
+             "rows_out=%d unparsed=%d partitions=%s", tenant, rule.id, job_id,
+             st.total, len(rows), len(unparsed), parts)
     return res
 
 

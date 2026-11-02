@@ -35,6 +35,7 @@ toàn kiểm tra được ngay trong mã nguồn."
 from __future__ import annotations
 
 import datetime as dt
+import logging
 import time
 from dataclasses import dataclass, field
 from typing import Any, Callable
@@ -44,6 +45,8 @@ from app.agents.state import RunState, RunStatus, ToolCallEntry
 from app.config import Settings, settings as default_settings
 from app.llm.base import LLMProvider
 from app.query.catalog import SchemaCatalog, get_catalog
+
+log = logging.getLogger("aes.investigation")
 
 
 @dataclass
@@ -78,6 +81,9 @@ def node_plan(s: RunState, g: GraphContext) -> RunState:
              cat=g.catalog, cfg=g.cfg, ch_host=g.ch_host, ch_port=g.ch_port,
              extra={"session_context": g.session_context},
              source_systems=g.source_systems)
+    log.info("investigation.plan run=%s status=%s attempts=%d llm_calls=%d "
+             "tool_calls=%d", s.run_id, r.status, r.attempts, r.llm_calls,
+             len(r.tool_calls))
 
     s.plan_attempts = r.attempts
     s.llm_calls += r.llm_calls
@@ -122,6 +128,7 @@ def node_revalidate_edit(s: RunState, g: GraphContext) -> RunState:
     tin cậy.
     """
     if not s.edited_sql:
+        log.info("investigation.revalidate run=%s edited_sql=False", s.run_id)
         s.next = "execute"
         return s
 
@@ -137,6 +144,8 @@ def node_revalidate_edit(s: RunState, g: GraphContext) -> RunState:
     s.guardrail = {"passed": rep.passed,
                    "checks": rep.checks,
                    "violations": [str(v) for v in rep.violations]}
+    log.info("investigation.revalidate run=%s passed=%s checks=%d violations=%d",
+             s.run_id, rep.passed, len(rep.checks), len(rep.violations))
     if not rep.passed:
         s.fail("SQL đã sửa bị bộ kiểm duyệt chặn:\n"
                + "\n".join(f"  - {v}" for v in rep.violations))
@@ -152,6 +161,8 @@ def node_execute(s: RunState, g: GraphContext) -> RunState:
 
     s.status = RunStatus.EXECUTING
     sql = s.edited_sql or s.sql
+    log.info("investigation.execute_start run=%s edited_sql=%s",
+             s.run_id, bool(s.edited_sql))
     try:
         # verified=True: câu này đã qua lớp 3 ở node_plan (hoặc
         # node_revalidate_edit nếu người sửa tay). Cờ đó quyết định kết quả có
@@ -165,6 +176,8 @@ def node_execute(s: RunState, g: GraphContext) -> RunState:
     s.result = {"columns": r.columns, "rows": r.rows, "row_count": r.row_count,
                 "elapsed_ms": r.elapsed_ms,
                 "aggregate_only_verified": r.aggregate_only_verified}
+    log.info("investigation.execute_done run=%s rows=%d elapsed_ms=%d columns=%d",
+             s.run_id, r.row_count, r.elapsed_ms, len(r.columns))
     s.next = "chart"
     return s
 
@@ -191,6 +204,8 @@ def node_chart(s: RunState, g: GraphContext) -> RunState:
         "title": chart.get("title") or s.ir.get("explanation", "")[:80],
         "data": [{k: row[idx[k]] for k in keys} for row in s.result["rows"]],
     }
+    log.info("investigation.chart run=%s type=%s points=%d keys=%s",
+             s.run_id, s.chart["type"], len(s.chart["data"]), keys)
     s.next = "security"
     return s
 
@@ -206,6 +221,9 @@ def node_security(s: RunState, g: GraphContext) -> RunState:
 
     s.status = RunStatus.ANALYZING
     provider = g.security_provider or g.provider
+    log.info("investigation.security_start run=%s prior_findings=%d provider=%s",
+             s.run_id, len((g.session_context or {}).get("findings") or []),
+             provider.name)
 
     t0, t1 = _window(s, g)
     main = None
@@ -229,6 +247,9 @@ def node_security(s: RunState, g: GraphContext) -> RunState:
         s.log("security", False, 0, f"{type(e).__name__}: {str(e)[:150]}")
         s.status = RunStatus.DONE
         s.next = None
+        log.info("investigation.security_done run=%s status=%s llm_calls=%d "
+                 "assessment=%s evidence=%s", s.run_id, s.status.value,
+                 r.llm_calls, bool(s.assessment), bool(s.evidence_verification))
         return s
 
     s.llm_calls += r.llm_calls
@@ -310,6 +331,10 @@ def run_graph(state: RunState, g: GraphContext) -> RunState:
             state.fail(detail)
 
         state.log(name, ok, int((time.perf_counter() - t0) * 1000), detail)
+        log.info("investigation.node run=%s node=%s ok=%s duration_ms=%d "
+                 "status=%s next=%s", state.run_id, name, ok,
+                 int((time.perf_counter() - t0) * 1000),
+                 state.status.value, state.next)
 
         # Lưu sau MỖI bước. Nhờ vậy frontend hỏi lại là có timeline từng bước
         # miễn phí — màn hình "tác tử đang suy nghĩ" có nội dung thật.

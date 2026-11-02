@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -58,6 +58,11 @@ class Settings(BaseSettings):
     )
 
     app_env: str = "development"
+    auth_required: bool = True
+    auth_dev_user_id: int = Field(default=1, ge=1)
+    auth_dev_tenant_id: str = "acme"
+    auth_dev_email: str = "dev@localhost"
+    auth_dev_role: str = "admin"
     google_client_id: str = ""
     google_client_secret: str = ""
     google_redirect_uri: str = "http://127.0.0.1:8000/api/auth/google/callback"
@@ -65,6 +70,12 @@ class Settings(BaseSettings):
     auth_cookie_secure: bool = True
     auth_encryption_key: str = ""
     auth_session_hours: int = Field(default=8, ge=1, le=24)
+
+    @model_validator(mode="after")
+    def validate_auth_mode(self) -> "Settings":
+        if not self.auth_required and self.app_env not in {"development", "test"}:
+            raise ValueError("AUTH_REQUIRED=false chỉ được phép ở development hoặc test")
+        return self
 
     # ── PostgreSQL: kho vận hành ────────────────────────────────────
     #

@@ -54,11 +54,42 @@ log = logging.getLogger("aes.ingest")
 
 MAX_BYTES = 20 * 1024 * 1024          # 20 MB — đủ cho file mẫu
 MAX_PREVIEW_LINES = 500
+MAX_SAMPLE_CHARS = 20_000
 SOURCE_KEY = re.compile(r"^[a-z][a-z0-9_]{2,40}$")
 
 
 def _doc_sample(text: str) -> str:
     """Chỉ giữ vài trăm dòng đầu để phân tích. Không cần hơn."""
+    import json
+
+    source = text.lstrip("\ufeff")
+    decoder = json.JSONDecoder()
+    pos = 0
+    records: list[str] = []
+    try:
+        while pos < len(source) and len(records) < MAX_PREVIEW_LINES:
+            while pos < len(source) and source[pos].isspace():
+                pos += 1
+            if pos >= len(source):
+                break
+            start = pos
+            value, pos = decoder.raw_decode(source, pos)
+            if isinstance(value, list):
+                values = [
+                    json.dumps(item, ensure_ascii=False, separators=(",", ":"))
+                    for item in value if isinstance(item, dict)
+                ]
+            elif isinstance(value, dict):
+                values = [source[start:pos]]
+            else:
+                values = []
+            if sum(len(x) + 1 for x in records + values) > MAX_SAMPLE_CHARS:
+                break
+            records.extend(values)
+        if records:
+            return "\n".join(records)
+    except json.JSONDecodeError:
+        pass
     return "\n".join(text.splitlines()[:MAX_PREVIEW_LINES])
 
 
@@ -147,7 +178,7 @@ async def analyze(file: UploadFile = File(...),
         # Quy tắc NHÁP — người dùng sửa rồi mới nạp. Đây là chỗ tiết kiệm công
         # nhất: không ai phải viết YAML từ số không.
         "draft_yaml": detect.draft_yaml(det, source_key),
-        "sample_text": _doc_sample(text)[:20000],
+        "sample_text": _doc_sample(text),
     }
 
 

@@ -112,7 +112,7 @@ def ensure_rule(source_id: int, yaml_text: str, version: int) -> int | None:
 
 
 def start_job(tenant_id: str, source_id: int | None, rule_id: int | None,
-              input_path: str) -> int | None:
+              input_path: str, collector_id: int | None = None) -> int | None:
     if source_id is None or rule_id is None:
         return None
     try:
@@ -121,12 +121,12 @@ def start_job(tenant_id: str, source_id: int | None, rule_id: int | None,
             row = conn.execute(
                 """
                 INSERT INTO ingest_jobs
-                    (tenant_id, source_id, mapping_rule_id, input_path,
+                    (tenant_id, source_id, mapping_rule_id, collector_id, input_path,
                      layer, status)
-                VALUES (%s, %s, %s, %s, 'clickhouse', 'running')
+                VALUES (%s, %s, %s, %s, %s, 'clickhouse', 'running')
                 RETURNING id
                 """,
-                (tenant_id, source_id, rule_id, input_path[:500])).fetchone()
+                (tenant_id, source_id, rule_id, collector_id, input_path[:500])).fetchone()
         return row["id"] if row else None
     except Exception as e:  # noqa: BLE001
         _warn(e)
@@ -208,5 +208,21 @@ def touch_collector(tenant_id: str, source_id: int | None, input_path: str,
                 """,
                 (tenant_id, source_id, input_path[:300], last_event_at,
                  events))
+    except Exception as e:  # noqa: BLE001
+        _warn(e)
+
+
+def update_agent_collector(collector_id: int, *, events: int = 0,
+                           last_event_at=None) -> None:
+    """Cập nhật sức khỏe của collector đã xác thực."""
+    try:
+        from app.db.engine import connection
+        with connection() as conn:
+            conn.execute(
+                "UPDATE collectors SET last_seen_at = now(), "
+                "last_event_at = coalesce(%s, last_event_at), "
+                "events_total = events_total + %s "
+                "WHERE id = %s AND ingest_method = 'agent'",
+                (last_event_at, events, collector_id))
     except Exception as e:  # noqa: BLE001
         _warn(e)

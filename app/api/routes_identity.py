@@ -133,6 +133,14 @@ def callback(request: Request, state: str = "", code: str = "", error: str = "")
 
 @router.get("/status")
 def status(request: Request, response: Response):
+    if not settings.auth_required:
+        response.headers["Cache-Control"] = "no-store"
+        return {
+            "authenticated": True,
+            "auth_required": False,
+            "csrf_token": "dev-auth-disabled",
+            "email": settings.auth_dev_email,
+        }
     applicant = registration.applicant_session(request)
     if applicant:
         return {"authenticated": False, "registration": True,
@@ -223,6 +231,9 @@ def recovery(req: Code, request: Request, response: Response):
 
 @router.post("/logout")
 def logout(request: Request, response: Response):
+    if not settings.auth_required:
+        response.delete_cookie(auth.COOKIE, path="/")
+        return {"ok": True}
     applicant = registration.applicant_session(request)
     if applicant:
         execute("DELETE FROM auth_registration_sessions WHERE token_hash=%s", (applicant["token_hash"],))

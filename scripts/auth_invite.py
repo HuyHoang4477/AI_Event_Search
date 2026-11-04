@@ -1,6 +1,7 @@
 """Local operator bootstrap: python -m scripts.auth_invite --tenant acme --email you@gmail.com --role admin."""
 import argparse
 import secrets
+import sys
 from urllib.parse import urlencode
 from app.auth import digest
 from app.config import settings
@@ -8,6 +9,8 @@ from app.db.engine import execute, fetch_one
 
 
 def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--tenant", required=True)
     p.add_argument("--email", required=True)

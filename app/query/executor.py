@@ -14,11 +14,15 @@ Hai đường thực thi, cố ý tách hẳn nhau:
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
+import logging
 import time
 from functools import lru_cache
 
 from app.config import settings
 from app.query.results import AggregateResult, RowResult
+
+log = logging.getLogger("aes.investigation")
 
 
 class QueryError(RuntimeError):
@@ -66,11 +70,20 @@ def _run(sql: str, user: str, password: str, host: str | None, port: int | None)
                      host or settings.clickhouse_host,
                      port or settings.clickhouse_port)
     t0 = time.perf_counter()
+    sql_hash = hashlib.sha256(sql.encode("utf-8")).hexdigest()[:12]
+    log.info("investigation.query_start sql_hash=%s sql_chars=%d", sql_hash,
+             len(sql))
     try:
         res = client.query(sql)
     except Exception as e:  # noqa: BLE001
+        log.warning("investigation.query_failed sql_hash=%s error_type=%s",
+                    sql_hash, type(e).__name__)
         raise QueryError(_clean(e)) from None
-    return res, int((time.perf_counter() - t0) * 1000)
+    elapsed = int((time.perf_counter() - t0) * 1000)
+    log.info("investigation.query_done sql_hash=%s rows=%d columns=%d "
+             "elapsed_ms=%d", sql_hash, len(res.result_rows),
+             len(res.column_names), elapsed)
+    return res, elapsed
 
 
 def run_aggregate(sql: str, tenant: str, *,

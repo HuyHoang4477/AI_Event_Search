@@ -27,6 +27,7 @@ thuộc vào nhà cung cấp cụ thể.
 from __future__ import annotations
 
 import json
+import logging
 import time
 from enum import Enum
 from typing import Any, Protocol, TypeVar, runtime_checkable
@@ -34,6 +35,7 @@ from typing import Any, Protocol, TypeVar, runtime_checkable
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 T = TypeVar("T", bound=BaseModel)
+log = logging.getLogger("aes.llm")
 
 
 class StructuredMode(str, Enum):
@@ -258,8 +260,14 @@ class BaseProvider:
         repair_log: list[str] = []
         res: LLMResult | None = None
         t0 = time.perf_counter()
+        log.info("llm.structured.start provider=%s model=%s schema=%s "
+                 "mode=%s messages=%d input_chars=%d max_attempts=%d",
+                 self.name, self.model, schema.__name__, mode.value,
+                 len(convo), sum(len(m.content) for m in convo), max_attempts)
 
         for attempt in range(1, max_attempts + 1):
+            log.debug("llm.structured.attempt provider=%s model=%s attempt=%d",
+                      self.name, self.model, attempt)
             res = self._structured_once(convo, schema, mode, temperature,
                                         max_tokens)
             data = extract_json_object(res.text)
@@ -280,6 +288,9 @@ class BaseProvider:
                 except ValidationError as e:
                     err = format_validation_errors(e)
 
+            log.warning("llm.structured.invalid provider=%s model=%s attempt=%d "
+                        "reason=%s response_chars=%d", self.name, self.model,
+                        attempt, err, len(res.text))
             repair_log.append(err)
             if attempt < max_attempts:
                 convo = convo + [
@@ -287,6 +298,9 @@ class BaseProvider:
                     user(REPAIR_TEMPLATE.format(errors=err)),
                 ]
 
+        log.error("llm.structured.failed provider=%s model=%s attempts=%d "
+                  "latency_ms=%d", self.name, self.model, max_attempts,
+                  int((time.perf_counter() - t0) * 1000))
         raise LLMStructuredError(
             f"không sinh được JSON hợp lệ sau {max_attempts} lần thử",
             raw=res.text if res else "", attempts=max_attempts,

@@ -8,6 +8,7 @@ import { ApprovalPanel } from "./approval-panel";
 import { AssessmentPanel } from "./assessment-panel";
 import { ChartPanel } from "./chart-panel";
 import { DrilldownPanel } from "./drilldown-panel";
+import { MarkdownContent } from "./markdown-content";
 import { ResultTable } from "./result-table";
 
 /**
@@ -152,9 +153,11 @@ export function TurnBubble({ initialRun, onFollowUp }) {
         {run.status === "failed" && (
           <div className="space-y-2 rounded-xl border border-rose-200 bg-rose-50 p-4">
             <p className="text-sm font-medium text-rose-700">Không thực hiện được</p>
-            <pre className="whitespace-pre-wrap text-[11px] text-slate-500">
+            <MarkdownContent
+              className="text-sm leading-relaxed text-slate-600"
+            >
               {run.error}
-            </pre>
+            </MarkdownContent>
             {run.guardrail && !run.guardrail.passed && (
               <p className="text-[11px] text-slate-500">
                 Câu lệnh bị bộ kiểm duyệt chặn. Nếu bạn cần xem dòng log thật,

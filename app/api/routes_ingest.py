@@ -39,6 +39,8 @@ KẾ quy tắc, không tham gia vào giai đoạn THỰC THI.
 from __future__ import annotations
 
 import re
+import hashlib
+import logging
 
 from fastapi import (APIRouter, Depends, File, Form, HTTPException, UploadFile)
 from pydantic import BaseModel, ConfigDict, Field
@@ -48,14 +50,46 @@ from app.data import pipeline
 from app.data.mapping import detect, spec
 
 router = APIRouter(prefix="/api/ingest", tags=["ingest"])
+log = logging.getLogger("aes.ingest")
 
 MAX_BYTES = 20 * 1024 * 1024          # 20 MB — đủ cho file mẫu
 MAX_PREVIEW_LINES = 500
+MAX_SAMPLE_CHARS = 20_000
 SOURCE_KEY = re.compile(r"^[a-z][a-z0-9_]{2,40}$")
 
 
 def _doc_sample(text: str) -> str:
     """Chỉ giữ vài trăm dòng đầu để phân tích. Không cần hơn."""
+    import json
+
+    source = text.lstrip("\ufeff")
+    decoder = json.JSONDecoder()
+    pos = 0
+    records: list[str] = []
+    try:
+        while pos < len(source) and len(records) < MAX_PREVIEW_LINES:
+            while pos < len(source) and source[pos].isspace():
+                pos += 1
+            if pos >= len(source):
+                break
+            start = pos
+            value, pos = decoder.raw_decode(source, pos)
+            if isinstance(value, list):
+                values = [
+                    json.dumps(item, ensure_ascii=False, separators=(",", ":"))
+                    for item in value if isinstance(item, dict)
+                ]
+            elif isinstance(value, dict):
+                values = [source[start:pos]]
+            else:
+                values = []
+            if sum(len(x) + 1 for x in records + values) > MAX_SAMPLE_CHARS:
+                break
+            records.extend(values)
+        if records:
+            return "\n".join(records)
+    except json.JSONDecodeError:
+        pass
     return "\n".join(text.splitlines()[:MAX_PREVIEW_LINES])
 
 
@@ -68,7 +102,12 @@ def _load_rule(yaml_text: str) -> spec.MappingRule:
     if not isinstance(data, dict):
         raise HTTPException(400, "YAML phải là một object ở cấp cao nhất")
     try:
-        return spec.MappingRule.model_validate(data)
+        rule = spec.MappingRule.model_validate(data)
+        log.debug("mapping.rule.valid source=%s format=%s patterns=%d maps=%d "
+                  "rule_hash=%s", rule.id, rule.parse.format,
+                  len(rule.parse.patterns), len(rule.map),
+                  hashlib.sha256(yaml_text.encode("utf-8")).hexdigest()[:12])
+        return rule
     except Exception as e:  # noqa: BLE001
         raise HTTPException(
             400, f"Quy tắc ánh xạ không hợp lệ:\n{str(e)[:900]}") from None
@@ -92,6 +131,9 @@ def _text_from_upload(file: UploadFile) -> str:
         raise HTTPException(413, f"File quá {MAX_BYTES // 1024 // 1024} MB.")
     if not raw:
         raise HTTPException(400, "File rỗng.")
+    log.debug("upload.read filename=%s content_type=%s bytes=%d sha256=%s",
+              file.filename or "(không tên)", file.content_type or "",
+              len(raw), hashlib.sha256(raw).hexdigest()[:16])
     return raw.decode("utf-8", errors="replace")
 
 
@@ -105,7 +147,18 @@ async def analyze(file: UploadFile = File(...),
                   user: CurrentUser = Depends(current_user)) -> dict:
     """Dò định dạng, đoán tên cột, soạn sẵn một quy tắc ánh xạ nháp."""
     text = _text_from_upload(file)
-    det = detect.detect(_doc_sample(text))
+    sample = _doc_sample(text)
+    log.info("mapping.analyze.start tenant=%s filename=%s total_lines=%d "
+             "sample_lines=%d sample_bytes=%d", user.tenant_id,
+             file.filename or "(không tên)", len(text.splitlines()),
+             len(sample.splitlines()), len(sample.encode("utf-8")))
+    det = detect.detect(sample)
+    log.info("mapping.analyze.result tenant=%s filename=%s format=%s pattern=%s "
+             "match_rate=%.4f fields=%d mapped=%d unmapped=%d fields_names=%s",
+             user.tenant_id, file.filename or "(không tên)", det.format,
+             det.pattern_name or "(none)", det.match_rate, len(det.fields),
+             len(det.mapped), len(det.unmapped),
+             [f.name for f in det.fields])
 
     return {
         "file_name": file.filename,
@@ -125,7 +178,7 @@ async def analyze(file: UploadFile = File(...),
         # Quy tắc NHÁP — người dùng sửa rồi mới nạp. Đây là chỗ tiết kiệm công
         # nhất: không ai phải viết YAML từ số không.
         "draft_yaml": detect.draft_yaml(det, source_key),
-        "sample_text": _doc_sample(text)[:20000],
+        "sample_text": _doc_sample(text),
     }
 
 
@@ -153,11 +206,20 @@ def dry_run(req: DryRunRequest,
     rule = _load_rule(req.yaml)
     _check_key(rule)
     lines = req.sample_text.splitlines()
+    log.info("mapping.dry_run.start tenant=%s source=%s format=%s lines=%d "
+             "year_hint=%s", user.tenant_id, rule.id, rule.parse.format,
+             len(lines), req.year_hint)
 
     r = pipeline.ingest(rule=rule, data=lines, tenant=user.tenant_id,
                         dry_run=True, year_hint=req.year_hint,
                         input_label="(chạy thử)", preview_rows=8,
                         log_registry=False)
+    log.info("mapping.dry_run.result tenant=%s source=%s ok=%s rows_in=%d "
+             "rows_out=%d unparsed=%d parse_rate=%.4f pattern_hits=%s "
+             "blocking=%s quality=%s", user.tenant_id, rule.id, r.ok,
+             r.rows_in, r.rows_out, r.rows_unparsed, r.parse_rate,
+             r.pattern_hits, r.blocking,
+             [(q["check"], q["passed"], q["observed"]) for q in r.quality])
     return {
         "ok": r.ok, "rows_in": r.rows_in, "rows_out": r.rows_out,
         "rows_unparsed": r.rows_unparsed,
@@ -181,6 +243,9 @@ async def commit(file: UploadFile = File(...), yaml: str = Form(...),
     rule = _load_rule(yaml)
     _check_key(rule)
     text = _text_from_upload(file)
+    log.info("mapping.commit.start tenant=%s filename=%s source=%s format=%s "
+             "lines=%d year_hint=%s", user.tenant_id, file.filename or "(không tên)",
+             rule.id, rule.parse.format, len(text.splitlines()), year_hint)
 
     try:
         client = pipeline.admin_client()
@@ -190,6 +255,13 @@ async def commit(file: UploadFile = File(...), yaml: str = Form(...),
     r = pipeline.ingest(rule=rule, data=text.splitlines(),
                         tenant=user.tenant_id, client=client,
                         year_hint=year_hint, input_label=file.filename or "")
+    log.info("mapping.commit.result tenant=%s filename=%s source=%s ok=%s "
+             "job_id=%s rows_in=%d rows_out=%d unparsed=%d parse_rate=%.4f "
+             "partitions=%s blocking=%s quality=%s error=%s", user.tenant_id,
+             file.filename or "(không tên)", rule.id, r.ok, r.job_id,
+             r.rows_in, r.rows_out, r.rows_unparsed, r.parse_rate, r.partitions,
+             r.blocking, [(q["check"], q["passed"], q["observed"]) for q in r.quality],
+             r.error[:300] if r.error else "")
     if not r.ok:
         raise HTTPException(400, r.error or "nạp không thành công")
 
@@ -232,6 +304,9 @@ def _fetch(req: DbRequest) -> list[dict]:
         raise HTTPException(400, "chỉ cho phép câu lệnh SELECT hoặc WITH")
     if ";" in q:
         raise HTTPException(400, "chỉ cho phép MỘT câu lệnh")
+    log.info("mapping.db_fetch.start kind=%s limit=%d query_chars=%d "
+             "query_hash=%s", req.kind, req.limit, len(q),
+             hashlib.sha256(q.encode("utf-8")).hexdigest()[:12])
 
     if req.kind == "postgresql":
         import psycopg
@@ -240,7 +315,10 @@ def _fetch(req: DbRequest) -> list[dict]:
             with psycopg.connect(req.dsn, row_factory=dict_row,
                                  connect_timeout=10) as conn:
                 cur = conn.execute(f"SELECT * FROM ({q}) AS t LIMIT {req.limit}")
-                return [dict(r) for r in cur.fetchall()]
+                rows = [dict(r) for r in cur.fetchall()]
+                log.info("mapping.db_fetch.result kind=postgresql rows=%d",
+                         len(rows))
+                return rows
         except Exception as e:  # noqa: BLE001
             raise HTTPException(
                 400, f"Không đọc được PostgreSQL: {str(e)[:250]}") from None
@@ -250,7 +328,9 @@ def _fetch(req: DbRequest) -> list[dict]:
         try:
             c = clickhouse_connect.get_client(dsn=req.dsn)
             res = c.query(f"SELECT * FROM ({q}) AS t LIMIT {req.limit}")
-            return [dict(zip(res.column_names, row)) for row in res.result_rows]
+            rows = [dict(zip(res.column_names, row)) for row in res.result_rows]
+            log.info("mapping.db_fetch.result kind=clickhouse rows=%d", len(rows))
+            return rows
         except Exception as e:  # noqa: BLE001
             raise HTTPException(
                 400, f"Không đọc được ClickHouse: {str(e)[:250]}") from None
@@ -278,6 +358,10 @@ def db_preview(req: DbRequest,
     sample = "\n".join(json.dumps(r, ensure_ascii=False, default=str)
                        for r in rows[:MAX_PREVIEW_LINES])
     det = detect.detect(sample)
+    log.info("mapping.db_preview.result tenant=%s kind=%s source=%s rows=%d "
+             "format=%s fields=%d mapped=%d unmapped=%d", user.tenant_id,
+             req.kind, req.source_key, len(rows), det.format, len(det.fields),
+             len(det.mapped), len(det.unmapped))
     return {
         "row_count": len(rows),
         "format": det.format,
@@ -310,6 +394,9 @@ def db_import(req: DbRequest,
     if not rows:
         raise HTTPException(400, "Truy vấn không trả về dòng nào.")
     lines = [json.dumps(r, ensure_ascii=False, default=str) for r in rows]
+    log.info("mapping.db_import.start tenant=%s kind=%s source=%s rows=%d "
+             "commit=%s format=%s", user.tenant_id, req.kind, rule.id,
+             len(rows), req.commit, rule.parse.format)
 
     client = None
     if req.commit:
@@ -322,6 +409,11 @@ def db_import(req: DbRequest,
                         client=client, dry_run=not req.commit,
                         input_label=f"{req.kind}:truy-vấn",
                         log_registry=req.commit)
+    log.info("mapping.db_import.result tenant=%s kind=%s source=%s ok=%s "
+             "rows_in=%d rows_out=%d unparsed=%d parse_rate=%.4f partitions=%s "
+             "blocking=%s error=%s", user.tenant_id, req.kind, rule.id, r.ok,
+             r.rows_in, r.rows_out, r.rows_unparsed, r.parse_rate, r.partitions,
+             r.blocking, r.error[:300] if r.error else "")
     if not r.ok:
         raise HTTPException(400, r.error or "nạp không thành công")
 

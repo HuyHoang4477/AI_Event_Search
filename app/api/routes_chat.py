@@ -14,6 +14,8 @@ lại là 5 dòng code, dễ gỡ lỗi. SSE là việc đánh bóng nửa ngày
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
+import logging
 import time
 import uuid
 
@@ -28,6 +30,7 @@ from app.api.deps import CurrentUser, current_user, graph_context
 from app.query.executor import data_max_timestamp
 
 router = APIRouter(prefix="/api", tags=["chat"])
+log = logging.getLogger("aes.investigation")
 
 
 # ── Thân yêu cầu ──────────────────────────────────────────────────────
@@ -109,6 +112,7 @@ def _doi_mo_hinh(kind: str | None, model: str | None) -> GraphContext:
 def chat(req: ChatRequest, user: CurrentUser = Depends(current_user),
          g: GraphContext = Depends(graph_context)) -> dict:
     t0 = time.perf_counter()
+    prompt_hash = hashlib.sha256(req.prompt.encode("utf-8")).hexdigest()[:12]
 
     # Người dùng chọn mô hình trên giao diện thì dựng lại bối cảnh với đúng mô
     # hình đó. Khoá API KHÔNG đi qua đây — registry tự tra trong .env.
@@ -116,6 +120,11 @@ def chat(req: ChatRequest, user: CurrentUser = Depends(current_user),
         g = _doi_mo_hinh(req.llm_provider, req.llm_model)
 
     session_id = req.session_id or str(uuid.uuid4())
+    log.info("investigation.start tenant=%s session=%s prompt_hash=%s "
+             "prompt_chars=%d sources=%d provider=%s model=%s",
+             user.tenant_id, session_id, prompt_hash, len(req.prompt),
+             len(req.source_systems), req.llm_provider or g.provider.name,
+             req.llm_model or g.provider.model)
     store.create_session(session_id, user.tenant_id, user.user_id,
                          title=req.prompt[:80])
 
@@ -139,6 +148,10 @@ def chat(req: ChatRequest, user: CurrentUser = Depends(current_user),
                      parent_run_id=parent)
     g.save = store.save_run
     state = run_graph(state, g)
+    log.info("investigation.plan_complete run=%s status=%s attempts=%d "
+             "llm_calls=%d tool_calls=%d next=%s",
+             state.run_id, state.status.value, state.plan_attempts,
+             state.llm_calls, len(state.tool_calls), state.next)
 
     _finish_turn(state, sess, g)
     store.write_audit(tenant_id=user.tenant_id, user_id=user.user_id,
@@ -146,6 +159,11 @@ def chat(req: ChatRequest, user: CurrentUser = Depends(current_user),
                       prompt=req.prompt, sql_executed=state.sql,
                       guardrail_verdict="passed" if state.sql else "",
                       latency_ms=int((time.perf_counter() - t0) * 1000))
+    log.info("investigation.done run=%s status=%s latency_ms=%d "
+             "result_rows=%s assessment=%s",
+             state.run_id, state.status.value,
+             int((time.perf_counter() - t0) * 1000),
+             (state.result or {}).get("row_count", 0), bool(state.assessment))
     return state.public()
 
 
@@ -168,6 +186,8 @@ def approve_run(run_id: str, req: ApproveRequest, bg: BackgroundTasks,
         raise HTTPException(
             409, f"lượt này đang ở trạng thái '{s.status.value}', "
                  f"không phải đang chờ duyệt")
+    log.info("investigation.approve_requested run=%s edited_sql=%s",
+             run_id, bool(req.edited_sql))
 
     g.save = store.save_run
     g.now = data_max_timestamp(user.tenant_id, host=g.ch_host, port=g.ch_port)
@@ -189,6 +209,8 @@ def approve_run(run_id: str, req: ApproveRequest, bg: BackgroundTasks,
     store.save_run(executing)
 
     def _work() -> None:
+        started = time.perf_counter()
+        log.info("investigation.approve_start run=%s", run_id)
         done = approve(s, g, approved_by=user.user_id,
                        edited_sql=req.edited_sql or "")
         _finish_turn(done, sess, g)
@@ -199,6 +221,10 @@ def approve_run(run_id: str, req: ApproveRequest, bg: BackgroundTasks,
                               "passed" if (done.guardrail or {}).get("passed")
                               else "blocked"),
                           row_count=(done.result or {}).get("row_count"))
+        log.info("investigation.approve_done run=%s status=%s latency_ms=%d "
+                 "result_rows=%s", run_id, done.status.value,
+                 int((time.perf_counter() - started) * 1000),
+                 (done.result or {}).get("row_count", 0))
 
     bg.add_task(_work)
     return {"run_id": run_id, "status": "executing"}

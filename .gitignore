@@ -11,3 +11,8 @@ node_modules/
 !*sample*.parquet.env
 data/mitre/_enterprise-attack-full.json
 .env
+
+# Docs revision and build artifacts
+docs/chapter2_cnpm_corrected/
+docs/chapter2_restructured/
+docs/chapter2_revision/

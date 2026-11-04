@@ -1,15 +1,19 @@
+
 FROM python:3.12-slim
 
 WORKDIR /app
 
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+# Install uv
+RUN pip install --no-cache-dir uv
 
+# Install dependencies
 COPY pyproject.toml uv.lock ./
 
-RUN uv sync
+RUN uv sync --frozen
 
-COPY app ./app
+# Copy the project resources used by the backend and its tooling.
+COPY . .
 
 EXPOSE 8000
 
-CMD ["uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload-dir", "/app/app", "--reload-dir", "/app/prompts"]

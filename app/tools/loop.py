@@ -16,6 +16,7 @@ Ba chi tiết quan trọng:
 from __future__ import annotations
 
 import json
+import logging
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -23,6 +24,8 @@ from app.llm.base import (LLMProvider, Message, ToolInvocation, ToolMode,
                           assistant, user)
 from app.tools.base import (ToolCallLog, ToolContext, ToolRegistry, ToolResult,
                             timed_run, validate_args)
+
+log = logging.getLogger("aes.investigation")
 
 
 @dataclass
@@ -105,11 +108,15 @@ def run_agent_loop(provider: LLMProvider, registry: ToolRegistry,
                                calls=calls, messages=convo, llm_calls=llm_calls)
 
         if inv is None:
+            log.info("investigation.agent_text turn=%d chars=%d", turn,
+                     len(raw_text))
             return LoopOutcome(status="text", text=raw_text, calls=calls,
                                messages=convo, llm_calls=llm_calls)
 
         tool = registry.get(inv.name)
         if tool is None:
+            log.warning("investigation.tool_unknown name=%s turn=%d", inv.name,
+                        turn)
             convo += [assistant(raw_text[:500]),
                       user(f"Không có công cụ '{inv.name}'. "
                            f"Các công cụ hợp lệ: {registry.names()}")]
@@ -120,11 +127,15 @@ def run_agent_loop(provider: LLMProvider, registry: ToolRegistry,
             # Lỗi tham số = lượt sửa, không phải ngoại lệ thoát ra.
             calls.append(ToolCallLog(turn, inv.name, inv.args, False, 0,
                                      "BAD_ARGS"))
+            log.warning("investigation.tool_invalid name=%s turn=%d",
+                        inv.name, turn)
             convo += [assistant(raw_text[:500]), user(err)]
             continue
 
         if tool.spec.terminal:
             calls.append(ToolCallLog(turn, inv.name, inv.args, True, 0))
+            log.info("investigation.tool_terminal name=%s turn=%d", inv.name,
+                     turn)
             return LoopOutcome(
                 status="submitted" if inv.name != "ask_clarification" else "clarify",
                 tool_name=inv.name, args=args, calls=calls,
@@ -133,6 +144,8 @@ def run_agent_loop(provider: LLMProvider, registry: ToolRegistry,
         res, ms = timed_run(tool, args, ctx)
         calls.append(ToolCallLog(turn, inv.name, inv.args, res.ok, ms,
                                  res.error_code))
+        log.info("investigation.tool name=%s turn=%d ok=%s duration_ms=%d "
+                 "error=%s", inv.name, turn, res.ok, ms, res.error_code or "-")
         convo += [assistant(raw_text[:500]),
                   user(f"Kết quả của {inv.name}:\n{res.content}")]
 

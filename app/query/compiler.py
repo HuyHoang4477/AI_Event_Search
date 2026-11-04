@@ -18,8 +18,9 @@ from functools import reduce
 
 from sqlglot import exp
 
-from app.query.catalog import CatalogColumn, SchemaCatalog, needs_k_anonymity
-from app.query.ir import Filter, Metric, QueryIR
+from app.query.catalog import (PRE_AGGREGATED_TABLES, CatalogColumn,
+                               SchemaCatalog, needs_k_anonymity)
+from app.query.ir import Filter, Having, Metric, QueryIR
 
 DIALECT = "clickhouse"
 
@@ -282,7 +283,37 @@ def compile_ir(ir: QueryIR, cat: SchemaCatalog, now: dt.datetime,
             this=exp.column("source_system"),
             expressions=[exp.Literal.string(x) for x in sorted(set(source_systems))]))
 
+    # Bộ lọc trên cột SỐ ĐO mà phiếu cũng đang cộng dồn ⇒ HAVING, không phải WHERE.
+    #
+    # ĐÃ VẤP (đo 04/11/2026): mô hình hay viết `filters: failures > 0` kèm
+    # `metrics: sum(failures) AS failures`. WHERE đó khiến ClickHouse báo
+    # ILLEGAL_AGGREGATION vì bí danh `failures` che mất cột gốc; mỗi lần như vậy
+    # tốn 1-3 lượt LLM sửa lại. Và kể cả khi chạy được, WHERE lọc từng PHÚT
+    # chứ không lọc tổng theo nhóm (ra 30 thay vì 87 trong checklist) — sai ý
+    # câu "IP có cả đăng nhập hỏng lẫn thành công". Ý định thật là HAVING.
+    moved: list[Having] = []
+    kept: list[Filter] = []
+    _hop = {"gt", "gte", "lt", "lte", "eq"}
     for f in ir.filters:
+        col = cat.column(table, f.field)
+        # Trên bảng SỰ KIỆN thô, lọc từng dòng theo số đo là hợp lệ (vd. chỉ cộng
+        # các sự kiện có source_bytes > 1000) nên KHÔNG đổi nghĩa. Chỉ chuyển khi
+        # bảng đã đếm sẵn theo phút, hoặc khi bí danh trùng tên cột (WHERE sẽ lỗi).
+        dem_san = table in PRE_AGGREGATED_TABLES
+        m = next((m for m in ir.metrics if m.alias == f.field
+                  or (dem_san and m.field == f.field
+                      and m.agg in {"sum", "max", "min", "avg"})),
+                 None)
+        if (m is not None and f.op in _hop and col is not None
+                and col.role == "measure"
+                and isinstance(f.value, (int, float)) and not isinstance(f.value, bool)):
+            moved.append(Having(metric_alias=m.alias, op=f.op, value=float(f.value)))
+            notes.append(f"bộ lọc '{f.field} {f.op} {f.value}' trên số đo đã cộng "
+                         f"dồn được chuyển thành HAVING {m.alias}")
+        else:
+            kept.append(f)
+
+    for f in kept:
         if f.field == "tenant_id":
             raise CompileError(
                 "không được lọc trên 'tenant_id': khách hàng được xác định từ "
@@ -295,7 +326,7 @@ def compile_ir(ir: QueryIR, cat: SchemaCatalog, now: dt.datetime,
 
     # ── HAVING: điều kiện của phiếu + k-anonymity BẮT BUỘC ──────────
     havings: list[exp.Expression] = []
-    for h in ir.having:
+    for h in [*ir.having, *moved]:
         cmp = {"gt": exp.GT, "gte": exp.GTE, "lt": exp.LT,
                "lte": exp.LTE, "eq": exp.EQ}[h.op]
         havings.append(cmp(this=exp.column(h.metric_alias),

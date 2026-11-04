@@ -14,11 +14,15 @@ Hai đường thực thi, cố ý tách hẳn nhau:
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
+import logging
 import time
 from functools import lru_cache
 
 from app.config import settings
 from app.query.results import AggregateResult, RowResult
+
+log = logging.getLogger("aes.investigation")
 
 
 class QueryError(RuntimeError):
@@ -56,8 +60,16 @@ def _client(user: str, password: str, host: str, port: int):
     #
     # Bài học: một lớp phòng vệ chỉ "hoạt động" khi nó không làm gì cả thì
     # không phải một lớp phòng vệ.
+    #
+    # ĐÃ VẤP (đo 04/11/2026): client này được chia sẻ giữa mọi luồng (lru_cache),
+    # còn clickhouse_connect mặc định gắn MỘT session_id cho cả client và
+    # ClickHouse cấm hai truy vấn đồng thời trong cùng một session. Trình duyệt
+    # mở dashboard bằng 6 request song song ⇒ 25/30 lời gọi trả HTTP 400
+    # "Attempt to execute concurrent queries within the same session".
+    # Các tài khoản phục vụ là readonly nên không cần session; tắt session_id.
     return clickhouse_connect.get_client(
         host=host, port=port, username=user, password=password,
+        autogenerate_session_id=False,
     )
 
 
@@ -66,11 +78,20 @@ def _run(sql: str, user: str, password: str, host: str | None, port: int | None)
                      host or settings.clickhouse_host,
                      port or settings.clickhouse_port)
     t0 = time.perf_counter()
+    sql_hash = hashlib.sha256(sql.encode("utf-8")).hexdigest()[:12]
+    log.info("investigation.query_start sql_hash=%s sql_chars=%d", sql_hash,
+             len(sql))
     try:
         res = client.query(sql)
     except Exception as e:  # noqa: BLE001
+        log.warning("investigation.query_failed sql_hash=%s error_type=%s",
+                    sql_hash, type(e).__name__)
         raise QueryError(_clean(e)) from None
-    return res, int((time.perf_counter() - t0) * 1000)
+    elapsed = int((time.perf_counter() - t0) * 1000)
+    log.info("investigation.query_done sql_hash=%s rows=%d columns=%d "
+             "elapsed_ms=%d", sql_hash, len(res.result_rows),
+             len(res.column_names), elapsed)
+    return res, elapsed
 
 
 def run_aggregate(sql: str, tenant: str, *,
@@ -119,17 +140,37 @@ def run_rows(sql: str, tenant: str, *,
     )
 
 
+_NOW_TTL = 30.0
+_now_cache: dict[tuple, tuple[float, dt.datetime]] = {}
+
+
+def invalidate_now_cache(tenant: str | None = None) -> None:
+    """Xoá bộ đệm "bây giờ" — gọi sau khi nạp dữ liệu mới."""
+    for k in [k for k in _now_cache if tenant is None or k[0] == tenant]:
+        _now_cache.pop(k, None)
+
+
 def data_max_timestamp(tenant: str, *, host: str | None = None,
                        port: int | None = None) -> dt.datetime:
     """Sự kiện mới nhất trong bảng — dùng làm "bây giờ" (mục 4.4).
 
     Dữ liệu là log lịch sử, nên tính "24 giờ qua" theo giờ máy tính sẽ trả về
     rỗng. Neo vào sự kiện mới nhất thì câu hỏi vẫn có nghĩa.
+
+    Có bộ đệm 30 giây theo khách hàng: `max(timestamp)` quét cả bảng (khoá sắp
+    xếp bắt đầu bằng event_category) và từng được gọi ở MỖI request chat, MỖI
+    lần duyệt và 5 lần mỗi lần mở dashboard. Nạp dữ liệu mới thì xoá đệm.
     """
+    key = (tenant, host, port)
+    hit = _now_cache.get(key)
+    if hit and time.monotonic() - hit[0] < _NOW_TTL:
+        return hit[1]
     user, password = settings.clickhouse_ai_credentials(tenant)
     res, _ = _run("SELECT max(timestamp) FROM soc.soc_unified_events",
                   user, password, host, port)
     v = res.result_rows[0][0] if res.result_rows else None
     if v is None:
         return dt.datetime.now(dt.timezone.utc)
-    return v if v.tzinfo else v.replace(tzinfo=dt.timezone.utc)
+    v = v if v.tzinfo else v.replace(tzinfo=dt.timezone.utc)
+    _now_cache[key] = (time.monotonic(), v)
+    return v

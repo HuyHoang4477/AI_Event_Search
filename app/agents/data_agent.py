@@ -18,6 +18,8 @@ chặn — không phải ba cơ chế riêng.
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
+import logging
 import pathlib
 from dataclasses import dataclass, field
 from typing import Any
@@ -33,6 +35,7 @@ from app.tools.data_tools import build_data_registry
 from app.tools.loop import run_agent_loop
 
 PROMPTS = pathlib.Path(__file__).resolve().parents[2] / "prompts"
+log = logging.getLogger("aes.investigation")
 
 
 @dataclass
@@ -77,6 +80,10 @@ def plan(prompt: str, provider: LLMProvider, *,
          max_repairs: int = 2) -> PlanResult:
     cfg = cfg or default_settings
     cat = cat or get_catalog()
+    log.info("investigation.data_plan_start prompt_hash=%s prompt_chars=%d "
+             "tenant=%s provider=%s max_repairs=%d",
+             hashlib.sha256(prompt.encode("utf-8")).hexdigest()[:12],
+             len(prompt), tenant, provider.name, max_repairs)
     registry = build_data_registry()
 
     ctx = ToolContext(tenant=tenant, catalog=cat, now=now,
@@ -118,12 +125,16 @@ def plan(prompt: str, provider: LLMProvider, *,
     llm_calls = 0
 
     for attempt in range(1, max_repairs + 2):
+        log.info("investigation.data_plan_attempt attempt=%d/%d", attempt,
+                 max_repairs + 1)
         out = run_agent_loop(provider, registry, messages, ctx,
                              max_tool_calls=cfg.data_agent_max_tool_calls)
         all_calls += out.calls
         llm_calls += out.llm_calls
 
         if out.status == "clarify":
+            log.info("investigation.data_plan_clarify attempt=%d tool_calls=%d",
+                     attempt, len(out.calls))
             return PlanResult(status="clarify",
                               question=out.args.question,
                               suggestions=list(out.args.suggestions),
@@ -131,6 +142,9 @@ def plan(prompt: str, provider: LLMProvider, *,
                               tool_calls=all_calls)
 
         if out.status != "submitted":
+            log.warning("investigation.data_plan_loop_failed attempt=%d "
+                        "status=%s tool_calls=%d", attempt, out.status,
+                        len(out.calls))
             return PlanResult(status="failed",
                               error=out.text or f"vòng lặp kết thúc: {out.status}",
                               attempts=attempt, llm_calls=llm_calls,
@@ -141,6 +155,8 @@ def plan(prompt: str, provider: LLMProvider, *,
         # ── Lớp 1 ───────────────────────────────────────────────────
         rep = validate_ir(ir, cat, max_limit=cfg.max_limit,
                           require_time_bound=cfg.require_time_bound)
+        log.info("investigation.guardrail_ir attempt=%d passed=%s violations=%d",
+                 attempt, rep.passed, len(rep.violations))
         if not rep.passed:
             if rep.has_fatal or attempt > max_repairs:
                 return PlanResult(status="failed", ir=ir, guardrail=rep,
@@ -159,6 +175,8 @@ def plan(prompt: str, provider: LLMProvider, *,
                                   max_limit=cfg.max_limit,
                                   source_systems=source_systems)
         except CompileError as e:
+            log.warning("investigation.compile_failed attempt=%d error=%s",
+                        attempt, str(e)[:200])
             if attempt > max_repairs:
                 return PlanResult(status="failed", ir=ir, error=str(e),
                                   attempts=attempt, llm_calls=llm_calls,
@@ -172,6 +190,9 @@ def plan(prompt: str, provider: LLMProvider, *,
         # thứ quyết định kết quả có được vào prompt hay không.
         rep3 = assert_aggregate_only(compiled.sql, cat, ir.table,
                                      k_anonymity_min=cfg.k_anonymity_min)
+        log.info("investigation.guardrail_aggregate attempt=%d passed=%s "
+                 "violations=%d table=%s", attempt, rep3.passed,
+                 len(rep3.violations), ir.table)
         if not rep3.passed:
             if rep3.has_fatal or attempt > max_repairs:
                 return PlanResult(status="failed", ir=ir, compiled=compiled,
@@ -184,8 +205,37 @@ def plan(prompt: str, provider: LLMProvider, *,
                 "{errors}", rep3.repair_message()))]
             continue
 
+        # ── Chạy thử tự động (không tốn lượt LLM) ───────────────────
+        # Trước đây tác tử phải tự gọi `preview_query` — thêm 1-5 lượt LLM mỗi
+        # câu hỏi. Giờ hệ thống tự kiểm tra phiếu bằng EXPLAIN; lỗi ClickHouse (cột sai, sai
+        # kiểu...) quay lại thành một lượt SỬA như mọi lỗi khác, còn câu hợp lệ
+        # thì đi thẳng tới chốt duyệt.
+        from app.query.executor import QueryError, run_aggregate
+        try:
+            # EXPLAIN PLAN: ClickHouse phân giải cột/hàm/bí danh và báo lỗi như
+            # ILLEGAL_AGGREGATION nhưng KHÔNG thực thi — không nhân đôi chi phí
+            # của truy vấn nặng trên bảng sự kiện thô.
+            run_aggregate(
+                "EXPLAIN PLAN " + compiled.sql.rstrip().rstrip(";"),
+                tenant, verified=True, provenance="signal_probe",
+                host=ch_host, port=ch_port)
+        except QueryError as e:
+            log.warning("investigation.auto_preview_failed attempt=%d error=%s",
+                        attempt, str(e)[:200])
+            if attempt > max_repairs:
+                return PlanResult(status="failed", ir=ir, compiled=compiled,
+                                  error=f"ClickHouse từ chối: {e}",
+                                  attempts=attempt, llm_calls=llm_calls,
+                                  tool_calls=all_calls)
+            messages = messages + [user(repair_tpl.replace(
+                "{errors}", f"ClickHouse từ chối câu truy vấn của phiếu: {e}"))]
+            continue
+
         merged = GuardrailReport(checks=rep.checks + rep3.checks,
                                  canonical_sql=rep3.canonical_sql)
+        log.info("investigation.data_plan_ready attempt=%d table=%s "
+                 "projections=%d group_keys=%d", attempt, ir.table,
+                 len(compiled.projections), len(compiled.group_keys))
         return PlanResult(status="ready", ir=ir, compiled=compiled,
                           guardrail=merged, attempts=attempt,
                           llm_calls=llm_calls, tool_calls=all_calls)

@@ -34,6 +34,8 @@ YAML chạy, không có lời gọi AI nào.
 
 from __future__ import annotations
 
+import hashlib
+import logging
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -44,6 +46,7 @@ from app.db.engine import fetch_all, fetch_one
 from app.query.catalog import get_catalog
 
 router = APIRouter(prefix="/api/mapping", tags=["mapping"])
+log = logging.getLogger("aes.mapping")
 
 # Cột hệ thống TỰ điền, khách hàng không ánh xạ vào được.
 TU_DIEN = {"tenant_id", "ingested_at", "parser_version",
@@ -350,6 +353,14 @@ def propose(req: ProposeRequest,
     ⚠️ Nếu `include_samples` bật và đang dùng LLM đám mây thì vài giá trị mẫu
     CÓ đi ra ngoài. Giao diện nói rõ điều đó ngay cạnh nút.
     """
+    request_hash = hashlib.sha256(
+        repr([(f.name, f.samples if req.include_samples else [])
+              for f in req.fields]).encode("utf-8")
+    ).hexdigest()[:12]
+    log.info("mapping.propose.start tenant=%s fields=%d include_samples=%s "
+             "request_hash=%s", user.tenant_id, len(req.fields),
+             req.include_samples, request_hash)
+
     cat = get_catalog()
     cot = [c for c in cat.columns_of("soc_unified_events")
            if c.name not in TU_DIEN]
@@ -364,8 +375,14 @@ def propose(req: ProposeRequest,
                 "confidence": "cao", "reason": "khớp tên thông dụng",
                 "source": "luật"}
                for f in req.fields if luat.get(f.name)]
+    log.info("mapping.propose.rule_pass tenant=%s rule_mapped=%d ai_candidates=%d "
+             "rule_fields=%s ai_fields=%s", user.tenant_id, len(ket_qua),
+             len(can_ai), [f.name for f in req.fields if luat.get(f.name)],
+             [f.name for f in can_ai])
 
     if not can_ai:
+        log.info("mapping.propose.done tenant=%s used_ai=False mappings=%d",
+                 user.tenant_id, len(ket_qua))
         return {"mappings": ket_qua, "used_ai": False,
                 "notes": "Mọi trường đều khớp bằng luật, không cần gọi AI."}
 
@@ -378,7 +395,6 @@ def propose(req: ProposeRequest,
         f"- {f.name}" + (f"  ví dụ: {', '.join(f.samples[:3])}"
                          if req.include_samples and f.samples else "")
         for f in can_ai)
-
     from app.llm.base import LLMError, system, user as user_msg
     from app.llm.registry import build_provider
 
@@ -395,16 +411,28 @@ def propose(req: ProposeRequest,
         "4. `reason` viết tiếng Việt, ngắn gọn, nói vì sao khớp.\n"
         "5. `confidence`: cao khi tên VÀ giá trị mẫu đều khớp; thấp khi chỉ "
         "đoán theo tên viết tắt.")
+    log.info("mapping.propose.prompt tenant=%s catalog_columns=%d "
+             "candidate_fields=%d prompt_chars=%d sample_values_sent=%s",
+             user.tenant_id, len(cot), len(can_ai), len(sys_text) + len(mo_ta),
+             req.include_samples)
 
     try:
+        log.info("mapping.propose.llm.start tenant=%s provider_configured=True",
+                 user.tenant_id)
         res = build_provider().structured(
             [system(sys_text),
              user_msg("Các trường cần ánh xạ:\n" + mo_ta)],
             KetQuaDeXuat)
         parsed: KetQuaDeXuat = res.parsed
+        log.info("mapping.propose.llm.result tenant=%s provider=%s model=%s "
+                 "attempts=%d latency_ms=%d returned_mappings=%d repair_count=%d",
+                 user.tenant_id, res.provider, res.model, res.attempts,
+                 res.latency_ms, len(parsed.mappings), len(res.repair_log))
     except LLMError as e:
         # AI hỏng không được làm hỏng cả màn hình: phần đoán bằng luật vẫn
         # dùng được, người dùng ánh xạ tay phần còn lại.
+        log.warning("mapping.propose.llm.failed tenant=%s error_type=%s "
+                    "error=%s", user.tenant_id, type(e).__name__, str(e)[:200])
         return {"mappings": ket_qua, "used_ai": False,
                 "error": str(e)[:200],
                 "notes": "Không gọi được AI. Phần đoán bằng luật vẫn dùng "
@@ -421,6 +449,12 @@ def propose(req: ProposeRequest,
                         "confidence": m.confidence, "reason": m.reason,
                         "source": "AI"})
 
+    accepted = len(ket_qua)
+    log.info("mapping.propose.done tenant=%s used_ai=True mappings=%d "
+             "accepted_ai_mappings=%d rejected_or_duplicate=%d",
+             user.tenant_id, accepted, accepted - len([x for x in ket_qua
+             if x.get("source") == "luật"]), len(parsed.mappings) -
+             (accepted - len([x for x in ket_qua if x.get("source") == "luật"])))
     return {"mappings": ket_qua, "used_ai": True,
             "sent_samples": req.include_samples,
             "notes": parsed.notes}

@@ -351,10 +351,41 @@ def run_text(rule: MappingRule, lines, year_hint: int | None = None):
 
 def run_records(rule: MappingRule, records, year_hint: int | None = None):
     """Chạy quy tắc trên nguồn JSONL/CSV (trường đã có sẵn tên)."""
+    import json
+
     parser = Parser(rule)
     mapper = Mapper(rule, year_hint)
+    records = list(records)
+    if records and all(isinstance(rec, str) for rec in records):
+        text = "\n".join(records).lstrip("\ufeff \t\r\n")
+        decoder = json.JSONDecoder()
+        decoded: list[dict[str, Any]] = []
+        pos = 0
+        while pos < len(text):
+            while pos < len(text) and text[pos].isspace():
+                pos += 1
+            if pos >= len(text):
+                break
+            try:
+                value, pos = decoder.raw_decode(text, pos)
+            except json.JSONDecodeError as e:
+                raise MappingError(
+                    f"JSON record không hợp lệ gần vị trí {e.pos}: {e.msg}"
+                ) from None
+            values = value if isinstance(value, list) else [value]
+            for value in values:
+                if not isinstance(value, dict):
+                    raise MappingError(
+                        f"JSON record phải là object, không phải "
+                        f"{type(value).__name__}")
+                decoded.append(value)
+        records = decoded
     rows = []
     for n, rec in enumerate(records, 1):
+        if not isinstance(rec, dict):
+            raise MappingError(
+                f"dòng JSONL {n} phải là object JSON, "
+                f"không phải {type(rec).__name__}")
         mapper.stats.total += 1
         mapper.stats.parsed += 1
         rows.append(mapper.map_row(parser.parse_record(rec, n)))

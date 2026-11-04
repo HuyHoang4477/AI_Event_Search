@@ -11,6 +11,7 @@ services:
     environment:
       APP_ENV: development
 
+      # Use Docker service names and container ports, not host ports.
       CLICKHOUSE_HOST: clickhouse
       CLICKHOUSE_PORT: 8123
       CLICKHOUSE_DATABASE: soc
@@ -35,11 +36,13 @@ services:
     volumes:
       - ./app:/app/app
       - ./database:/app/database
+      - ./prompts:/app/prompts
       - ./pyproject.toml:/app/pyproject.toml
       - ./uv.lock:/app/uv.lock
     command: >-
       sh -c "uv run python -m app.db.migrate &&
-      uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+      uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+      --reload-dir /app/app --reload-dir /app/prompts"
 
   frontend:
     build:
@@ -73,6 +76,16 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+
+  cloudbeaver:
+    image: dbeaver/cloudbeaver:latest
+    container_name: ai-event-search-cloudbeaver
+    ports:
+      - "8978:8978"
+    volumes:
+      - cloudbeaver_data:/opt/cloudbeaver/workspace
+    depends_on:
+      - postgres
 
   clickhouse:
     image: docker.io/clickhouse/clickhouse-server:latest
@@ -118,3 +131,4 @@ services:
 volumes:
   ch_data:
   pg_data:
+  cloudbeaver_data:

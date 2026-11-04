@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import datetime as _dt
 import logging
+import os
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -29,11 +30,19 @@ from app.api import (routes_auth, routes_chat, routes_dashboard,
 from app.config import settings
 from app.api import routes_identity
 from app.api import routes_users
+from app.api import routes_collectors
 from app.llm.base import LLMUnavailable
 from app.query.executor import QueryError
 from app.query.results import PrivacyViolation
 
 log = logging.getLogger("aes")
+log.setLevel(os.getenv("LOG_LEVEL", "INFO").upper())
+if not log.handlers:
+    _handler = logging.StreamHandler()
+    _handler.setFormatter(logging.Formatter(
+        "%(asctime)s %(levelname)s %(name)s: %(message)s"))
+    log.addHandler(_handler)
+log.propagate = False
 
 # Mốc khởi động — giúp phân biệt tiến trình mới với tiến trình cũ còn sót.
 _KHOI_DONG = _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds")
@@ -66,6 +75,7 @@ app.include_router(routes_sources.router)
 app.include_router(routes_ingest.router)
 app.include_router(routes_mapping.router)
 app.include_router(routes_dashboard.router)
+app.include_router(routes_collectors.router)
 
 
 @app.middleware("http")
@@ -145,6 +155,15 @@ def health() -> dict:
             "env": settings.app_env,
             "endpoints": _dem_endpoint(),
             "started_at": _KHOI_DONG}
+
+
+@app.on_event("startup")
+def _warm_up_llm() -> None:
+    """Làm nóng DNS/kết nối LLM ở luồng nền để câu hỏi đầu tiên không trả ~8 giây."""
+    import threading
+
+    from app.api.deps import warm_up
+    threading.Thread(target=warm_up, name="llm-warmup", daemon=True).start()
 
 
 @app.get("/api/health/detail")

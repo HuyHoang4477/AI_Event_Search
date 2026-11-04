@@ -207,6 +207,12 @@ export async function dashTop(field = "source_ip", limit = 10, hours = 24) {
   return data.items ?? [];
 }
 
+/** Cả trang Tổng quan trong một lần gọi (thay cho 6 request riêng). */
+export async function dashOverview(hours = 24, field = "source_ip") {
+  const { data } = await apiClient.get("/api/dashboard/overview", { params: { hours, field } });
+  return data;
+}
+
 export async function dashRecent(limit = 8) {
   const { data } = await apiClient.get("/api/dashboard/recent", { params: { limit } });
   return data.items ?? [];

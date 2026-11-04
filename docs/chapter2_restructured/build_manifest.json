@@ -1,0 +1,30 @@
+{
+  "output": "C:\\Users\\huyho\\Downloads\\AI_Event_Search_Bao_cao\\Chuong_2\\01_Bao_cao\\Chuong_2_Phan_tich_va_Thiet_ke_he_thong.docx",
+  "figures": 23,
+  "tables": 21,
+  "placed": [
+    "uc_00_tong_quat",
+    "uc_01_xac_thuc",
+    "uc_02_quan_tri",
+    "uc_03_dieu_tra",
+    "uc_04_phe_duyet",
+    "uc_05_giam_sat",
+    "uc_06_chuan_bi_du_lieu",
+    "uc_07_quan_ly_du_lieu",
+    "ad_01_dang_nhap",
+    "ad_02_dieu_tra",
+    "ad_03_nap_du_lieu",
+    "cl_01_phan_tich",
+    "st_01_luot_dieu_tra",
+    "cp_01_kien_truc",
+    "sq_01_xac_thuc",
+    "sq_02_lap_ke_hoach",
+    "sq_03_phe_duyet",
+    "sq_04_gia_nhap",
+    "sq_05_nap_du_lieu",
+    "cl_02_thiet_ke",
+    "er_01_nghiep_vu",
+    "er_02_xac_thuc",
+    "dp_01_trien_khai"
+  ]
+}

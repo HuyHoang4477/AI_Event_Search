@@ -1,0 +1,736 @@
+LỜI NÓI ĐẦU
+Ngày nay, với sự phát triển về mọi mặt trong xã hội đặc biệt là trong lĩnh vực công nghệ thông tin thì các sản phẩm khoa học công nghệ dần được đưa vào ứng dụng trong đời sống sản xuất và đời sống sinh hoạt của con người. Sự kết hợp các tính năng ưu việt của máy tính, điện thoại thông minh, cảm biến với các thiết bị điện … đã đem lại cho con người những trải nghiệm tuyệt vời về một thế giới tự động hóa. Những tiện ích đó đã góp phần làm cho chất lượng cuộc sống ngày một được nâng cao, nhu cầu về hưởng thụ của con người ngày càng được cải thiện. Một trong những ý tưởng được phát triển ứng dụng và được nhiều người quan tâm đến trong thời gian gần đây là “nhà thông minh”. Với tính năng hiện đại và thuận tiện của nó đem lại nên hiện nay các ngôi nhà thông minh ngày càng được đưa vào sử dụng rộng rãi trong thực tế, không chỉ áp dụng với các căn biệt thự, nhà chung cư … mà ý tưởng này còn có thể được mở rộng ứng dụng cho những ngôi nhà dân dụng với mức chi phí trung bình. Từ nhu cầu thực tế muốn ước mơ về sử dụng thiết bị điện dân dụng tự động đến với mọi người, đồ án của chúng em đề xuất và xây dựng đề tài “Xây dựng hệ thống điều khiển nhà thông minh”. 
+Tuy nhiên, do kinh nghiệm và thời gian còn hạn chế nên chức năng của đề tài chưa hoàn thiện. Do vậy chúng em rất mong những góp ý của quý thầy cô và toàn thể các bạn sinh viên. 
+Chúng em xin chân thành cảm ơn thầy giáo Ths. Lê Đức Thuận, người đã trực tiếp hướng dẫn và hỗ trợ chúng em về kiến thức, tài liệu, cơ sở vật chất để nhóm em có thể hoàn thành tốt đề tài này.
+
+ Hà Nội, ngày 20 tháng 0 năm 2022
+ Nhóm sinh viên thực hiện 
+
+MỤC LỤC
+LỜI NÓI ĐẦU	ii
+DANH MỤC KÝ HIỆU VÀ CHỮ VIẾT TẮT	v
+DANH MỤC TỪ TIẾNG ANH	vi
+DANH MỤC HÌNH ẢNH	vii
+DANH MỤC BẢNG BIỂU	x
+CHƯƠNG 1.	LÝ THUYẾT TỔNG QUAN	1
+1.1	Tình hình phát triển và nghiên cứu	1
+1.2	Các sản phẩm đang có mặt trên thị trường	1
+1.2.1	Tổng quan	1
+1.2.2	Nhà thông minh có dây	1
+1.2.3	Nhà thông minh không dây	1
+1.2.4	Nhà thông minh không dây Zigbee	1
+1.2.5	Nhà thông minh không dây wifi	2
+1.2.6	Nhà thông minh không dây Bluetooth Mesh	2
+1.2.7	Sản phẩm thực tế trên thị trường	2
+1.2.8	Đánh giá	3
+1.3	Sản phẩm dự kiến	3
+1.3.1	Đặc điểm	3
+1.3.2	Các chức năng	3
+1.3.3	Ưu điểm	4
+1.4	Các thiết bị	5
+1.4.1	Phần cứng	5
+1.4.2	Phần mềm	13
+CHƯƠNG 2.	PHÂN TÍCH VÀ THIẾT KẾ HỆ THỐNG	19
+2.1	Phân tích	19
+2.1.1	Chức năng	19
+2.1.2	Biểu đồ ca sử dụng	27
+2.1.3	Biểu đồ hoạt động	30
+2.2	Thiết kế	32
+2.2.1	Biểu đồ triển khai	32
+2.2.2	Sơ đồ mạch điện	33
+2.2.3	Thuật toán xử lý	36
+CHƯƠNG 3.	THỰC NGHIỆM	37
+3.1	Sản phẩm thực tế	37
+3.1.1	Sản phẩm mô phỏng	37
+3.1.2	Phần mềm mô phỏng	41
+3.2	Kịch bản thử nghiệm	43
+3.2.1	Thử nghiệm chức năng	43
+3.2.2	Thử nghiệm độ ổn định và tốc độ phản hồi	45
+3.3	Đánh giá	46
+KẾT LUẬN	47
+a.	Kết quả đạt được	47
+b.	Tính ứng dụng của đề tài	47
+c.	Những mặt hạn chế	47
+d.	Phương hướng phát triển	47
+TÀI LIỆU THAM KHẢO	49
+PHỤ LỤC: Dữ liệu thử nghiệm sự ổn định và tốc độ phản hồi	50
+
+DANH MỤC KÝ HIỆU VÀ CHỮ VIẾT TẮT
+
+DANH MỤC TỪ TIẾNG ANH
+
+DANH MỤC HÌNH ẢNH
+Hình 1.1 Mạch phát triển ESP32-C3	5
+Hình 1.2 Cảm biến chiếu sáng	6
+Hình 1.3 Cảm biến chạm	6
+Hình 1.4 Cảm biến chuyển động SR501	7
+Hình 1.5 Bộ đọc thẻ RFID MFRC522	8
+Hình 1.6 Cảm biến độ ẩm DHT11	10
+Hình 1.7 Màn hình LCD1602 và mô đun chuyển i2c	11
+Hình 1.8 Khóa cửa	12
+Hình 1.9 Mô đun Rơ le	12
+Hình 1.10 Mạch hạ áp DC 3A LM2596S	13
+Hình 2.1 Usecase tổng quát	27
+Hình 2.2 Usecase chức năng điều khiển thiết bị chiếu sáng bằng thiết bị di động	27
+Hình 2.3 Usecase chức năng điều khiển thiết bị chiếu sáng bằng công tắc thông minh	27
+Hình 2.4 Usecase chức năng điều khiển thiết bị chiếu sáng bằng cảm biến chuyển động	28
+Hình 2.5 Usecase chức năng điều khiển thiết bị chiếu sáng bằng cảm biến ánh sáng	28
+Hình 2.6 Usecase chức năng điều khiển thiết bị khóa cửa bằng thiết bị di động	28
+Hình 2.7 Usecase chức năng điều khiển thiết bị khóa cửa bằng thiết bị RFID	29
+Hình 2.8 Usecase chức năng điều khiển quạt bằng thiết bị di động	29
+Hình 2.9 Usecase chức năng điều khiển quạt bằng cảm biến nhiệt độ, độ ẩm	29
+Hình 2.10 Biểu đồ hoạt động chức năng điều khiển thiết bị qua thiết bị di động	30
+Hình 2.11 Biểu đồ hoạt động chức năng điều khiển thiết bị qua cảm biến	30
+Hình 2.12 Biểu đồ hoạt động điều khiển khóa cửa bằng thẻ RFID	31
+Hình 2.13 Biểu đồ hoạt động thêm thẻ mở khóa cửa	31
+Hình 2.14 Biểu đồ hoạt động xóa thẻ khóa cửa	32
+Hình 2.15 Biểu đồ triển khai hệ thống	32
+Hình 2.16 Mạch nguyên lý đèn và cảm biến chuyển động	33
+Hình 2.17 Mạch nguyên lý đèn chiếu sáng	33
+Hình 2.18 Mạch nguyên lý cảm biến chuyển động	33
+Hình 2.19 Mạch nguyên lý khối nguồn	34
+Hình 2.20 Mạch nguyên lý cảm biến môi trường	34
+Hình 2.21 Mạch nguyên lý điều khiển quạt và đèn	34
+Hình 2.22 Mạch nguyên lý điều khiển khóa cửa	35
+Hình 2.23 Mạch nguyên lý công tắc thông minh	35
+Hình 2.24 Lưu đồ thuật toán xử lý của thiết bị	36
+Hình 3.1 Mặt trước của mô hình	37
+Hình 3.2 Mặt trên của mô hình	37
+Hình 3.3 Hệ thống nguồn điện cấp cho mô hình	38
+Hình 3.4 Trạng thái bật đèn của mô hình	38
+Hình 3.5 Khóa cửa và đầu đọc RFID	39
+Hình 3.6 Trạng thái mở khóa thành công	39
+Hình 3.7 Trạng thái thẻ mở cửa không hợp lệ	40
+Hình 3.8 Nhiệt độ, độ ẩm hiện tại	40
+Hình 3.9 Hệ thống điều khiển quạt thông gió	41
+Hình 3.10 Hệ thống điều khiển khóa cửa	41
+Hình 3.11 Hệ thống theo dõi môi trường	42
+Hình 3.12 Hệ thống điều khiển đèn	42
+
+
+
+
+DANH MỤC BẢNG BIỂU
+Bảng 2.1 Bảng phân tích điều khiển thiết bị chiếu sáng bằng thiết bị di động	19
+Bảng 2.2 Bảng phân tích điều khiển thiết bị chiếu sáng bằng công tắc thông minh	20
+Bảng 2.3 Bảng phân tích điều khiển thiết bị chiếu sáng tự động bằng cảm biến	21
+Bảng 2.4 Bảng phân tích chức năng mở khóa cửa bằng thiết bị di động	22
+Bảng 2.5 Bảng phân tích chức năng mở khóa cửa bằng thẻ RFID	23
+Bảng 2.6 Điều khiển quạt bằng thiết bị di động	25
+Bảng 2.7 Điều khiển thiết bị quạt bằng cảm biến môi trường	26
+Bảng 3.1 Thử nghiệm chức năng mở khóa cửa	43
+Bảng 3.2 Thử nghiệm chức năng thêm, xóa thẻ	44
+Bảng 3.3 Thử nghiệm chức năng điều khiển thiết bị chiếu sáng	44
+Bảng 3.4 Thử nghiệm chức năng điều khiển quạt	45
+Bảng  3.5 Bảng kết quả thử nghiệm độ ổn định và tốc độ phản hồi	45
+
+
+LÝ THUYẾT TỔNG QUAN
+Tình hình phát triển và nghiên cứu 
+Thiết kế mô hình gồm các thiết bị chiếu sáng, thiết bị khóa cửa, thiết bị điều khiển quạt, thiết bị cảm biến nhiệt độ, độ ẩm, ánh sáng và thiết bị cảm biến chuyển động.
+Hoàn thành mô đun giao tiếp và điều khiển giữa các thiết bị IOT 
+Hoàn thành mô đun mã hóa đầu cuối giữa các mạch vi điều khiển
+Thử nghiệm điều khiển thiết bị qua internet sử dụng giao thức MQTT 
+Các sản phẩm đang có mặt trên thị trường
+Tổng quan
+Trên thị trường hiện nay có rất nhiều sản phẩm nhà thông minh tự động. Nhìn chung, các giải pháp có thể phân thành các loại chính bao gồm giải pháp có dây và giải pháp không dây. Các giao thức chính trong giải pháp không dây bao gồm Zigbee, Wifi và Bluetooth Mesh.
+Nhà thông minh có dây
+Sử dụng dây dẫn làm kênh truyền dữ liệu.
+Sử dụng LAN, CAN, RS485 làm giao thức truyền tin.
+Các thiết bị thường cố định, được thi công bởi chuyên gia.
+Nhà thông minh không dây
+Các phần mềm hoạt động đa dạng dựa vào các giao thức được thiết kế dưới dạng mạng cấu trúc mạng vô tuyến.
+Với tính năng tạo ra mạng lưới cảm biến lớn tạo nên sự liên kết vô cùng chặt chẽ giữa các hệ thống quản lý, giám sát và chủ nhân của ngôi nhà. Với hệ thống điều khiển không dây, ngồi một chỗ vẫn có khả năng tương tác với các thiết bị điện, máy lạnh, ti vi… một cách linh hoạt.
+Nhà thông minh không dây Zigbee
+	Zigbee là giao thức không dây được sử dụng phổ biến cho nhà thông minh hiện nay. Các thiết bị trong mạng Zigbee dùng tín hiệu kỹ thuật vô tuyến cho các mạng cá nhân. Zigbee hoạt động dựa trên tiêu chuẩn kỹ thuật IEEE 802.15.4. 
+	Nhà thông minh sử dụng công nghệ mạng Zigbee giúp kết nối quản lý và cung cấp giải pháp thông minh cho gia đình. Công nghệ Zigbee có khả năng bảo mật tốt, đảm bảo an toàn cho hệ thống, dễ dàng kết nối mở rộng các thiết bị kết nối, người dùng có thể kết nối nhiều thiết bị mà vẫn hoạt động được tốt.
+Nhà thông minh không dây wifi
+	Wifi là một công nghệ mạng không dây, sử dụng sóng vô tuyến giống như sóng điện thoại, radio và truyền hình. Ngoài ra wifi cũng được ứng dụng trong kết nối nhà thông minh một cách rộng rãi, các thiết bị thông minh cũng dễ dàng kết nối với cộng nghệ mạng wifi.
+	Nhà thông minh khi sử dụng công nghệ mạng wifi có thể lắp đặt, kết nối một cách nhanh chóng, ứng dụng điều khiển đơn giản, dễ dàng. Đặc biệt là tiết kiệm rất nhiều chi phí khi sử dụng công nghệ mạng wifi.
+Nhà thông minh không dây Bluetooth Mesh
+Bluetooth Mesh là chuẩn kết nối giúp các thiết bị kết nối nhanh chóng và hoạt động ổn định mà còn không cần thiết phải phụ thuộc vào mạng internet.
+Với công nghệ nhà thông minh BLE Mesh, một căn nhà thông minh có thể kết nối từ hàng chục tới hàng trăm thiết bị mà vẫn hoạt động ổn định, mượt mà với khoảng cách giữa các thiết bị lớn hơn 30m. Và trên hết, công nghệ này được thiết kế để đảm bảo tối ưu hóa năng lượng sử dụng của thiết bị, nhờ vậy thời gian hoạt động của thiết bị thông minh cũng dài hơn, và tuổi thọ cũng lâu hơn.
+Sản phẩm thực tế trên thị trường
+Giải pháp nhà thông minh Lumi: Lumi cung cấp một giải pháp điều khiển nhà thông minh tương đối đầy đủ. Các sản phẩm chủ đạo bao gồm: Công tắc thông minh, Cảm biến chuyển động, Đèn thông minh, Khóa cửa thông minh. Các thiết bị truyền thông bằng giao thức Zigbee và Bluetooth nên yêu cầu thêm các thiết bị trung tâm để kết nối và điều khiển từ xa qua internet. Giá thành các thiết bị tương đối cao do sử dụng công nghệ độc quyền Zigbee.
+
+
+Giải pháp nhà thông minh Homegy: Giống Lumi, Homegy là một giải pháp nhà thông minh hoàn thiện với các sản phẩm tương tự. Các thiết bị truyền thông qua giao thức TCP/IP qua sóng wifi 2.4GHz nên không yêu cầu thiết bị hỗ trợ. Tuy nhiên, khi số lượng thiết bị tăng lên, chất lượng sóng wifi bị giảm xuống.
+Đánh giá 
+Các sản phẩm thương mại đang dần được chấp nhận rộng rãi với nhiều tính năng thông minh, tiện lợi và có thể điều khiển từ xa qua internet. Tuy nhiên, các giải pháp nói trên có giá thành khá cao, yêu cầu nhiều thiết bị trung gian và chủ yếu được lắp đặt trong quá trình thi công ngôi nhà nên chỉ phù hợp nhất với những ngôi nhà biệt thự, nhà phố xây mới.
+Sản phẩm dự kiến
+Đặc điểm
+Hệ thống nhà thông minh được điều khiển trên nhiều thiết bị cuối (Máy tính cá nhân, điện thoại thông minh, …) và nhiều mạch cảm biến, mạch điều khiển. Các thiết bị có thể gửi và nhận tín hiệu trực tiếp qua giao thức ESP NOW và bảo mật kênh truyền qua giao thức noise protocol. Các thiết bị cũng có khả năng kết nối internet qua wifi.
+Các thiết bị bao gồm, đèn thông minh, cửa thông minh, cảm biến chuyển động, cảm biến chạm, cảm biến nhiệt độ, độ ẩm, cảm biến ánh sáng. Mỗi thiết bị có thể là một mạch vi điều khiển riêng biệt. Hoặc nhiều thiết bị điều khiển qua một vi điều khiển.
+Các chức năng
+Sản phẩm dự kiến sẽ kế thừa các đặc điểm chức năng của các sản phẩm đang có mặt trên thị trường. Các chức năng sẽ được phát triển qua 3 giai đoạn:
+Giai đoạn 1: Xây dựng mô hình mô phỏng, các chức năng cơ bản như điều khiển khóa cửa, điều khiển đèn, quạt, theo dõi thiết bị.
+Giai đoạn 2: Xây dựng bản mẫu phần cứng cho các thiết bị riêng rẽ có thể hoạt động độc lập hoặc hoạt động cùng nhau.
+Giai đoạn 3: Phát triển đầy đủ các chức năng thông minh trên bản mẫu.
+Giai đoạn 4: Phát triển sản phẩm thương mại.
+Các thức năng trong báo cáo này thuộc giai đoạn 1, bao gồm các chức năng điều khiển các thiết bị trong nhà bằng thiết bị di động, điều khiển bằng các thiết bị cảm biến và thiết bị công tắc.
+Ưu điểm
+Có thể điều khiển thiết bị không qua thiết bị trung tâm 
+Giá thành rẻ so với các sản phẩm thương mại hiện có do không sử dụng giải pháp độc quyền.
+Có thể điều khiển không cần internet 
+Dễ sử dụng, dễ dàng ghép nối, nâng cấp thiết bị mới
+
+Các thiết bị
+Phần cứng
+ Mạch phát triển ESP32-C3
+ 
+Hình 1.1 Mạch phát triển ESP32-C3
+ESP32-C3 là mô đun wifi và Bluetooth LE đa năng. Bộ thiết bị ngoại vi phong phú và kích thước nhỏ nên mô đun này đã trở thành lựa chọn cho các ngôi nhà thông minh, tự động hóa, điện tử tiêu dùng, … 
+Thông số kỹ thuật ESP32-C3:
+ESP32-C3 tích hợp vi điều khiển RISC-V lõi 32-bit với tốc độ xung nhịp tối đa là 160MHz. Với 22 GPIO có thể định cấu hình, 400 KB RAM bên trong và hỗ trợ chế độ năng lượng thấp, nó có thể hỗ trợ nhiều trường hợp sử dụng khác nhau liên quan đến các thiết bị được kết nối. MCU có nhiều biến thể với kích thước bộ nhớ flash khác nhau tích hợp hoặc rời. Hỗ trợ nhiệt độ cao làm cho nó lý tưởng cho các trường hợp sử dụng công nghiệp và chiếu sáng.
+Wifi và Bluetooth 5 (LE) với hỗ trợ tầm xa (Long Range) giúp xây dựng thiết bị với phạm vi phủ sóng lớn và cải thiện khả năng sử dụng. ESP32-C3 tiếp tục hỗ trợ Bluetooth LE SIG Mesh và Espressif wifi mesh. Hơn nữa, hiệu suất RF của ESP32-C3 được duy trì ở nhiệt độ hoạt động cao hơn.
+ ESP32-C3 đảm bảo rằng tính khả dụng của các tính năng, chẳng hạn như khởi động an toàn dựa trên RSA-3072 và mã hóa bộ nhớ dựa trên AES-128/256-XTS, có thể được sử dụng để xây dựng các thiết bị được kết nối một cách an toàn. Thiết bị ngoại vi chữ ký số cải tiến và thiết bị ngoại vi HMAC cung cấp danh tính thiết bị an toàn cho các ứng dụng. Hỗ trợ tăng tốc phần cứng cho các thuật toán mật mã đảm bảo hiệu suất tốt cho giao tiếp an toàn cả trong mạng cục bộ và với đám mây.
+ ESP32-C3 được hỗ trợ thông qua thư viện mã nguồn mở ESP-IDF của Espressif hỗ trợ hàng triệu thiết bị trong lĩnh vực nhà thông minh. ESP32-C3 cũng có thể được sử dụng với MCU chủ bên ngoài, sử dụng các giải pháp ESP-AT và ESP-Hosted.
+ Cảm biến ánh sáng
+
+Hình 1.2 Cảm biến chiếu sáng
+Cảm biến chiếu sáng là thiết bị quang điện hay nói cách khác nó là một dạng thiết bị cảm biến thông minh có khả năng chuyển đổi ánh sáng trở thành tín hiệu điện (gồm cả ánh sáng có thể nhìn thấy bằng mắt thường và ánh sáng ở dạng tia hồng ngoại). Nhờ thiết kế mắt cảm biến được gắn trực tiếp trên thiết bị nên nó có thể nhận biết được các biến đổi của môi trường. Qua đó, thiết bị sẽ điều chỉnh được ánh sáng phù hợp. Cảm biến này cũng có thể nhận thấy và điều chỉnh được ánh sáng phát ra dựa trên đi-ốt phát quang.
+Thông số kỹ thuật: 
+ Điện áp làm việc: 3.3VDC – 5VDC
+ Kích thước mô đun: 32mm x 11mm x 20mm
+ Led báo nguồn và báo chạm
+3 chân ra: VCC- D0(I/O)- GND
+ IC so sánh áp (comparator) LM393.
+ Cảm biến chạm
+
+Hình 1.3 Cảm biến chạm
+
+MDL322 module cảm biến 1 chạm TTP223 mini đỏ được dùng nhiều trong các mạch điện tử như một công tắc từ hoặc công tắc chạm. Ứng dụng cho việc mở tắt thiết bị bằng cách chạm, nhanh chóng, hiệu quả, dễ sử dụng.
+Cảm biến chạm tay TTP223 là loại relay 5v sử dụng nhiều trong việc nhấn giữ, nhấn nhả và đóng ngắt thiết bị. Cảm biến chạm được sử dụng trong các ứng dụng cảm ứng điện dung bàn phím, công tắc chìm báo động, quạt điện, … Với ưu điểm có thể nhận biết thao tác chạm thông qua điện dung của tay người, cảm biến có thể phát hiện xuyên qua các vật thể phi kim có độ dày tối đa lên đến 5mm. Phiên bản mới nhất màu đỏ độ nhạy hoàn hảo tăng khoảng cách. Cấp điện 2.5-5.5VDC vào chân VCC và GND, nếu có thao tác chạm cảm ứng chân I/O sẽ xuất tín hiệu và đèn Led sẽ sáng tắt báo hiệu.
+Thông số kỹ thuật:
+ IC cảm biến: TP223.
+ Điện áp sử dụng: 2.5 - 5.5VDC.
+ Dòng tiêu thụ: 0.025mA.
+ Kích thước: 15 x 11mm.
+ Có đèn led báo chạm.
+Cảm biến có thể xuyên qua các vật liệu như kính, nhựa, mica... Độ dày từ 2mm - 6mm tùy vật liệu.
+Cảm biến xuất tín hiệu khi có vật mang điện dung chạm vào như: tay người, vật bằng kim loại...
+Ngõ ra có thể điều chỉnh được
+ Cảm biến chuyển động SR501
+
+ 
+Hình 1.4 Cảm biến chuyển động SR501
+ 	Cảm biến chuyển động HC-SR501 là cảm biến có khả năng nhận biết được một vật di chuyển tại vùng quét của cảm biến. Mô đun cảm biến có thể điều chỉnh được độ nhạy nhờ 2 biến trở là Sx biến trở điều chỉnh độ nhạy của cảm biến, Tx biến trở điều chỉnh thời gian đóng của cảm biến, giúp cho cảm biến hoạt động phù hợp với những yêu cầu của người dùng.
+Thông số kỹ thuật:
+Sử dụng điện áp: 4.5 - 20VDC.
+Điện áp đầu ra: 0 - 3.3VDC.
+Có 2 chế độ hoạt động:
++ (L) không lặp lại kích hoạt.
++ (H) lặp lại kích hoạt.
+Thời gian trễ: điều chỉnh trong khoảng 0.5 - 200S.
+Góc quét <100 độ.
+Sử dụng cảm biến: 500BP.
+Khoảng cách phát hiện: 2 - 4.5m.
+Kích thước PCB: 32 x 24mm.
+ Bộ đọc thẻ RFID MFRC522
+
+Hình 1.5 Bộ đọc thẻ RFID MFRC522
+Thẻ RFID là một thiết bị lưu trữ và truyền dữ liệu đến một đầu đọc trong một môi trường tiếp xúc bằng sóng vô tuyến. Thẻ RFID mang dữ liệu của một sản phẩm nào đó và gắn lên sản phẩm đó…
+
+Có 2 loại thẻ RFID: 
+Thẻ RFID thụ động không cần pin; thay vào đó, nó nhận được năng lượng nhận được từ ăng-ten, có sóng điện từ tạo ra dòng điện trong ăng-ten của thẻ RFID. Ngoài ra còn có các thẻ RFID bán thụ động, có nghĩa là pin chạy mạch trong khi giao tiếp được cung cấp bởi đầu đọc RFID. Thẻ RFID thụ động chỉ chứa ba thành phần:
+- Ăng-ten bắt sóng vô tuyến tới và gửi chúng trở lại ra ngoài.
+- Chip tạo ra một mã nhận dạng duy nhất cho thẻ cụ thể.
+ - Chất nền – vật liệu lót (thường là giấy hoặc nhựa) và ăng ten, chip từ được cố định.
+Thẻ chủ động: có đặc tính bản thân nó tự tạo ra nguồn năng lượng riêng để phát sóng tín hiệu liên tục. Thẻ tag RFID chủ động thường được sử dụng như là một "đèn hiệu" nhằm để theo dõi chính xác theo thời gian thực vị trí của tài sản hoặc trong môi trường có sự di chuyển tốc độ cao như trạm thu phí tự động. Thẻ RFID chủ động cho phép khoảng cách đọc xa hơn loại thẻ RFID bị động.
+Các loại thẻ RFID, nhãn dán RFID được thiết kế đa dạng về kích thước và hình dạng phù hợp với từng yêu cầu thực tế, vì vậy với mỗi yêu cầu sử dụng và đặc thù ngành nghề khác nhau sẽ sản xuất các loại thẻ RFID phù hợp
+Thông số kỹ thuật:
+Điện áp hoạt động: 3.3VDC.	
+Dòng điện hoạt động: 13-26mA.
+Dòng điện cực đại: <30mA.
+Tần số hoạt động: 13.56MHz.
+Nhiệt độ hoạt động của môi trường: -20 - 80 độ C
+Tốc độ truyền dữ liệu: Tối đa 10Mbps.
+Đặc tính vật lý của sản phẩm: Kích thước: 40 x 60mm.
+ Cảm biến độ ẩm DHT11
+
+Hình 1.6 Cảm biến độ ẩm DHT11
+DHT11 là một cảm biến kỹ thuật số để đo nhiệt độ và độ ẩm. Cảm biến này có thể dễ dàng giao tiếp với bất kỳ bộ vi điều khiển vi nào như Arduino, Raspberry Pi, ... để đo độ ẩm và nhiệt độ ngay lập tức.
+DHT11 là một cảm biến độ ẩm tương đối. Để đo không khí xung quanh, cảm biến này sử dụng một điện trở nhiệt và một cảm biến độ ẩm điện dung.
+Cấu tạo: 
+Cảm biến DHT11 bao gồm một phần tử cảm biến độ ẩm điện dung và một điện trở nhiệt để cảm nhận nhiệt độ. Tụ điện cảm biến độ ẩm có hai điện cực với chất nền giữ ẩm làm chất điện môi giữa chúng. Thay đổi giá trị điện dung xảy ra với sự thay đổi của các mức độ ẩm. IC đo, xử lý các giá trị điện trở đã thay đổi này và chuyển chúng thành dạng kỹ thuật số.
+Để đo nhiệt độ, cảm biến này sử dụng một nhiệt điện trở có hệ số nhiệt độ âm, làm giảm giá trị điện trở của nó khi nhiệt độ tăng. Để có được giá trị điện trở lớn hơn ngay cả đối với sự thay đổi nhỏ nhất của nhiệt độ, cảm biến này thường được làm bằng gốm bán dẫn hoặc polymer.
+Tính năng
+Cảm Biến Nhiệt Độ Và Độ Ẩm DHT11 là cảm biến rất thông dụng hiện nay vì chi phí rẻ và rất dễ lấy dữ liệu thông qua giao tiếp 1 wire (giao tiếp digital 1 dây truyền dữ liệu duy nhất). Bộ tiền xử lý tín hiệu tích hợp trong cảm biến giúp bạn có được dữ liệu chính xác mà không phải qua bất kỳ tính toán nào. So với cảm biến đời mới hơn là DHT22 thì DHT11 cho khoảng đo và độ chính xác kém hơn rất nhiều.
+
+Thông số kỹ thuật:
+Điện áp hoạt động: 5VDC.
+Chuẩn giao tiếp: TTL, 1 wire.
+Khoảng đo độ ẩm: 20% - 80% RH sai số ± 5%RH.
+Khoảng đo nhiệt độ: 0-50°C sai số ± 2°C.
+Tần số lấy mẫu tối đa 1Hz (1 giây / lần).
+Kích thước: 28 x 12 x 10 mm.
+ Màn hình LCD1602-I2C
+
+Hình 1.7 Màn hình LCD1602 và mô đun chuyển i2c
+LCD là một thiết bị được sử dụng rộng rãi trong các dự án điện tử và lập trình cho mục đích hiển thị trạng thái hoặc thông số. LCD 16×2 có 16 chân trong đó 8 chân dữ liệu (D0 – D7) và 3 chân điều khiển (RS, RW, EN). mô đun LCD sử dụng nhiều chân gây khó khăn trong quá trình đấu nối và chiếm dụng nhiều chân trên vi điều khiển nên mô đun i2c ra đời để giải quyết vấn đề này.
+Thông số kỹ thuật: 
+Điện áp hoạt động: 5V.
+ Địa chỉ I2C: 0x27.
+Kích thước lỗ bắt ốc: 74 x 30mm.
+Kích thước của mạch: 80 x 36 x 19 mm.
+Trọng lượng: 38g.
+ Khóa cửa 
+
+Hình 1.8 Khóa cửa
+Khóa điện DC12V KD-03 có chức năng hoạt động như một ổ khóa, sử dụng van điện từ để kích đóng, mở bằng điện. Được sử dụng trong nhà thông minh, tủ điện, cửa điện…
+Thông số kỹ thuật: 
+Điện áp: 12VDC.
+Dòng: ~1A.
+Sử dụng van điện từ (Solenoid).
+Kích thước: 53 x 39 x 25 mm.
+Tốc độ phản ứng: < 1s.
+Mô đun Rơ le
+
+Hình 1.9 Mô đun Rơ le
+Mô đun rơ le là một công tắc (Khóa K) điện từ và yêu cầu một dòng điện tương đối nhỏ có thể bật. Nhờ sử dụng kết hợp các linh kiện điện tử, mô đun rơ le có thể sử dụng trực tiếp với các vi điều khiển.
+
+
+Thông số kỹ thuật: 
+Nguồn cấp: 5 VDC.
+Có chân thiết lập mức Cao/Thấp.
+Kích thước: 51 x 25.5mm.
+Dòng: 50mA (nghỉ 10mA).
+Ngõ ra rơ le: 250 VAC 10A hoặc 30 VDC 10A.
+Mạch hạ áp DC 3A LM2596S
+
+Hình 1.10 Mạch hạ áp DC 3A LM2596S
+Mạch giảm áp DC-DC Buck LM2596 3A có kích thước nhỏ gọn có khả năng giảm áp từ 30VDC xuống 1.5VDC mà vẫn đạt hiệu suất cao (92%), thích hợp cho các ứng dụng chia nguồn, hạ áp, cấp cho các thiết bị như camera, robot, ...
+
+Thông số kỹ thuật:
+Điện áp đầu vào: Từ 3V đến 30V.
+Điện áp đầu ra: Điều chỉnh được trong khoảng 1.5V đến 30V.
+Dòng đáp ứng tối đa là 3A.
+Hiệu suất: 92%
+Công suất: 15W
+Kích thước: 45 (dài) * 20 (rộng) * 14 (cao) mm
+Phần mềm 
+ Ngôn ngữ lập trình Rust
+Rust là ngôn ngữ lập trình được tạo ra vào năm 2006 bởi Graydon Hoare như một dự án phụ khi đang là lập trình viên tại Mozilla. Rust pha trộn hiệu suất của các ngôn ngữ như C ++ với cú pháp thân thiện hơn, tập trung vào mã nguồn an toàn và được thiết kế tốt giúp đơn giản hóa việc phát triển. Các phần của trình duyệt Firefox của Mozilla được viết bằng Rust và các nhà phát triển tại Microsoft được cho là sử dụng nó để viết lại các phần của hệ điều hành Windows.
+Nói một cách đơn giản, Rust là ngôn ngữ lập trình cấp thấp, định kiểu tĩnh, là ngôn ngữ lập trình đa dụng, tập trung vào sự an toàn và hiệu suất.		
+Rust giải quyết các vấn đề mà C/C ++ đã phải vật lộn trong một thời gian dài, chẳng hạn như lỗi bộ nhớ và xây dựng các chương trình đồng thời.
+Những đặc điểm nổi trội của ngôn ngữ lập trình Rust:
+Quản lý bộ nhớ: Nếu muốn lập trình hệ thống, lập trình viên cần điều khiển bộ nhớ ở mức thấp. Quản lý thủ công đi kèm với rất nhiều vấn đề trong các ngôn ngữ như C. Mặc dù có các công cụ như Valgrind, việc nắm bắt các vấn đề về quản lý bộ nhớ rất khó. Rust ngăn chặn những vấn đề này. Hệ thống quyền sở hữu của Rust phân tích việc quản lý bộ nhớ của chương trình tại thời điểm biên dịch, đảm bảo rằng lỗi do quản lý bộ nhớ kém sẽ không thể xảy ra và việc thu thập rác là không cần thiết. Hơn nữa, nếu muốn thực hiện việc tối ưu hóa theo cách giống như C, lập trình viên có thể làm điều đó trong khi tách chúng ra khỏi phần còn lại của code bằng từ khóa “unsafe”.
+Quản lý đồng thời (concurrency) dễ dàng: Với tính năng borrow checker, Rust có thể ngăn chặn các lỗi data race tại thời điểm biên dịch. Data race xảy ra khi hai luồng truy cập vào cùng một bộ nhớ cùng một lúc và chúng có thể dẫn đến một số hành vi khó đoán, khó lường. Rust có thể ngăn chặn các hành vi không xác định này.
+Zero-cost abstractions: Với Zero-cost abstractions, Rust đảm bảo rằng không có runtime overhead cho các trừu tượng (abstraction) mà lập trình viên sử dụng. Nói một cách đơn giản: sẽ không có sự khác nhau về tốc độ giữa code ở mức thấp và code được viết với abstractions. Điều này cực kỳ quan trọng nếu biết rằng hơn 70% các vấn đề do Microsoft phải xử lý là liên quan đến các lỗi bộ nhớ. Tương tự với Google Chrome.
+Một số tính năng nổi trội của ngôn ngữ lập trình Rust:
+Borrow checker
+Ownership
+Lifetime
+ Thư viện ESP-IDF
+ESP-IDF: Là bộ thư viện do hãng phát hành, có nguyên 1 bản hướng dẫn sử dụng API, phù hợp với các bạn học được tiếng anh.
+Ưu điểm: 
+Tối ưu
+Được các nhà phát triển sử dụng trong các sản phẩm thương mại
+Tài liệu đầy đủ, chính xác
+Nhược điểm: Ít được cộng đồng hỗ trợ hơn
+ Bộ giao thức IEEE 802.11
+Tiêu chuẩn IEEE 802.11 mô tả một giao tiếp “Truyền qua không khí” (Over the air), sử dụng sóng vô tuyến để truyền nhận tín hiệu giữa một thiết bị không dây và tổng đài hoặc điểm truy cập (Access Point - AP), hoặc giữa hai hay nhiều thiết bị không dây với nhau.
+Các thành phần của kiến ​​trúc IEEE 802.11 như sau: 
+Trạm (STA): bao gồm tất cả các thiết bị và thiết bị được kết nối với mạng LAN không dây. Một trạm có thể có hai loại.
+Điểm truy cập không dây (WAP): hoặc đơn giản là điểm truy cập (AP) nói chung là các bộ định tuyến không dây tạo thành các trạm cơ sở hoặc quyền truy cập.
+Client: là máy trạm, máy tính, máy tính xách tay, máy in, điện thoại thông minh.
+Mỗi trạm có một bộ điều khiển giao diện mạng không dây. 
+Bộ dịch vụ cơ bản (BSS): là một nhóm các trạm giao tiếp ở mức lớp vật lý. BSS có thể có hai loại tùy thuộc vào phương thức hoạt động.
+Cơ sở hạ tầng BSS: các thiết bị giao tiếp với các thiết bị khác thông qua các điểm truy cập.
+BSS độc lập: các thiết bị giao tiếp trên cơ sở ngang hàng theo cách đặc biệt.
+Bộ dịch vụ mở rộng (ESS): là một bộ gồm tất cả các BSS được kết nối.
+Hệ thống phân phối (DS): kết nối các điểm truy cập trong ESS.
+ Giao thức ESP-NOW
+Khái niệm: ESP-NOW là một giao thức được phát triển bởi Espressif cho phép nhiều thiết bị có thể kết nối với nhau mà không cần dùng Wifi. Các thiết bị sau khi kết nối được với nhau sẽ là peer-to-peer, và không yêu cầu bắt tay.
+ESP-NOW có thể được xem là một công nghệ được sử dụng cho ESP32 để truyền các gói dữ liệu với tốc độ cao, nó được ứng dụng trong các thiết bị chiếu sáng thông minh, điều khiển từ xa các cảm biến, …
+Trong ESP-NOW dùng chuẩn IEEE 802.11 cùng các hàm IE và mã hóa CCMP đảm bảo được độ tin cậy.
+Ưu điểm:
+Giao tiếp Unicast đã được mã hóa và không được mã hóa.
+Các thiết bị ngang hàng được mã hóa và không được mã hóa một cách hỗn hợp.
+Có thể truyền lên đến 250 bytes.
+Có chức năng gọi lại để thông báo về sự thành công hay thất bại trong quá trình truyền.
+Khoảng cách giao tiếp lên tới 480m
+Nhược điểm: 
+Hỗ trợ tối đa 6 kênh mã hóa hoặc tối đa 20 kênh không mã hóa.
+Gói tin giới hạn ở 250 bytes.
+ Giao thức MQTT
+ 	MQTT (Message Queuing Telemetry Transport) là giao thức truyền thông điệp (message) theo mô hình publish/subscribe (cung cấp / thuê bao), được sử dụng cho các thiết bị IoT với băng thông thấp, độ tin cậy cao và khả năng được sử dụng trong mạng lưới không ổn định. Nó dựa trên một Broker “nhẹ” (khá ít xử lý) và được thiết kế có tính mở (tức là không đặc trưng cho ứng dụng cụ thể nào), đơn giản và dễ cài đặt.
+
+
+
+Ưu điểm:
+ Kết nối riêng rẽ, độc lập.
+Khả năng mở rộng.
+Thời gian tách biệt.
+Đồng bộ riêng rẽ.
+Nhược điểm: 
+Máy chủ môi giới (Broker) không cần thông báo về trạng thái gửi thông điệp. Do đó không có cách nào để phát hiện xem thông điệp đã gửi đúng hay chưa.
+Publisher không hề biết gì về trạng thái của subscriber và ngược lại. Vậy làm sao chúng ta có thể đảm bảo mọi thứ đều ổn.
+Những kẻ xấu (Malicious Publisher) có thể gửi những thông điệp xấu, và các Subscriber sẽ truy cập vào những thứ mà họ không nên nhận.
+Nguyên lý hoạt động: MQTT gồm 2 thành phần chính là Broker và Clients:
+Broker: Đóng vai trò như một nơi trung tâm hay một Hub – điểm giao nhau của tất cả các kết nối đến Clients. Broker sẽ nhận thông điệp/ tin nhắn từ publisher, sắp xếp chúng rồi chuyển thông điệp đến một địa chỉ cụ thể.
+Clients: Bất kỳ publisher hoặc subscriber nào kết nối với nhà môi giới tập trung qua mạng đều được coi là khách hàng. Điều quan trọng cần lưu ý là có các máy chủ và máy khách trong MQTT. Cả publisher và subscriber đều được gọi là khách hàng vì họ kết nối với dịch vụ tập trung, khách hàng có thể liên tục hoặc tạm thời. Khách hàng liên tục duy trì một phiên với nhà môi giới trong khi khách hàng tạm thời không được nhà môi giới theo dõi. Khách hàng thường kết nối với nhà môi giới thông qua thư viện và SDK. Có nhiều thư viện có sẵn cho C, C ++, Go, Java, C #, PHP, Python, Node.js và Arduino. Publisher: Mỗi Client sẽ nhận được dữ liệu khi bất kỳ trạm nào khác gửi dữ liệu và các kênh đăng ký. Khi mỗi client gửi dữ liệu tới kênh đó, gọi là Publisher.
+Subscriber: Để dễ hiểu, chúng ta có thể tưởng tượng Broker là quầy báo, publisher là các tòa soạn báo. Các tòa soạn báo (publisher) sẽ gửi báo (message) đến quầy báo để bán (Broker). Người đọc báo sẽ tìm đến quầy báo (Broker) vào chọn tờ báo mình cần đọc (subscriber).
+ Phần mềm IOT MQTT panel
+Phần mềm IOT MQTT panel có chức năng quản lý các dự án IoT, dựa trên giao thức MQTT và cáo các cầu hình đơn giản. 
+Đặc trưng:
+Ứng dụng được thiết kế có thể hoạt động 24/7
+Hỗ trợ giao thức MQTT (TCP) và Websocket (các mạng hạn chế tường lửa đặc biệt hữu ích).
+Liên lạc an toàn bằng giao thức SSL.	
+Hỗ trợ đăng ký và xuất bản tin nhắn dười dạng JSON.
+Hệ thống có thể hoạt động thời gian thực
+Được thiết kế để làm việc với máy chủ MQTT công khai một cách hiệu quả (sử dụng tiền tố thiết bị).
+Dấu thời gian đã gửi và nhận từ máy chủ.
+Thiết kế material.
+Chiều rộng panel linh hoạt, phù hợp bất kỳ panel khác.
+Hơn 250 icon để tùy chỉnh các panel cụ thể.
+Giao diện tối phù hợp với nơi có ánh sáng kém.
+Sao chép kết nối, thiết bị hoặc panel điều khiển để cấu hình dễ dàng
+Nhập / Xuất cấu hình ứng dụng để chia sẻ dễ dàng với nhiều thiết bị.
+Chạy nền và tự động kết nối lại.
+PHÂN TÍCH VÀ THIẾT KẾ HỆ THỐNG
+Phân tích
+Chức năng 
+ Điều khiển thiết bị chiếu sáng bằng thiết bị di động
+
+Bảng 2.1 Bảng phân tích điều khiển thiết bị chiếu sáng bằng thiết bị di động
+
+ Điều khiển thiết bị chiếu sáng bằng thiết bị công tắc thông minh 
+
+Bảng 2.2 Bảng phân tích điều khiển thiết bị chiếu sáng bằng công tắc thông minh
+
+ Điều khiển đèn tự động bằng thiết bị cảm biến 
+
+Bảng 2.3 Bảng phân tích điều khiển thiết bị chiếu sáng tự động bằng cảm biến
+
+ Điều khiển khóa cửa trên thiết bị di động 
+Bảng 2.4 Bảng phân tích chức năng mở khóa cửa bằng thiết bị di động
+
+ Điều khiển khóa cửa bằng thiết bị RFID
+
+Bảng 2.5 Bảng phân tích chức năng mở khóa cửa bằng thẻ RFID
+
+ Thêm thẻ RFID cho khóa cửa
+
+Xóa thẻ RFID mở khóa cửa
+
+Điều khiển quạt bằng thiết bị di động
+Bảng 2.6 Điều khiển quạt bằng thiết bị di động
+
+ Điều khiển quạt bằng cảm biến môi trường
+Bảng 2.7 Điều khiển thiết bị quạt bằng cảm biến môi trường
+
+
+Biểu đồ ca sử dụng 	
+Tổng quát
+
+Hình 2.1 Usecase tổng quát
+ Điều khiển thiết bị chiếu sáng bằng thiết bị di động
+
+Hình 2.2 Usecase chức năng điều khiển thiết bị chiếu sáng bằng thiết bị di động
+ Điều khiển thiết bị chiếu sáng bằng công tắc thông minh
+
+Hình 2.3 Usecase chức năng điều khiển thiết bị chiếu sáng bằng công tắc thông minh
+
+ Điều khiển thiết bị chiếu sáng bằng cảm biến chuyển động
+
+Hình 2.4 Usecase chức năng điều khiển thiết bị chiếu sáng bằng cảm biến chuyển động
+ Điều khiển thiết bị chiếu sáng bằng cảm biến ánh sáng
+
+Hình 2.5 Usecase chức năng điều khiển thiết bị chiếu sáng bằng cảm biến ánh sáng
+ Điều khiển thiết bị khóa cửa bằng thiết bị di động
+
+
+Hình 2.6 Usecase chức năng điều khiển thiết bị khóa cửa bằng thiết bị di động
+
+ Điều khiển thiết bị khóa của bằng RFID
+
+Hình 2.7 Usecase chức năng điều khiển thiết bị khóa cửa bằng thiết bị RFID
+
+ Điều khiển thiết bị quạt bằng thiết bị di động
+
+Hình 2.8 Usecase chức năng điều khiển quạt bằng thiết bị di động
+ Điều khiển thiết bị quạt bằng cảm biến môi trường
+
+Hình 2.9 Usecase chức năng điều khiển quạt bằng cảm biến môi trường
+Biểu đồ hoạt động 
+ Điều khiển thiết bị bằng thiết bị di động 
+
+Hình 2.10 Biểu đồ hoạt động chức năng điều khiển thiết bị qua thiết bị di động
+ Điều khiển thiết bị tự động bằng cảm biến
+
+Hình 2.11 Biểu đồ hoạt động chức năng điều khiển thiết bị qua cảm biến
+Điều khiển khóa cửa bằng thẻ RFID
+
+Hình 2.12 Biểu đồ hoạt động điều khiển khóa cửa bằng thẻ RFID
+ Thêm thẻ mở khóa cửa
+
+Hình 2.13 Biểu đồ hoạt động thêm thẻ mở khóa cửa
+ Xóa thẻ khóa cửa
+
+Hình 2.14 Biểu đồ hoạt động xóa thẻ khóa cửa
+Thiết kế 
+Biểu đồ triển khai	
+
+
+Hình 2.15 Biểu đồ triển khai hệ thống
+Sơ đồ mạch điện
+
+Hình 2.16 Mạch nguyên lý đèn và cảm biến chuyển động
+
+Hình 2.17 Mạch nguyên lý đèn chiếu sáng
+
+Hình 2.18 Mạch nguyên lý cảm biến chuyển động
+
+Hình 2.19 Mạch nguyên lý khối nguồn
+
+Hình 2.20 Mạch nguyên lý cảm biến môi trường
+
+Hình 2.21 Mạch nguyên lý điều khiển quạt và đèn
+
+Hình 2.22 Mạch nguyên lý điều khiển khóa cửa
+
+Hình 2.23 Mạch nguyên lý công tắc thông minh
+Thuật toán xử lý
+
+Hình 2.24 Lưu đồ thuật toán xử lý của thiết bị
+
+
+THỰC NGHIỆM
+Sản phẩm thực tế 
+Sản phẩm mô phỏng
+
+Hình 3.1 Mặt trước của mô hình
+Hình 3.2 Mặt trên của mô hình
+
+Hình 3.3 Hệ thống nguồn điện cấp cho mô hình
+
+Hình 3.4 Trạng thái bật đèn của mô hình
+
+Hình 3.5 Khóa cửa và đầu đọc RFID
+
+Hình 3.6 Trạng thái mở khóa thành công
+
+Hình 3.7 Trạng thái thẻ mở cửa không hợp lệ
+
+Hình 3.8 Nhiệt độ, độ ẩm hiện tại
+Phần mềm mô phỏng
+
+Hình 3.9 Hệ thống điều khiển quạt thông gió
+
+Hình 3.10 Hệ thống điều khiển khóa cửa
+
+Hình 3.11 Hệ thống theo dõi môi trường
+
+Hình 3.12 Hệ thống điều khiển đèn
+
+Kịch bản thử nghiệm
+Thử nghiệm chức năng
+Chức năng mở khóa cửa
+Mục tiêu: thử nghiệm chức năng mở khóa cửa bằng thẻ RFID và bằng thiết bị điện thoại
+Bảng 3.1 Thử nghiệm chức năng mở khóa cửa 
+sChức năng thêm, xóa thẻ
+Mục tiêu: Thử nghiệm chức năng thêm và xóa thẻ thiết bị khóa cửa
+Bảng 3.2 Thử nghiệm chức năng thêm, xóa thẻ
+Chức năng điều khiển thiết bị chiếu sáng
+Mục tiêu: Thử nghiệm chức năng điều khiển thiết bị chiếu sáng
+Bảng 3.3 Thử nghiệm chức năng điều khiển thiết bị chiếu sáng
+Chức năng điều khiển thiết bị quạt
+Mục tiêu: Thử nghiệm chức năng điều khiển thiết bị quạt
+Bảng 3.4 Thử nghiệm chức năng điều khiển quạt
+Thử nghiệm độ ổn định và tốc độ phản hồi
+Độ ổn định và tốc độ phản hồi yêu cầu sẽ ảnh hưởng trực tiếp tới trải nghiệm của người dùng. Vì vậy cần thử nghiệm và đánh giá 2 yếu tố này để xác định mức độ đáp ứng yêu cầu của thiết bị.
+Bảng  3.5 Bảng kết quả thử nghiệm độ ổn định và tốc độ phản hồi
+Đánh giá
+Về chức năng, nhóm đã hoàn thành các chức năng cơ bản cho hệ thống bao gồm chức năng điều khiển thiết bị qua internet, qua thiết bị cảm biến cũng như xây dựng các thiết bị cơ bản như khóa cửa, thiết bị đèn, thiết bị quạt và các thiết bị cảm biến.
+Về độ ổn định và tốc độ phản hồi, việc điều khiển thiết bị thông qua điện thoại có tỉ lệ thành công cao và có phản hồi nhanh hơn điều khiển tự động qua thiết bị cảm biến. Điều này có thể do mô đun kết nối và xử lý dữ liệu giữa các thiết bị chưa thực sự tối ưu. Nhìn chung, kết quả cần được cải thiện nhiều hơn để đáp ứng nhu cầu điều khiển của người dùng. 
+KẾT LUẬN
+Kết quả đạt được
+Qua thời gian nghiên cứu và phát triển phần mềm và phần cứng cho mô hình mô phỏng, nhóm đã cơ bản thực hiện được các chức năng của giai đoạn 1 của dự án bao gồm:
+Xây dựng mô hình mô phỏng các thiết bị cơ bản như khóa cửa, thiết bị đèn, quạt, cảm biến
+Xây dựng mô đun giao tiếp giữa các thiết bị cũng như giao tiếp với thiết bị điều khiển.
+Đánh giá sơ bộ khả năng hoạt động của hệ thống
+Tính ứng dụng của đề tài
+Điều khiển được các thiết bị điện tương tự cách truyền thống nhưng không yêu cầu đi dây phức tạp
+Có khả năng giao tiếp với điện thoại thông qua internet nên có thể điều khiển các thiết bị từ xa
+Giao tiếp giữa các thiết bị được mã hóa
+Những mặt hạn chế
+Đề tài hiện tại chỉ dừng lại ở giai đoạn 1: mô phỏng qua mô hình, chưa xây dựng các thiết bị thực tế.
+Hệ thống hoạt động chưa ổn định, còn trường hợp bị treo, lỗi do nhiều yếu tố.
+Giao tiếp giữa điện thoại tới các thiết bị chỉ đừng lại ở mức mô phỏng, chưa nên sử dụng trong thực tế.
+Phương hướng phát triển
+Dựa trên nền tảng đã thực hiện, phát triển giai đoạn tiếp theo cho các thiết bị như cảm biến môi trường (nhiệt độ, độ ẩm, ánh sáng, khí gas, ...), cảm biến chuyển động; thiết bị điều khiển đèn, quạt; thiết bị điều khiển khóa cửa; thiết bị ổ cắm thông mình; bảng điều khiển; thiết bị camera theo dõi; …
+Xây dựng ứng dụng điều khiển cho các thiết bị điện thoại, máy tính giúp việc điều khiển trực quan và đầy đủ chức năng hơn.
+Tích hợp các dịch vụ điều khiển của Google, Amazon, Samsung và các chuẩn IOT giúp kết hợp và hoạt động song song với các hệ thống khác.
+
+
+TÀI LIỆU THAM KHẢO
+https://doc.rust-lang.org/book/ch02-00-guessing-game-tutorial.html
+https://phocode.com/rust-lap-trinh-rust/rust-lap-trinh-rust/
+http://robocon.vn/detail/mdl322-module-cam-bien-1-cham-ttp223-mini-do-pg2.html
+https://htpro.vn/chuyen-doi-dien-dc-dc/mach-giam-ap-dc-dc-3a-lm2596s.html
+https://dientutuonglai.com/cam-bien-nhiet-do-va-do-am-dht11.html
+https://banlinhkien.com/khoa-dien-dc12v-kd03-p6650921.html
+https://viblo.asia/p/mqtt-la-gi-vai-tro-cua-mqtt-trong-iot-V3m5WL3bKO7
+https://mqtt.org/
+https://khuenguyencreator.com/giao-thuc-mqtt-la-gi-cach-su-dung/
+
+PHỤ LỤC: Dữ liệu thử nghiệm sự ổn định và tốc độ phản hồi
+
+
+
+HỌC VIỆN KỸ THUẬT MẬT MÃ
+KHOA CÔNG NGHỆ THÔNG TIN
+
+
+BÁO CÁO MÔN HỌC CÔNG NGHỆ PHẦN MỀM NHÚNG 
+
+ĐỀ TÀI 
+Xây dựng hệ thống điều khiển cho nhà thông minh
+
+
+
+
+
+Hà Nội - 2022
+STT | AES | Advanced Encryption Standard
+1 | AP | Access Point
+2 | BLE | Bluetooth Low Energy 
+3 | CAN | Controller Area Network
+4 | CCMP | CCM mode Protocol
+5 | ESS | Executive Support System
+6 | GPIO | General Purpose Input Output Pin
+7 | HMAC | Hash-Based Message Authentication Codes
+8 | IC | Integrated Circuit
+9 | IEEE | Institute of Electrical and Electronics Engineers
+10 | IOT | Internet of things
+11 | LAN | Local Area Network 
+12 | LCD | Liquid – Crystal Display
+13 | MCU | Micro Controller Unit
+14 | MQTT | Message Queuing Telemetry Transport 
+15 | RAM | Random Access Memory
+16 | RF | Radio Frequency
+17 | RFID | Radio Frequency Identification
+18 | RSA | Ron Rivest, Adi Shamir, Leonard Adleman
+19 | SDK | Software Deverlopment Kit
+20 | STA | Scheduled Time of Arrival 
+21 | TCP/IP | Transmission Control Protocol/Internet Protocol
+22 | WAP | Wireless Application Protocol
+STT | Abstraction | Sự trừu tượng
+1 | Borrow checker | Công cụ kiểm tra mượn trả
+2 | Broker | Máy chủ 
+3 | Clients | Máy trạm
+4 | Concurrency | Đồng thời
+5 | Internet | Mạng toàn cầu
+6 | Led | Đi-ốt phát quang
+7 | Message | Tin nhắn
+8 | Over the air | Truyền qua không khí
+9 | Panel | Bảng điều khiển
+10 | Protocol | Giao thức
+11 | Publisher | Người gửi tin
+12 | Smartphone | Điện thoại thông minh
+13 | Subscriber | Người đăng ký nhận tin
+14 | Unicast | Truyền tin đến một điểm
+Tên chức năng | Điều khiển thiết bị chiếu sáng bằng thiết bị di động
+Đối tượng sử dụng | Người dùng, thiết bị chiếu sáng
+Điều kiện đầu vào | Thiết bị chiếu sáng, thiết bị di động đã được thêm vào mạng
+Thiết bị di động có quyền điều khiển thiết bị đèn
+Mô tả | Người dùng sử dụng thiết bị di động truy nhập ứng dụng điều khiển, thiết bị chiếu sáng.
+Người dùng chọn bật/tắt thiết bị chiếu sáng mong muốn
+Yêu cầu điều khiển được gửi đến thiết bị chiếu sáng
+Thiết bị chiếu sáng thực hiện yêu cầu điều khiển của người dùng, gửi trạng thái mới đến thiết bị đăng ký 
+Thiết bị di động cập nhập trạng thái mới
+Kết quả | Thiết bị chiếu sáng thực hiện được yêu cầu của người dùng
+Tên chức năng | Điều khiển chiếu sáng bằng thiết bị công tắc thông minh
+Đối tượng sử dụng | Người dùng, thiết bị chiếu sáng
+Điều kiện đầu vào | Thiết bị chiếu sáng, thiết bị di động đã được thêm vào mạng
+Thiết bị công tắc có quyền điều khiển thiết bị chiếu sáng
+Mô tả | Người dùng nhấn công tắc
+Thiết bị công tắc gửi trạng thái mới đến các thiết bị chiếu sáng tương ứng
+Thiết bị chiếu sáng thực hiện yêu cầu điều khiển của người dùng
+Thiết bị chiếu sáng gửi trạng thái mới tới các thiết bị đăng ký 
+Thiết bị di động cập nhập trạng thái mới
+Kết quả | Thiết bị chiếu sáng thực hiện được yêu cầu của người dùng
+Tên chức năng | Điều khiển đèn tự động bằng thiết bị cảm biến
+Đối tượng sử dụng | Người dùng, thiết bị thiết bị chiếu sáng, thiết bị cảm biến chuyển động
+Điều kiện đầu vào | Thiết bị chiếu sáng, thiết bị di động đã được thêm vào mạng. Thiết bị cảm biến chuyển động, cảm biến ánh sáng có quyền điều khiển thiết bị chiếu sáng
+Mô tả | Thiết bị cảm biến chuyển động phát hiện chuyển động
+Thiết bị cảm biến chuyển động gửi trạng thái mới đến thiết bị chiếu sáng 
+Thiết bị chiếssu sáng thực hiện yêu cầu điều khiển của thiết bị cảm biến 
+Thiết bị chiếu sáng gửi trạng thái mới tới thiết bị đăng ký
+Thiết bị di động cập nhập trạng thái mới
+Kết quả | Thiết bị chiếu sáng thực hiện tự động theo chuyển động và điều kiện ánh sáng
+Tên chức năng |  Điều khiển khóa cửa trên thiết bị di động.
+Đối tượng sử dụng | Người dùng, khóa cửa.
+Điều kiện đầu vào | Các thiết bị đã được thêm vào mạng, thiết bị di động có quyền điều khiển thiết bị khóa cửa. 
+Mô tả | Người dùng chọn thiết bị cửa trên ứng dụng thiết bị chủ 
+Người dùng chọn chức năng “Mở khóa cửa”
+Thiết bị di động gửi yêu cầu đến thiết bị khóa cửa 
+Thiết bị khóa cửa nhận yêu cầu sau đó thực hiện yêu cầu mở khóa cửa
+Sau 3 giây, khóa cửa tự động đóng (khóa một chiều)
+Kết quả | Hệ thống thực hiện được yêu cầu mở khóa trên thiết bị di động
+Tên chức năng | Điều khiển khóa cửa bằng thiết bị RFID
+Đối tượng sử dụng | Người dùng, khóa cửa.
+Điều kiện đầu vào | Các thiết bị đã được thêm vào mạng. 
+Mô tả | Người dùng chạm thẻ vào thiết bị khóa cửa 
+Cửa đọc giá trị thông tin thẻ và thực hiện xác thực nội dung thẻ 
+Cửa thực hiện mở khóa. Sau 3 giây, cửa tự động khóa.
+Kết quả | Hệ thống thực hiện được yêu cầu mở khóa bằng thẻ RFID
+Tên chức năng | Thêm thẻ RFID cho khóa cửa
+Đối tượng sử dụng | Người dùng, khóa cửa.
+Điều kiện đầu vào | Các thiết bị đã được thêm vào mạng.
+Mô tả | Người dùng truy cập ứng dụng, chọn thiết bị khóa
+Người dùng chọn thêm thẻ
+Người dùng chạm thẻ vào thiết bị khóa cửa 
+Cửa đọc giá trị thông tin thẻ và lưu thông tin thẻ mới
+Thực hiện usecase mở khóa bằng thẻ RFID.
+Kết quả | Hệ thống thực hiện được yêu cầu thêm thẻ RFID
+Tên chức năng | Xóa thẻ RFID mở khóa cửa
+Đối tượng sử dụng | Người dùng, khóa cửa.
+Điều kiện đầu vào | Các thiết bị đã được thêm vào mạng.
+Mô tả | Người dùng truy cập ứng dụng, chọn thiết bị khóa
+Người dùng xóa toàn bộ thẻ
+Cửa xóa toàn bộ thông tin thẻ đã lưu
+Kết quả | Hệ thống thực hiện được yêu cầu xóa thẻ RFID
+Tên chức năng | Điều khiển thiết bị quạt bằng thiết bị di động
+Đối tượng sử dụng | Người dùng, thiết bị thiết bị quạt
+Điều kiện đầu vào | Thiết bị quạt, thiết bị di động đã được thêm vào mạng
+Thiết bị di động có quyền điều khiển thiết bị quạt
+Mô tả | Người dùng sử dụng thiết bị di động truy cập ứng dụng điều khiển chọn thiết bị quạt
+Người dùng nhấn vào biểu tượng để bật/tắt thiết bị
+Yêu cầu điều khiển được gửi đến thiết bị quạt
+Thiết bị quạt thực hiện yêu cầu điều khiển của người dùng, gửi trạng thái mới đến thiết bị đăng ký 
+Thiết bị di động cập nhập trạng thái mới
+Kết quả | Thiết bị quạt thực hiện được yêu cầu của người dùng 
+Tên chức năng | Điều khiển quạt tự động bằng thiết bị cảm biến môi trường
+Đối tượng sử dụng | Người dùng, thiết bị thiết bị quạt, thiết bị cảm biến môi trường
+Điều kiện đầu vào | Thiết bị quạt, thiết bị di động đã được thêm vào mạng
+Thiết bị cảm biến môi trường có quyền điều khiển thiết bị quạt
+Mô tả | Thiết bị cảm biến môi trường cập nhật dữ liệu mới.
+Thiết bị cảm biến môi trường gửi dữ liệu đến thiết bị quạt 
+Thiết bị quạt thực hiện xử lý dữ liệu và điều khiển quạt. 
+Thiết bị quạt gửi trạng thái mới tới thiết bị đăng ký 
+Kết quả | Thiết bị quạt thực hiện tự động
+TH | INPUT | KẾT QUẢ MONG ĐỢI | KẾT QUẢ
+1 | Dùng thẻ hợp lệ chạm vào bộ đọc RFID | Mở khóa thành công, hiển thị thông báo chào mừng (Welcome) | Thành công
+2 | Dùng thẻ không hợp lệ chạm vào bộ đọc RFID | Cửa không mở, hiển thị thông báo thẻ không hợp lệ (Invalid Card) | Thành công
+3 | Nhấn nút “MỞ KHÓA" trên thiết bị điện thoại | Cửa mở khóa thành công, hiển thị thông báo chào mừng (Welcome) | Thành công
+TH | INPUT | KẾT QUẢ MONG ĐỢI | KẾT QUẢ
+1 | Người dùng nhấn nút thêm thẻ trên điện thoại. Chạm thẻ mới vào bộ đọc RFID | Màn hình hiển thị thông báo chạm thẻ mới (Insert Card). Người dùng chạm thẻ vào bộ đọc, cửa thực hiện mở khóa. | Thành công
+2 | Người dùng nhấn nút thêm thẻ trên điện thoại. Không chạm thẻ mới vào bộ đọc RFID | Màn hình hiển thị thông báo chạm thẻ mới (Insert Card). Và tự hủy bỏ thao tác sau 10 giây | Thành công
+3 | Người dùng nhấn nút xóa toàn bộ thẻ trên điện thoại | Màn hình hiển thị thông báo đã xóa thẻ, thẻ cũ chạm vào không mở được cửa. | Thành công
+TH | INPUT | KẾT QUẢ MONG ĐỢI | KẾT QUẢ
+1 | Người dùng nhấn vào biểu tượng thiết bị đèn trên ứng dụng điện thoại | Đèn đổi trạng thái bật thành tắt, tắt thành bật. Cập nhật trạng thái mới trên điện thoại. Hủy bỏ chế độ tự động bật/tắt | Thành công
+2 | Người dùng nhấn công tắc tương ứng với đèn | Đèn đổi trạng thái bật thành tắt, tắt thành bật. Cập nhật trạng thái mới trên điện thoại. Hủy bỏ chế độ tự động bật/tắt | Thành công
+3 | Người dùng bật chế độ tự động bật/tắt | Đèn tự động bật nếu có di chuyển trong vùng quét của cảm biến chuyển động và trời tối. Tắt nếu ngược lại. Cập nhật trạng thái mới trên điện thoại. | Thành công
+TH | INPUT | KẾT QUẢ MONG ĐỢI | KẾT QUẢ
+1 | Người dùng nhấn vào biểu tượng thiết bị quạt trên ứng dụng điện thoại | Quạt đổi trạng thái bật thành tắt hoặc tắt thành bật. Cập nhật trạng thái mới trên điện thoại. Hủy bỏ chế độ tự động bật/tắt | Thành công
+2 | Người dùng bật chức năng tự động | Quạt tự động bật nếu nhiệt độ hiện tại vượt quá ngưỡng nhiệt độ đặt trước, tắt trong trường hợp ngược lại. | Thành công
+Thiết bị | Thiết bị chiếu sáng | Thiết bị chiếu sáng | Thiết bị chiếu sáng | Thiết bị khóa | Thiết bị khóa | Thiết bị quạt | Thiết bị quạt
+Thiết bị điều khiển | Điện thoại | Công tắc | Cảm biến | Điện thoại | Thẻ RFID | Điện thoại | Cảm biến
+Số lần thử nghiệm | 30 | 30 | 20 | 30 | 30 | 30 | 20
+Số lần thành công | 25 | 27 | 13 | 26 | 28 | 28 | 12
+Tỉ lệ thành công | 83% | 90% | 65% | 87% | 93% | 93% | 60%
+Thời gian phản hồi nhỏ nhất (s) | 0.3 | 0.1 | 0.1 | 0.3 | 0.3 | 0.3 | 0.15
+Thời gian phản hồi lớn nhất (s) | 1.15 | 0.55 | 10.3 | 1.1 | 1.1 | 1.1 | 10.65
+Thời gian phản hồi trung bình (s) | 0.46 | 0.17 | 2.72 | 0.44 | 0.52 | 0.42 | 2.35

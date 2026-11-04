@@ -248,6 +248,9 @@ def ingest(*, rule: spec.MappingRule, data: Iterable, tenant: str,
         column_names=["event_id", "tenant_id", "source_system", "timestamp",
                       "raw_source"])
 
+    from app.query.executor import invalidate_now_cache
+    invalidate_now_cache(tenant)   # "bây giờ" của dashboard/tác tử đã cũ
+
     registry.finish_job(job_id, rows_in=st.total, rows_out=len(rows),
                         rows_unparsed=len(unparsed),
                         parse_rate=st.parse_rate, status="success")

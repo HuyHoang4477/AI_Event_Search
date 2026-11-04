@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import {
   Bar,
@@ -18,13 +18,7 @@ import {
   YAxis
 } from "recharts";
 
-import {
-  dashDistribution,
-  dashRecent,
-  dashSummary,
-  dashTimeline,
-  dashTop
-} from "@/lib/api/chat";
+import { dashOverview, listSources } from "@/lib/api/chat";
 
 /**
  * Dashboard — MỌI con số đều từ truy vấn thật.
@@ -41,19 +35,54 @@ const KHOANG = [
   { h: 720, nhan: "30 ngày" }
 ];
 
-function Khung({ title, extra, children }) {
+function Khung({ title, extra, loi, children }) {
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
         {extra}
       </div>
-      {children}
+      {loi ? (
+        <p className="rounded-lg bg-rose-50 p-3 text-xs text-rose-700">
+          Khối này không tải được ({loi}). Các khối khác vẫn hiển thị bình thường.
+        </p>
+      ) : (
+        children
+      )}
     </section>
   );
 }
 
-function The({ nhan, so, phu }) {
+/** ▲/▼ so với kỳ trước cùng độ dài. `xauKhiTang`: tăng là điều đáng lo (vd. đăng nhập hỏng). */
+function Delta({ nay, truoc, xauKhiTang = false }) {
+  if (nay == null || truoc == null) return null;
+  if (truoc === 0) {
+    return <span className="text-[11px] text-slate-400">chưa có số liệu kỳ trước</span>;
+  }
+  const pct = ((nay - truoc) / truoc) * 100;
+  if (Math.abs(pct) < 0.5) {
+    return <span className="text-[11px] text-slate-500">■ không đổi so với kỳ trước</span>;
+  }
+  const tang = pct > 0;
+  const xau = tang === xauKhiTang;
+  return (
+    <span className={"text-[11px] " + (xau ? "text-rose-600" : "text-emerald-600")}>
+      {tang ? "▲" : "▼"} {Math.abs(pct).toFixed(0)}% so với kỳ trước
+    </span>
+  );
+}
+
+/** Câu hỏi dựng sẵn khi bấm một thực thể. Chỉ ĐIỀN SẴN ô hỏi — người dùng vẫn gửi và duyệt như thường. */
+function cauHoi(truong, ten, nhan) {
+  const mo = {
+    source_ip: `IP ${ten} đã làm gì trong ${nhan}?`,
+    user_name: `Tài khoản ${ten} có hoạt động gì đáng chú ý trong ${nhan}?`,
+    host_name: `Máy ${ten} có những sự kiện gì trong ${nhan}?`
+  }[truong];
+  return mo ? `/search?q=${encodeURIComponent(mo)}` : null;
+}
+
+function The({ nhan, so, phu, delta }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4">
       <div className="text-[11px] uppercase tracking-wide text-slate-500">
@@ -63,6 +92,7 @@ function The({ nhan, so, phu }) {
         {so?.toLocaleString("vi-VN") ?? "—"}
       </div>
       {phu && <div className="mt-0.5 text-[11px] text-slate-500">{phu}</div>}
+      {delta && <div className="mt-0.5">{delta}</div>}
     </div>
   );
 }
@@ -92,17 +122,33 @@ export default function DashboardPage() {
   const [gio, setGio] = useState(24);
   const [truong, setTruong] = useState("source_ip");
 
-  const q = (key, fn) =>
-    useQuery({ queryKey: [key, gio, truong], queryFn: fn, staleTime: 15000 });
+  // MỘT request cho cả trang (trước đây 6). Giữ dữ liệu cũ khi đổi khoảng thời
+  // gian để biểu đồ không nhấp nháy; lỗi từng khối nằm trong `errors`.
+  const ov = useQuery({
+    queryKey: ["dash-overview", gio, truong],
+    queryFn: () => dashOverview(gio, truong),
+    staleTime: 15000,
+    placeholderData: keepPreviousData,
+    refetchOnWindowFocus: false,
+    refetchInterval: 60000
+  });
+  const nguon = useQuery({
+    queryKey: ["dash-sources"],
+    queryFn: listSources,
+    staleTime: 30000,
+    refetchInterval: 60000
+  });
+  const err = ov.data?.errors ?? {};
+  const nhanKy = gio === 24 ? "24 giờ qua" : `${gio / 24} ngày qua`;
+  const trong = ov.data && ov.data.summary?.total_events === 0;
+  const tong = { data: ov.data?.summary };
+  const tl = { data: ov.data?.timeline };
+  const loai = { data: ov.data?.by_category };
+  const ketqua = { data: ov.data?.by_outcome };
+  const top = { data: ov.data?.top };
+  const moi = { data: ov.data?.recent };
 
-  const tong = q("dash-summary", () => dashSummary(gio));
-  const tl = q("dash-timeline", () => dashTimeline(gio > 168 ? "1d" : "1h", gio));
-  const loai = q("dash-cat", () => dashDistribution("event_category", gio));
-  const ketqua = q("dash-outcome", () => dashDistribution("event_outcome", gio));
-  const top = q("dash-top", () => dashTop(truong, 8, gio));
-  const moi = q("dash-recent", () => dashRecent(8));
-
-  const loi = [tong, tl, loai, ketqua, top, moi].find((x) => x.isError);
+  const loi = ov.isError;
 
   return (
     <div className="space-y-5">
@@ -118,6 +164,19 @@ export default function DashboardPage() {
               </>
             )}
           </p>
+        </div>
+        <div className="flex items-center gap-3">
+        <div className="text-[11px] text-slate-500">
+          {ov.data?.generated_at &&
+            `Cập nhật ${new Date(ov.data.generated_at).toLocaleTimeString("vi-VN")}`}
+          <button
+            type="button"
+            onClick={() => ov.refetch()}
+            disabled={ov.isFetching}
+            className="ml-2 rounded-md border border-slate-200 px-2 py-0.5 text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+          >
+            {ov.isFetching ? "Đang tải…" : "Làm mới"}
+          </button>
         </div>
         <div className="flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px]">
           {KHOANG.map((k) => (
@@ -136,6 +195,7 @@ export default function DashboardPage() {
             </button>
           ))}
         </div>
+        </div>
       </div>
 
       {loi && (
@@ -144,14 +204,40 @@ export default function DashboardPage() {
         </div>
       )}
 
+      {(trong || (nguon.data && nguon.data.length === 0)) && (
+        <div className="rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm text-teal-900">
+          {nguon.data?.length === 0
+            ? "Chưa có nguồn log nào. "
+            : `Không có sự kiện nào trong ${nhanKy}. `}
+          <Link href="/ingest" className="font-semibold underline">
+            Nạp dữ liệu
+          </Link>{" "}
+          để bắt đầu, hoặc chọn khoảng thời gian dài hơn.
+        </div>
+      )}
+
+      {err.summary && (
+        <p className="rounded-lg bg-rose-50 p-3 text-xs text-rose-700">
+          Các thẻ số không tải được ({err.summary}).
+        </p>
+      )}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <The nhan="Tổng sự kiện" so={tong.data?.total_events} />
+        <The
+          nhan="Tổng sự kiện"
+          so={tong.data?.total_events}
+          delta={<Delta nay={tong.data?.total_events} truoc={ov.data?.previous?.total_events} />}
+        />
         <The
           nhan="Xác thực thất bại"
           so={tong.data?.failures}
           phu={`${tong.data?.successes?.toLocaleString("vi-VN") ?? 0} lần thành công`}
+          delta={<Delta nay={tong.data?.failures} truoc={ov.data?.previous?.failures} xauKhiTang />}
         />
-        <The nhan="IP nguồn khác nhau" so={tong.data?.distinct_ips} />
+        <The
+          nhan="IP nguồn khác nhau"
+          so={tong.data?.distinct_ips}
+          delta={<Delta nay={tong.data?.distinct_ips} truoc={ov.data?.previous?.distinct_ips} />}
+        />
         <The
           nhan="Tài khoản / Máy"
           so={tong.data?.distinct_users}
@@ -159,7 +245,57 @@ export default function DashboardPage() {
         />
       </div>
 
-      <Khung title="Sự kiện theo thời gian">
+      <Khung
+        title="Tín hiệu MITRE ATT&CK"
+        loi={err.signals}
+        extra={
+          <span className="text-[11px] text-slate-400">
+            ngưỡng cố định, không dùng AI · {nhanKy}
+          </span>
+        }
+      >
+        <div className="grid gap-3 md:grid-cols-3">
+          {(ov.data?.signals ?? []).map((sg) => (
+            <div
+              key={sg.technique_id}
+              className={
+                "rounded-lg border p-3 text-xs " +
+                (sg.triggered ? "border-rose-200 bg-rose-50" : "border-slate-200 bg-slate-50")
+              }
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-mono font-semibold text-slate-900">{sg.technique_id}</span>
+                <span className={sg.triggered ? "font-semibold text-rose-700" : "text-slate-500"}>
+                  {sg.triggered ? `${sg.count} nguồn kích hoạt` : "không phát hiện"}
+                </span>
+              </div>
+              <div className="mt-0.5 text-slate-700">{sg.name}</div>
+              <div className="text-[11px] text-slate-500">{sg.tactic}</div>
+              {sg.error && <div className="mt-1 text-amber-700">Lỗi phép kiểm tra: {sg.error}</div>}
+              <div className="mt-2 space-y-1">
+                {sg.rows.slice(0, 3).map((r, i) => (
+                  <div key={i} className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-slate-700">
+                      {r.values.source_ip}
+                      {r.values.may_dich ? ` → ${r.values.may_dich}` : ""}
+                    </span>
+                    {r.question && (
+                      <Link
+                        href={`/search?q=${encodeURIComponent(r.question)}`}
+                        className="shrink-0 text-teal-700 underline"
+                      >
+                        điều tra
+                      </Link>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </Khung>
+
+      <Khung title="Sự kiện theo thời gian" loi={err.timeline}>
         <ResponsiveContainer width="100%" height={220}>
           <LineChart data={tl.data ?? []}>
             <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
@@ -174,7 +310,7 @@ export default function DashboardPage() {
       </Khung>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Khung title="Theo loại sự kiện">
+        <Khung title="Theo loại sự kiện" loi={err.by_category}>
           <ResponsiveContainer width="100%" height={220}>
             <PieChart>
               <Tooltip content={<ChuGiai />} />
@@ -187,7 +323,7 @@ export default function DashboardPage() {
           </ResponsiveContainer>
         </Khung>
 
-        <Khung title="Theo kết quả">
+        <Khung title="Theo kết quả" loi={err.by_outcome}>
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={ketqua.data ?? []}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
@@ -202,6 +338,7 @@ export default function DashboardPage() {
 
       <Khung
         title="Xuất hiện nhiều nhất"
+        loi={err.top}
         extra={
           <select
             value={truong}
@@ -226,7 +363,17 @@ export default function DashboardPage() {
                     <span className="flex h-5 w-5 items-center justify-center rounded-md bg-slate-100 text-[10px] font-bold text-slate-500">
                       {i + 1}
                     </span>
-                    <span className="font-mono text-slate-700">{x.name}</span>
+                    {cauHoi(truong, x.name, nhanKy) ? (
+                      <Link
+                        href={cauHoi(truong, x.name, nhanKy)}
+                        title="Mở màn hình hỏi đáp với câu hỏi dựng sẵn"
+                        className="font-mono text-slate-700 hover:text-teal-700 hover:underline"
+                      >
+                        {x.name}
+                      </Link>
+                    ) : (
+                      <span className="font-mono text-slate-700">{x.name}</span>
+                    )}
                   </span>
                   <span className="tabular-nums text-slate-500">
                     {x.value.toLocaleString("vi-VN")}
@@ -252,7 +399,7 @@ export default function DashboardPage() {
         </div>
       </Khung>
 
-      <Khung title="Sự kiện gần nhất">
+      <Khung title="Sự kiện gần nhất" loi={err.recent}>
         <div className="space-y-1.5">
           {(moi.data ?? []).map((e) => (
             <Link
@@ -288,6 +435,30 @@ export default function DashboardPage() {
           ))}
           {moi.data?.length === 0 && (
             <p className="text-xs text-slate-500">Chưa có sự kiện nào.</p>
+          )}
+        </div>
+      </Khung>
+
+      <Khung title="Nguồn log">
+        <div className="space-y-1.5">
+          {(nguon.data ?? []).map((n) => (
+            <div
+              key={n.id}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 p-2.5 text-[11px]"
+            >
+              <span className="font-mono text-slate-700">{n.source_key}</span>
+              <span className="text-slate-500">
+                {n.event_count.toLocaleString("vi-VN")} sự kiện
+                {n.latest_event_at &&
+                  ` · mới nhất ${new Date(n.latest_event_at).toLocaleString("vi-VN")}`}
+              </span>
+            </div>
+          ))}
+          {nguon.data?.length === 0 && (
+            <p className="text-xs text-slate-500">Chưa có nguồn nào.</p>
+          )}
+          {nguon.isError && (
+            <p className="text-xs text-rose-700">Không tải được danh sách nguồn.</p>
           )}
         </div>
       </Khung>

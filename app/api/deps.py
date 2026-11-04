@@ -44,10 +44,48 @@ def graph_context() -> GraphContext:
     return build_graph_context()
 
 
-def build_graph_context(kind: str | None = None, model: str | None = None) -> GraphContext:
+_PROVIDERS: dict[tuple, object] = {}
+
+
+def _provider(kind: str | None = None, model: str | None = None):
+    """Dùng lại provider (và HTTP client bên trong) giữa các request.
+
+    ĐO ĐƯỢC: dựng provider mới mỗi request làm lượt LLM đầu tiên mất ~9 giây
+    (mở kết nối mới) thay vì ~1 giây. Provider chỉ giữ client HTTP, không giữ
+    trạng thái hội thoại, nên dùng chung giữa các luồng là an toàn. `fake` có
+    trạng thái (hàng đợi câu trả lời) nên không dùng chung.
+    """
     from app.llm.registry import build_provider
-    provider = build_provider(model=model, kind=kind)
+    key = (kind, model, settings.llm_provider, settings.llm_model,
+           settings.llm_base_url, settings.llm_api_key)
+    p = _PROVIDERS.get(key)
+    if p is None:
+        p = build_provider(model=model, kind=kind)
+        if getattr(p, "name", "") != "fake":
+            _PROVIDERS[key] = p
+    return p
+
+
+def build_graph_context(kind: str | None = None, model: str | None = None) -> GraphContext:
+    provider = _provider(kind, model)
     sec_model = settings.security_llm_model if not (kind or model) else None
     return GraphContext(provider=provider,
-                        security_provider=build_provider(model=sec_model) if sec_model else provider,
+                        security_provider=_provider(None, sec_model) if sec_model else provider,
                         catalog=get_catalog(), cfg=settings)
+
+
+def warm_up() -> None:
+    """Làm nóng DNS + kết nối LLM lúc khởi động (chạy ở luồng nền)."""
+    import logging
+    from urllib.parse import urlparse
+    log = logging.getLogger("aes")
+    try:
+        from app.llm import netcache
+        netcache.install()
+        p = _provider()
+        host = urlparse(getattr(p, "base_url", "") or "").hostname
+        if host:
+            s = netcache.warm(host)
+            log.info("llm.warm_up dns host=%s seconds=%.1f", host, s)
+    except Exception as e:  # noqa: BLE001
+        logging.getLogger("aes").warning("llm.warm_up failed: %s", str(e)[:150])

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   clearSessionContext,
@@ -38,6 +38,17 @@ function khiNao(iso) {
 export function ChatThread() {
   const [turns, setTurns] = useState([]);
   const [prompt, setPrompt] = useState("");
+
+  // /search?q=... (từ trang Tổng quan): chỉ ĐIỀN SẴN ô hỏi. Không tự gửi —
+  // chuyên viên đọc, sửa nếu muốn, rồi gửi và duyệt như mọi câu hỏi khác.
+  useEffect(() => {
+    try {
+      const q = new URLSearchParams(window.location.search).get("q");
+      if (q) setPrompt(q.slice(0, 2000));
+    } catch {
+      /* không có window (SSR) hoặc URL lạ: bỏ qua */
+    }
+  }, []);
   const [sessionId, setSessionId] = useState(null);
   const [fallback, setFallback] = useState(null);
   const [moLichSu, setMoLichSu] = useState(false);

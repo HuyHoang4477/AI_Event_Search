@@ -48,8 +48,20 @@ class OpenAICompatProvider(BaseProvider):
         # câu "mô hình chạy trên máy, dữ liệu không rời khỏi hệ thống" chỉ
         # kiểm được bằng cách đọc cấu hình, chứ không hỏi thẳng hệ thống được.
         self.base_url = base_url
-        self._client = OpenAI(api_key=api_key or "unused",
-                              base_url=base_url, timeout=timeout)
+        # Giữ kết nối sống lâu (mặc định httpx chỉ 5 giây): mở lại kết nối tới
+        # nhà cung cấp tốn 8+ giây khi DNS chậm (xem app/llm/netcache.py).
+        import httpx
+        from app.llm import netcache
+        netcache.install()
+        from urllib.parse import urlparse
+        netcache.allow(urlparse(base_url or "").hostname)
+        self._client = OpenAI(
+            api_key=api_key or "unused", base_url=base_url, timeout=timeout,
+            http_client=httpx.Client(
+                timeout=timeout,
+                limits=httpx.Limits(max_connections=50,
+                                    max_keepalive_connections=20,
+                                    keepalive_expiry=120.0)))
         # Endpoint tương thích (Gemini, một số bản vLLM) thường KHÔNG hỗ trợ
         # chế độ strict, nên cho phép hạ xuống JSON_MODE ngay từ cấu hình.
         self.supported_modes = (

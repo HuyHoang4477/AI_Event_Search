@@ -56,6 +56,7 @@ import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
+from eval import provenance                       # noqa: E402
 from app.config import Settings                    # noqa: E402
 from app.query.catalog import get_catalog          # noqa: E402
 from app.query.compiler import compile_ir          # noqa: E402

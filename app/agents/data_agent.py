@@ -205,6 +205,32 @@ def plan(prompt: str, provider: LLMProvider, *,
                 "{errors}", rep3.repair_message()))]
             continue
 
+        # ── Chạy thử tự động (không tốn lượt LLM) ───────────────────
+        # Trước đây tác tử phải tự gọi `preview_query` — thêm 1-5 lượt LLM mỗi
+        # câu hỏi. Giờ hệ thống tự kiểm tra phiếu bằng EXPLAIN; lỗi ClickHouse (cột sai, sai
+        # kiểu...) quay lại thành một lượt SỬA như mọi lỗi khác, còn câu hợp lệ
+        # thì đi thẳng tới chốt duyệt.
+        from app.query.executor import QueryError, run_aggregate
+        try:
+            # EXPLAIN PLAN: ClickHouse phân giải cột/hàm/bí danh và báo lỗi như
+            # ILLEGAL_AGGREGATION nhưng KHÔNG thực thi — không nhân đôi chi phí
+            # của truy vấn nặng trên bảng sự kiện thô.
+            run_aggregate(
+                "EXPLAIN PLAN " + compiled.sql.rstrip().rstrip(";"),
+                tenant, verified=True, provenance="signal_probe",
+                host=ch_host, port=ch_port)
+        except QueryError as e:
+            log.warning("investigation.auto_preview_failed attempt=%d error=%s",
+                        attempt, str(e)[:200])
+            if attempt > max_repairs:
+                return PlanResult(status="failed", ir=ir, compiled=compiled,
+                                  error=f"ClickHouse từ chối: {e}",
+                                  attempts=attempt, llm_calls=llm_calls,
+                                  tool_calls=all_calls)
+            messages = messages + [user(repair_tpl.replace(
+                "{errors}", f"ClickHouse từ chối câu truy vấn của phiếu: {e}"))]
+            continue
+
         merged = GuardrailReport(checks=rep.checks + rep3.checks,
                                  canonical_sql=rep3.canonical_sql)
         log.info("investigation.data_plan_ready attempt=%d table=%s "

@@ -157,6 +157,15 @@ def health() -> dict:
             "started_at": _KHOI_DONG}
 
 
+@app.on_event("startup")
+def _warm_up_llm() -> None:
+    """Làm nóng DNS/kết nối LLM ở luồng nền để câu hỏi đầu tiên không trả ~8 giây."""
+    import threading
+
+    from app.api.deps import warm_up
+    threading.Thread(target=warm_up, name="llm-warmup", daemon=True).start()
+
+
 @app.get("/api/health/detail")
 def health_detail() -> dict:
     """Trạng thái từng thành phần — dùng khi gỡ lỗi triển khai."""

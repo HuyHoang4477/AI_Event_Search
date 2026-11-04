@@ -19,6 +19,7 @@ tưởng hệ thống hỏng.
 from __future__ import annotations
 
 import datetime as dt
+import time
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
@@ -42,8 +43,9 @@ def _now(tenant: str) -> dt.datetime:
         return dt.datetime.now(dt.timezone.utc)
 
 
-def _win(tenant: str, hours: int) -> tuple[str, str, dt.datetime]:
-    t1 = _now(tenant)
+def _win(tenant: str, hours: int, back: int = 0) -> tuple[str, str, dt.datetime]:
+    """Cửa sổ `hours` giờ kết thúc tại "bây giờ" lùi `back` giờ (0 = kỳ này)."""
+    t1 = _now(tenant) - dt.timedelta(hours=back)
     t0 = t1 - dt.timedelta(hours=hours)
     return (t0.strftime("%Y-%m-%d %H:%M:%S"),
             t1.strftime("%Y-%m-%d %H:%M:%S"), t1)
@@ -170,6 +172,116 @@ ORDER BY timestamp DESC LIMIT {limit}
             "source_ip", "message"]
     return {"items": [dict(zip(keys, [str(c) if c is not None else ""
                                       for c in r])) for r in rows]}
+
+
+def previous_period(hours: int, user: CurrentUser) -> dict:
+    """Ba con số của KỲ TRƯỚC (cùng độ dài) để thẻ hiện ▲/▼ so sánh."""
+    lo, hi, _ = _win(user.tenant_id, hours, back=hours)
+    t = _esc(user.tenant_id)
+    rows = _q(f"""
+SELECT count(), countIf(event_outcome = 'failure'), uniq(source_ip)
+FROM soc.soc_unified_events
+WHERE timestamp BETWEEN '{lo}' AND '{hi}' AND tenant_id = '{t}'
+""", user.tenant_id)
+    r = rows[0] if rows else [0, 0, 0]
+    return {"total_events": int(r[0] or 0), "failures": int(r[1] or 0),
+            "distinct_ips": int(r[2] or 0)}
+
+
+_SIGNAL_QUESTION = {
+    "T1046": "IP {ip} đã quét những gì trong {kỳ}?",
+    "T1110": "IP {ip} đã thử đăng nhập vào những máy nào trong {kỳ}?",
+    "T1078": "IP {ip} có đăng nhập thành công sau nhiều lần thất bại trong {kỳ} không?",
+}
+
+
+def _cell(v):
+    if isinstance(v, (list, tuple)):
+        return [str(x) for x in v[:5]]
+    if isinstance(v, (int, float, str)) or v is None:
+        return v
+    return str(v)
+
+
+def signals(hours: int, user: CurrentUser) -> list[dict]:
+    """Tín hiệu MITRE: chạy 3 phép kiểm tra SQL viết sẵn, KHÔNG gọi LLM.
+
+    Dữ liệu là số tổng hợp theo (IP, máy) nên không phá nguyên tắc "AI không
+    thấy log thô"; ở đây cũng không có AI nào trong đường đi.
+    """
+    from app.detect import probes
+
+    t1 = _now(user.tenant_id)
+    t0 = t1 - dt.timedelta(hours=hours)
+    ky = "24 giờ qua" if hours == 24 else f"{hours // 24} ngày qua"
+    out = []
+    for p in probes.run_all(user.tenant_id, t0, t1):
+        rows = []
+        if p.result:
+            cols = p.result.columns
+            for r in p.result.rows[:5]:
+                d = {c: _cell(v) for c, v in zip(cols, r)}
+                ip = d.get("source_ip")
+                q = (_SIGNAL_QUESTION[p.technique_id]
+                     .replace("{ip}", str(ip)).replace("{kỳ}", ky)) if ip else None
+                rows.append({"values": d, "question": q})
+        out.append({"technique_id": p.technique_id, "name": p.name,
+                    "tactic": p.tactic, "triggered": p.triggered,
+                    "count": p.row_count, "error": p.error or None,
+                    "rows": rows})
+    return out
+
+
+_OV_TTL = 20.0
+_ov_cache: dict[tuple, tuple[float, dict]] = {}
+
+
+@router.get("/dashboard/overview")
+def overview(hours: int = Query(24, ge=1, le=720),
+             field: str = Query("source_ip"),
+             user: CurrentUser = Depends(current_user)) -> dict:
+    """Toàn bộ trang Tổng quan trong MỘT lần gọi.
+
+    Trước đây trình duyệt bắn 6 request, mỗi cái tự tính "bây giờ" rồi chạy
+    truy vấn riêng. Ở đây "bây giờ" tính một lần (có đệm), các truy vấn con
+    chạy song song, và kết quả đệm 20 giây theo (khách hàng, khoảng, trường).
+
+    Lỗi TỪNG KHỐI không làm hỏng cả trang: khối lỗi trả `null` và nằm trong
+    `errors`, các khối còn lại vẫn hiện.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+
+    key = (user.tenant_id, hours, field)
+    hit = _ov_cache.get(key)
+    if hit and time.monotonic() - hit[0] < _OV_TTL:
+        return {**hit[1], "cached": True}
+
+    bucket = "1d" if hours > 168 else "1h"
+    parts = {
+        "summary": lambda: summary(hours, user),
+        "timeline": lambda: timeline(bucket, hours, user)["items"],
+        "by_category": lambda: distribution("event_category", hours, user)["items"],
+        "by_outcome": lambda: distribution("event_outcome", hours, user)["items"],
+        "top": lambda: top(field, 8, hours, user)["items"],
+        "recent": lambda: recent(8, user)["items"],
+        "previous": lambda: previous_period(hours, user),
+        "signals": lambda: signals(hours, user),
+    }
+    _now(user.tenant_id)   # làm ấm đệm "bây giờ" một lần trước khi chia luồng
+    out: dict = {"errors": {}}
+    with ThreadPoolExecutor(len(parts)) as ex:
+        futs = {k: ex.submit(fn) for k, fn in parts.items()}
+        for k, f in futs.items():
+            try:
+                out[k] = f.result()
+            except HTTPException as e:
+                out[k], out["errors"][k] = None, str(e.detail)[:160]
+            except Exception as e:  # noqa: BLE001
+                out[k], out["errors"][k] = None, f"{type(e).__name__}"
+    if not out["errors"]:
+        _ov_cache[key] = (time.monotonic(), out)
+    out["generated_at"] = dt.datetime.now(dt.timezone.utc).isoformat()
+    return {**out, "cached": False}
 
 
 @router.get("/audit")

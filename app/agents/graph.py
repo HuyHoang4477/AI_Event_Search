@@ -247,9 +247,12 @@ def node_security(s: RunState, g: GraphContext) -> RunState:
         s.log("security", False, 0, f"{type(e).__name__}: {str(e)[:150]}")
         s.status = RunStatus.DONE
         s.next = None
-        log.info("investigation.security_done run=%s status=%s llm_calls=%d "
+        # Trước đây dòng log này đọc `r.llm_calls` khi `r` chưa được gán (analyse
+        # vừa ném lỗi) ⇒ UnboundLocalError che mất lỗi gốc.
+        log.info("investigation.security_done run=%s status=%s error=%s "
                  "assessment=%s evidence=%s", s.run_id, s.status.value,
-                 r.llm_calls, bool(s.assessment), bool(s.evidence_verification))
+                 type(e).__name__, bool(s.assessment),
+                 bool(s.evidence_verification))
         return s
 
     s.llm_calls += r.llm_calls

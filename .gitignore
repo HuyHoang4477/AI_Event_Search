@@ -12,4 +12,7 @@ node_modules/
 data/mitre/_enterprise-attack-full.json
 .env
 
-PLAN.md
+# Docs revision and build artifacts
+docs/chapter2_cnpm_corrected/
+docs/chapter2_restructured/
+docs/chapter2_revision/

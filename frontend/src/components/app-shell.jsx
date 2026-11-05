@@ -215,7 +215,7 @@ export function AppShell({ children }) {
     queryFn: me,
     enabled: !isLogin,
     retry: false,
-    staleTime: 60000,
+    staleTime: 0,
     gcTime: 0,
     refetchOnMount: "always"
   });

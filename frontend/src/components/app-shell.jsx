@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { getProvider, me } from "@/lib/api/chat";
@@ -79,10 +79,6 @@ function SidebarBrand() {
       </div>
       <div className="text-[10px] font-semibold uppercase tracking-[0.25em] text-teal-700">Nền tảng SOC</div>
       <div className="mt-1 text-lg font-bold gradient-text">AI Event Search</div>
-      {/* Dòng cũ ghi "OCSF-native, NL→DSL" — sai cả hai: bộ tên cột là ECS
-          gạch dưới, và hệ thống sinh SQL ClickHouse chứ không phải DSL của
-          Elasticsearch. Nhãn sai trên màn hình là thứ hội đồng đọc trước khi
-          đọc báo cáo. */}
       <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">
         Hỏi log bằng tiếng Việt · sinh SQL ClickHouse · ánh xạ MITRE ATT&amp;CK
       </p>
@@ -92,10 +88,6 @@ function SidebarBrand() {
 
 /* ─── AI Status Indicator ────────────────────────────────────────── */
 function AIStatus() {
-  // Badge này TỪNG ghi cứng "Qwen 2.5-3B" và "OCSF v1.3" — cả hai đều sai:
-  // mô hình đang dùng đọc từ cấu hình máy chủ, còn bộ tên cột là ECS gạch
-  // dưới chứ không phải OCSF. Một badge ghi cứng là thứ sẽ nói dối đúng lúc
-  // bảo vệ, khi có người hỏi "đang chạy model nào vậy?".
   const { data, isError, isLoading } = useQuery({
     queryKey: ["provider"],
     queryFn: getProvider,
@@ -104,9 +96,6 @@ function AIStatus() {
   });
 
   const online = Boolean(data?.available) && !isError;
-  // Phân biệt ĐANG TẢI với CHƯA CẤU HÌNH. Lúc dựng trang phía máy chủ thì
-  // chưa có dữ liệu, mà hiện luôn "Chưa cấu hình mô hình" thì người dùng
-  // tưởng hỏng trong khi nó chỉ đang hỏi.
   const nhan = isLoading
     ? "Đang kiểm tra…"
     : online
@@ -146,21 +135,11 @@ const ROLE_LABELS = {
   analyst: "Chuyên viên SOC"
 };
 
-function UserAccount() {
+function UserAccount({ account }) {
   const pathname = usePathname();
   const isLogin = pathname?.startsWith("/login");
-  const { data: user, isPending, isError } = useQuery({
-    queryKey: ["current-user"],
-    queryFn: me,
-    enabled: !isLogin,
-    retry: false,
-    staleTime: 0,
-    gcTime: 0,
-    refetchOnMount: "always"
-  });
-  const account = !isError ? user : null;
   const name = account?.display_name?.trim() || account?.email || "Tài khoản";
-  const initials = name.split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase();
+  const initials = name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
 
   return (
     <Link href="/login" aria-label="Thông tin tài khoản và đăng xuất"
@@ -181,18 +160,16 @@ function UserAccount() {
             </span>
           </div>
         </> : <div className="text-[12px] text-slate-600">
-          {isLogin ? "Đăng nhập tài khoản" : isPending ? "Đang tải tài khoản…" : "Không tải được tài khoản"}
+          {isLogin ? "Đăng nhập tài khoản" : "Không tải được tài khoản"}
         </div>}
       </div>
     </Link>
   );
 }
 
-function AdminNavigation({ onNavigate }) {
+function AdminNavigation({ role, onNavigate }) {
   const pathname = usePathname();
-  const { data } = useQuery({ queryKey: ["current-user"], queryFn: me,
-    enabled: !pathname?.startsWith("/login"), retry: false });
-  if (data?.role !== "admin") return null;
+  if (role !== "admin") return null;
   return <Link href="/users" onClick={onNavigate} className={
     "mt-1 flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition " +
     (pathname?.startsWith("/users") ? "nav-active" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900")
@@ -214,6 +191,7 @@ function HamburgerButton({ open, onClick }) {
 function getPageTitle(pathname) {
   if (pathname?.startsWith("/dashboard")) return "Tổng quan";
   if (pathname?.startsWith("/ingest")) return "Nạp dữ liệu";
+  if (pathname?.startsWith("/collectors")) return "Collectors";
   if (pathname?.startsWith("/search")) return "Điều tra";
   if (pathname?.startsWith("/audit")) return "Nhật ký kiểm toán";
   if (pathname?.startsWith("/events")) return "Chi tiết sự kiện";
@@ -225,9 +203,60 @@ function getPageTitle(pathname) {
 /* ─── Main Shell ─────────────────────────────────────────────────── */
 export function AppShell({ children }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const pageTitle = getPageTitle(pathname);
 
+  const isLogin = pathname?.startsWith("/login");
+
+  // Kiểm tra xác thực người dùng trên các trang được bảo vệ
+  const { data: user, isLoading, isError } = useQuery({
+    queryKey: ["current-user"],
+    queryFn: me,
+    enabled: !isLogin,
+    retry: false,
+    staleTime: 60000,
+    gcTime: 0,
+    refetchOnMount: "always"
+  });
+
+  // Tự động chuyển hướng ngay lập tức về /login nếu không xác thực được
+  useEffect(() => {
+    if (!isLogin && !isLoading && (isError || !user)) {
+      router.replace("/login");
+    }
+  }, [isLogin, isLoading, isError, user, router]);
+
+  // 1. Trang đăng nhập hiển thị giao diện riêng biệt
+  if (isLogin) {
+    return <div className="min-h-screen text-slate-900 grid-bg">{children}</div>;
+  }
+
+  // 2. Đang kiểm tra phiên làm việc: HIỂN THỊ MÀN HÌNH CHỜ, TUYỆT ĐỐI KHÔNG LỘ NỘI DUNG
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center grid-bg">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-teal-600 border-t-transparent" />
+          <p className="text-xs font-medium text-slate-500">Đang xác thực phiên làm việc…</p>
+        </div>
+      </div>
+    );
+  }
+
+  // 3. Nếu chưa đăng nhập / phiên hết hạn: giữ màn hình chờ trong lúc router chuyển trang
+  if (isError || !user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center grid-bg">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-teal-600 border-t-transparent" />
+          <p className="text-xs font-medium text-slate-500">Đang chuyển hướng đến đăng nhập…</p>
+        </div>
+      </div>
+    );
+  }
+
+  // 4. ĐÃ XÁC THỰC THÀNH CÔNG: Mới hiển thị Sidebar, Header và nội dung hệ thống
   return (
     <div className="min-h-screen text-slate-900 grid-bg">
       {/* ── Desktop Sidebar ─────────────────────────────────────── */}
@@ -245,11 +274,10 @@ export function AppShell({ children }) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all duration-200 ${
-                    active
-                      ? "nav-active"
-                      : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                  }`}
+                  className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all duration-200 ${active
+                    ? "nav-active"
+                    : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                    }`}
                 >
                   <span className={`transition-colors ${active ? "text-teal-600" : "text-slate-500 group-hover:text-slate-700"}`}>
                     {item.icon}
@@ -258,14 +286,14 @@ export function AppShell({ children }) {
                 </Link>
               );
             })}
-            <AdminNavigation />
+            <AdminNavigation role={user?.role} />
           </nav>
         </div>
 
         <div className="px-3 pb-5">
           <AIStatus />
 
-          <UserAccount />
+          <UserAccount account={user} />
         </div>
       </aside>
 
@@ -284,21 +312,20 @@ export function AppShell({ children }) {
                       key={item.href}
                       href={item.href}
                       onClick={() => setMobileOpen(false)}
-                      className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all ${
-                        active ? "nav-active" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-                      }`}
+                      className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all ${active ? "nav-active" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                        }`}
                     >
                       <span className={active ? "text-teal-600" : "text-slate-500"}>{item.icon}</span>
                       {item.label}
                     </Link>
                   );
                 })}
-                <AdminNavigation onNavigate={() => setMobileOpen(false)} />
+                <AdminNavigation role={user?.role} onNavigate={() => setMobileOpen(false)} />
               </nav>
             </div>
             <div className="px-3 pb-5">
               <AIStatus />
-              <UserAccount />
+              <UserAccount account={user} />
             </div>
           </aside>
         </div>
@@ -319,32 +346,16 @@ export function AppShell({ children }) {
               </div>
             </div>
 
-            {/* Header pills — mini stats */}
-            <div className="hidden items-center gap-2 md:flex">
-              <div className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px]">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse-dot" />
-                <span className="text-slate-500">24,831 events</span>
-              </div>
-              <div className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px]">
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse-dot" />
-                <span className="text-slate-500">47 alerts</span>
-              </div>
-              <div className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px]">
-                <span className="text-slate-500">OCSF v1.3</span>
-              </div>
-            </div>
-
             {/* Mobile nav pills */}
             <div className="flex gap-1.5 lg:hidden">
               {NAV.slice(0, 2).map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`rounded-full px-2.5 py-1.5 text-[11px] transition ${
-                    pathname?.startsWith(item.href)
-                      ? "bg-teal-50 text-cyan-200 border border-teal-200"
-                      : "text-slate-500 border border-transparent"
-                  }`}
+                  className={`rounded-full px-2.5 py-1.5 text-[11px] transition ${pathname?.startsWith(item.href)
+                    ? "bg-teal-50 text-cyan-200 border border-teal-200"
+                    : "text-slate-500 border border-transparent"
+                    }`}
                 >
                   {item.label}
                 </Link>

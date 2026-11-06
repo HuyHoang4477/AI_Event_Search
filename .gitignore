@@ -8,7 +8,8 @@ node_modules/
 *.parquet
 *.xlsx
 !*sample*.csv
-!*sample*.parquet.env
+!*sample*.parquet
+.env
 data/mitre/_enterprise-attack-full.json
 .env
 
@@ -16,3 +17,20 @@ data/mitre/_enterprise-attack-full.json
 docs/chapter2_cnpm_corrected/
 docs/chapter2_restructured/
 docs/chapter2_revision/
+
+*.pyc
+.pytest_cache/
+.mypy_cache/
+node_modules/
+*.csv
+*.parquet
+*.xlsx
+!*sample*.csv
+!*sample*.parquet.env
+data/mitre/_enterprise-attack-full.json
+.env
+
+PLAN.md
+yarn.lock
+/package-lock.json
+.pnpm-store/

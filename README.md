@@ -88,6 +88,8 @@ Chi tiết và cách đọc từng con số: [docs/evaluation.md](docs/evaluatio
 | [docs/ai_module.md](docs/ai_module.md) | hệ thống **làm gì** — luồng đầy đủ, giải thích cho người chưa đọc code |
 | [docs/architecture.md](docs/architecture.md) | code **nằm ở đâu** — cây thư mục, vai trò từng file |
 | [docs/ingestion_module.md](docs/ingestion_module.md) | đường **nạp dữ liệu** — quy tắc ánh xạ, AI gợi ý, thư viện mẫu |
+| [docs/collector_module.md](docs/collector_module.md) | **thu log liên tục** từ máy Linux/Windows — giao thức, API, bẫy đã vấp (cài đặt: [collector/README.md](collector/README.md)) |
+| [docs/dashboard_module.md](docs/dashboard_module.md) | trang **Tổng quan** — bố cục, lọc theo nguồn, quy tắc tính số |
 | [docs/evaluation.md](docs/evaluation.md) | **số liệu** cho báo cáo |
 | [docs/checklist.md](docs/checklist.md) | **còn phải làm gì** + bẫy vận hành trên Windows |
 | [docs/spec.md](docs/spec.md) | đề cương gốc + phần điều chỉnh phạm vi |

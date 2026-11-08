@@ -1,5 +1,5 @@
 id: winsec_logon
-version: 1
+version: 2
 display_name: "Đăng nhập Windows (Security 4624/4625)"
 
 observer:
@@ -44,13 +44,14 @@ map:
   # (mục 2H.1).
   observer_host: {from: Computer, transform: [lower], type: str}
 
-  user_name:   {from: TargetUserName, transform: [lower, strip_domain], type: str}
-  user_domain: {from: TargetDomainName, transform: [upper], type: str}
+  # "-" (màn hình khoá, tài khoản Microsoft) -> rỗng, không đếm "-" là một tài khoản.
+  user_name:   {from: TargetUserName, transform: [null_dash, lower, strip_domain], type: str}
+  user_domain: {from: TargetDomainName, transform: [null_dash, upper], type: str}
 
   # 2 = đăng nhập tại chỗ, 3 = qua mạng, 10 = RDP.
   # Phân biệt quan trọng: 3 và 10 là tấn công từ xa.
   logon_type:   {from: LogonType, type: str}
-  auth_package: {from: AuthenticationPackageName, type: str}
+  auth_package: {from: AuthenticationPackageName, transform: [null_dash], type: str}
 
   source_ip:   {from: IpAddress, type: ipv4}
   source_port: {from: IpPort, type: uint16}
@@ -61,14 +62,21 @@ map:
   auth_failure_reason:
     from: SubStatus
     lookup:
+      # Windows thật ghi mã bằng CHỮ THƯỜNG ("0xc000006a"), file mẫu cũ ghi chữ hoa;
+      # bảng tra khớp nguyên văn nên phải có cả hai dạng.
       "0xC000006A": bad_password      # tên đúng, mật khẩu sai
+      "0xc000006a": bad_password
       "0xC0000064": unknown_user      # tài khoản không tồn tại
+      "0xc0000064": unknown_user
       "0xC0000072": locked            # tài khoản bị khoá
+      "0xc0000072": locked
       "0xC0000234": locked            # bị khoá do đăng nhập sai nhiều lần
+      "0xc0000234": locked
       "0xC0000071": expired           # mật khẩu hết hạn
+      "0xc0000071": expired
     default: ""
 
-  process_name: {from: ProcessName, transform: [basename], type: str}
+  process_name: {from: ProcessName, transform: [null_dash, basename], type: str}
   message:      {from: _raw, type: str}
 
 extra_fields:

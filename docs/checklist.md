@@ -136,7 +136,10 @@ những phút có **cả hai** — ra 30 thay vì 87. Đúng ra phải dùng `HA
       chưa đăng nhập là lỗ hổng, không phải tiện ích
 - [ ] Xuất CSV kết quả
 - [ ] SSE thay cho hỏi-lại-mỗi-giây
-- [ ] Trang theo dõi sức khoẻ nguồn log (`collectors.last_event_at`)
+- [x] Theo dõi sức khoẻ nguồn log: dải nguồn + "Cần chú ý" ở dashboard hiện collector online/im lặng
+      (`collectors.last_seen_at`); chi tiết ở [collector_module.md](collector_module.md)
+- [ ] Trang `/collectors`: nút tạm dừng / thu hồi / xoay token (API đã có)
+- [ ] Hướng dẫn chạy agent như dịch vụ Windows; khoá khi hai agent dùng chung `state.json`
 - [x] **Người dùng chọn mô hình trên giao diện** — khoá vẫn ở `.env`, máy chủ
       tự tra theo nhà cung cấp; giao diện không bao giờ thấy khoá
 - [ ] Chạy thử nhà cung cấp Anthropic với khoá thật — lớp

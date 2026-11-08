@@ -19,11 +19,13 @@ tưởng hệ thống hỏng.
 from __future__ import annotations
 
 import datetime as dt
+import re
 import time
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.api.deps import CurrentUser, current_user
+from app.db.engine import fetch_all
 from app.query.executor import QueryError, data_max_timestamp, run_rows
 
 router = APIRouter(prefix="/api", tags=["dashboard"])
@@ -51,6 +53,36 @@ def _win(tenant: str, hours: int, back: int = 0) -> tuple[str, str, dt.datetime]
             t1.strftime("%Y-%m-%d %H:%M:%S"), t1)
 
 
+_SRC_RE = re.compile(r"^[A-Za-z0-9_.\-]{1,64}$")
+
+# Tài khoản do HỆ ĐIỀU HÀNH tự dùng (Windows: SYSTEM, DWM-1, UMFD-0, tài khoản máy
+# `PC$`...). Chúng chiếm đa số sự kiện 4624 nên che mất hoạt động của người thật.
+_IS_SYS = ("(lower(user_name) IN ('system', 'local service', 'network service', "
+           "'anonymous logon') OR startsWith(lower(user_name), 'dwm-') "
+           "OR startsWith(lower(user_name), 'umfd-') OR endsWith(user_name, '$'))")
+
+# IP "bên ngoài" = khác loopback; log cục bộ chỉ có 127.0.0.1 nên không đếm là IP nguồn.
+_REAL_IP = "(source_ip IS NOT NULL AND source_ip != toIPv4('127.0.0.1'))"
+
+
+def _scope(src: str = "", hide_sys: bool = False) -> str:
+    """Mảnh WHERE chung: lọc theo nguồn log và (tuỳ chọn) bỏ tài khoản hệ thống."""
+    out = ""
+    if src:
+        if not _SRC_RE.match(src):
+            raise HTTPException(400, "source không hợp lệ")
+        out += f" AND source_system = '{_esc(src)}'"
+    if hide_sys:
+        out += f" AND NOT {_IS_SYS}"
+    return out
+
+
+def _utc_iso(v) -> str | None:
+    """ClickHouse trả 'YYYY-MM-DD HH:MM:SS.mmm' (UTC, không múi giờ) -> ISO có 'Z'."""
+    s = str(v or "").strip()
+    return (s.replace(" ", "T") + "Z") if s and not s.startswith("1970") else None
+
+
 def _q(sql: str, tenant: str) -> list[list]:
     try:
         return run_rows(sql, tenant).rows
@@ -59,22 +91,23 @@ def _q(sql: str, tenant: str) -> list[list]:
 
 
 @router.get("/dashboard/summary")
-def summary(hours: int = Query(24, ge=1, le=720),
+def summary(hours: int = Query(24, ge=1, le=720), src: str = Query(""),
+            hide_system: bool = Query(False),
             user: CurrentUser = Depends(current_user)) -> dict:
-    """Sáu thẻ số ở đầu trang."""
+    """Các thẻ số ở đầu trang."""
     lo, hi, t1 = _win(user.tenant_id, hours)
     t = _esc(user.tenant_id)
     rows = _q(f"""
 SELECT count()                                              AS tong_su_kien,
-       uniq(source_ip)                                      AS so_ip,
-       uniq(user_name)                                      AS so_tai_khoan,
+       uniqIf(source_ip, {_REAL_IP})                        AS so_ip,
+       uniqIf(user_name, user_name != '')                   AS so_tai_khoan,
        uniq(host_name)                                      AS so_may,
        uniq(source_system)                                  AS so_nguon,
        countIf(event_outcome = 'failure')                   AS so_that_bai,
        countIf(event_outcome = 'success')                   AS so_thanh_cong,
        countIf(event_category = 'authentication')           AS su_kien_dang_nhap
 FROM soc.soc_unified_events
-WHERE timestamp BETWEEN '{lo}' AND '{hi}' AND tenant_id = '{t}'
+WHERE timestamp BETWEEN '{lo}' AND '{hi}' AND tenant_id = '{t}'{_scope(src, hide_system)}
 """, user.tenant_id)
     r = rows[0] if rows else [0] * 8
     keys = ["total_events", "distinct_ips", "distinct_users", "distinct_hosts",
@@ -83,8 +116,20 @@ WHERE timestamp BETWEEN '{lo}' AND '{hi}' AND tenant_id = '{t}'
             **dict(zip(keys, [int(x or 0) for x in r]))}
 
 
+def hidden_system(hours: int, src: str, user: CurrentUser) -> int:
+    """Số sự kiện bị ẩn vì thuộc tài khoản hệ thống (để người xem biết mình đang ẩn gì)."""
+    lo, hi, _ = _win(user.tenant_id, hours)
+    t = _esc(user.tenant_id)
+    rows = _q(f"""
+SELECT countIf({_IS_SYS}) FROM soc.soc_unified_events
+WHERE timestamp BETWEEN '{lo}' AND '{hi}' AND tenant_id = '{t}'{_scope(src)}
+""", user.tenant_id)
+    return int(rows[0][0] or 0) if rows else 0
+
+
 @router.get("/dashboard/timeline")
 def timeline(bucket: str = Query("1h"), hours: int = Query(24, ge=1, le=720),
+             src: str = Query(""), hide_system: bool = Query(False),
              user: CurrentUser = Depends(current_user)) -> dict:
     """Số sự kiện theo thời gian, tách thành công / thất bại."""
     if bucket not in BUCKETS:
@@ -97,17 +142,18 @@ SELECT {BUCKETS[bucket]}(timestamp)              AS ts,
        countIf(event_outcome = 'failure')        AS that_bai,
        countIf(event_outcome = 'success')        AS thanh_cong
 FROM soc.soc_unified_events
-WHERE timestamp BETWEEN '{lo}' AND '{hi}' AND tenant_id = '{t}'
+WHERE timestamp BETWEEN '{lo}' AND '{hi}' AND tenant_id = '{t}'{_scope(src, hide_system)}
 GROUP BY ts ORDER BY ts
 """, user.tenant_id)
     return {"bucket": bucket, "items": [
-        {"ts": str(r[0]), "total": int(r[1]), "failure": int(r[2]),
+        {"ts": _utc_iso(r[0]), "total": int(r[1]), "failure": int(r[2]),
          "success": int(r[3])} for r in rows]}
 
 
 @router.get("/dashboard/distribution")
 def distribution(by: str = Query("event_category"),
                  hours: int = Query(24, ge=1, le=720),
+                 src: str = Query(""), hide_system: bool = Query(False),
                  user: CurrentUser = Depends(current_user)) -> dict:
     """Phân bố theo một chiều. Danh sách cột CỐ ĐỊNH, không nhận cột tuỳ ý."""
     allowed = {"event_category", "event_outcome", "source_system",
@@ -119,7 +165,7 @@ def distribution(by: str = Query("event_category"),
     rows = _q(f"""
 SELECT if({by} = '', '(trống)', toString({by})) AS nhom, count() AS n
 FROM soc.soc_unified_events
-WHERE timestamp BETWEEN '{lo}' AND '{hi}' AND tenant_id = '{t}'
+WHERE timestamp BETWEEN '{lo}' AND '{hi}' AND tenant_id = '{t}'{_scope(src, hide_system)}
 GROUP BY nhom ORDER BY n DESC LIMIT 12
 """, user.tenant_id)
     return {"by": by, "items": [{"name": r[0], "value": int(r[1])}
@@ -128,7 +174,8 @@ GROUP BY nhom ORDER BY n DESC LIMIT 12
 
 @router.get("/dashboard/top")
 def top(field: str = Query("source_ip"), limit: int = Query(10, ge=1, le=50),
-        hours: int = Query(24, ge=1, le=720),
+        hours: int = Query(24, ge=1, le=720), src: str = Query(""),
+        hide_system: bool = Query(False),
         user: CurrentUser = Depends(current_user)) -> dict:
     """Top thực thể xuất hiện nhiều nhất."""
     allowed = {"source_ip", "user_name", "host_name", "destination_ip",
@@ -146,7 +193,7 @@ def top(field: str = Query("source_ip"), limit: int = Query(10, ge=1, le=50),
 SELECT {col} AS ten, count() AS n,
        countIf(event_outcome = 'failure') AS that_bai
 FROM soc.soc_unified_events
-WHERE timestamp BETWEEN '{lo}' AND '{hi}' AND tenant_id = '{t}' AND {cond}
+WHERE timestamp BETWEEN '{lo}' AND '{hi}' AND tenant_id = '{t}' AND {cond}{_scope(src, hide_system)}
 GROUP BY ten ORDER BY n DESC LIMIT {limit}
 """, user.tenant_id)
     return {"field": field, "items": [
@@ -155,7 +202,8 @@ GROUP BY ten ORDER BY n DESC LIMIT {limit}
 
 
 @router.get("/dashboard/recent")
-def recent(limit: int = Query(8, ge=1, le=50),
+def recent(limit: int = Query(8, ge=1, le=50), src: str = Query(""),
+           hide_system: bool = Query(False),
            user: CurrentUser = Depends(current_user)) -> dict:
     """Sự kiện gần nhất. Đường của CON NGƯỜI nên được trả dòng thô."""
     t = _esc(user.tenant_id)
@@ -164,28 +212,132 @@ SELECT event_id, toString(timestamp), source_system, event_category,
        event_action, event_outcome, host_name, user_name,
        IPv4NumToString(source_ip), message
 FROM soc.soc_unified_events
-WHERE tenant_id = '{t}'
+WHERE tenant_id = '{t}'{_scope(src, hide_system)}
 ORDER BY timestamp DESC LIMIT {limit}
 """, user.tenant_id)
     keys = ["event_id", "timestamp", "source_system", "event_category",
             "event_action", "event_outcome", "host_name", "user_name",
             "source_ip", "message"]
-    return {"items": [dict(zip(keys, [str(c) if c is not None else ""
-                                      for c in r])) for r in rows]}
+    items = [dict(zip(keys, [str(c) if c is not None else "" for c in r]))
+             for r in rows]
+    for it in items:
+        it["timestamp"] = _utc_iso(it["timestamp"]) or it["timestamp"]
+    return {"items": items}
 
 
-def previous_period(hours: int, user: CurrentUser) -> dict:
+def previous_period(hours: int, user: CurrentUser, src: str = "",
+                    hide_sys: bool = False) -> dict:
     """Ba con số của KỲ TRƯỚC (cùng độ dài) để thẻ hiện ▲/▼ so sánh."""
     lo, hi, _ = _win(user.tenant_id, hours, back=hours)
     t = _esc(user.tenant_id)
     rows = _q(f"""
-SELECT count(), countIf(event_outcome = 'failure'), uniq(source_ip)
+SELECT count(), countIf(event_outcome = 'failure'), uniqIf(source_ip, {_REAL_IP})
 FROM soc.soc_unified_events
-WHERE timestamp BETWEEN '{lo}' AND '{hi}' AND tenant_id = '{t}'
+WHERE timestamp BETWEEN '{lo}' AND '{hi}' AND tenant_id = '{t}'{_scope(src, hide_sys)}
 """, user.tenant_id)
     r = rows[0] if rows else [0, 0, 0]
     return {"total_events": int(r[0] or 0), "failures": int(r[1] or 0),
             "distinct_ips": int(r[2] or 0)}
+
+
+# ── Nguồn log và collector ──────────────────────────────────────────────
+
+def _agent_collectors(tenant: str) -> list[dict]:
+    """Collector kiểu agent của khách hàng, kèm trạng thái online/offline."""
+    from app.api.routes_collectors import _is_online
+    rows = fetch_all(
+        "SELECT c.collector_key, c.host_name, c.status, c.last_seen_at, "
+        "c.expected_interval_sec, c.last_error, s.source_key "
+        "FROM collectors c JOIN data_sources s ON s.id = c.source_id "
+        "WHERE c.tenant_id = %s AND c.ingest_method = 'agent'", (tenant,))
+    out = []
+    for r in rows:
+        online = _is_online(r["last_seen_at"], r["expected_interval_sec"])
+        state = r["status"] if r["status"] in {"paused", "disabled"} else (
+            "online" if online else "offline")
+        seen = r["last_seen_at"]
+        out.append({"key": r["collector_key"], "host": r["host_name"],
+                    "source_key": r["source_key"], "state": state,
+                    "last_seen_at": seen.isoformat() if seen else None,
+                    "error": r["last_error"] or ""})
+    return out
+
+
+def source_cards(hours: int, user: CurrentUser) -> list[dict]:
+    """Một thẻ cho MỖI nguồn log: tên dễ hiểu, số sự kiện, số máy, lần nhận gần nhất, collector."""
+    lo, hi, _ = _win(user.tenant_id, hours)
+    t = _esc(user.tenant_id)
+    win = {r[0]: r for r in _q(f"""
+SELECT source_system, count(), uniq(host_name), countIf(event_outcome = 'failure')
+FROM soc.soc_unified_events
+WHERE timestamp BETWEEN '{lo}' AND '{hi}' AND tenant_id = '{t}'
+GROUP BY source_system""", user.tenant_id)}
+    allt = {r[0]: r for r in _q(f"""
+SELECT source_system, count(), toString(max(timestamp))
+FROM soc.soc_unified_events WHERE tenant_id = '{t}'
+GROUP BY source_system""", user.tenant_id)}
+    names = {r["source_key"]: r["display_name"] for r in fetch_all(
+        "SELECT source_key, display_name FROM data_sources WHERE tenant_id = %s",
+        (user.tenant_id,))}
+    cols = _agent_collectors(user.tenant_id)
+    out = []
+    for key in sorted(set(allt) | set(names)):
+        w = win.get(key)
+        mine = [c for c in cols if c["source_key"] == key]
+        out.append({
+            "source_key": key,
+            "name": names.get(key) or key,
+            "window_events": int(w[1]) if w else 0,
+            "window_hosts": int(w[2]) if w else 0,
+            "window_failures": int(w[3]) if w else 0,
+            "total_events": int(allt[key][1]) if key in allt else 0,
+            "last_event_at": _utc_iso(allt[key][2]) if key in allt else None,
+            # "agent" = có máy đang gửi liên tục; "file" = nạp thủ công
+            "kind": "agent" if mine else "file",
+            "collectors": {s: sum(c["state"] == s for c in mine)
+                           for s in ("online", "offline", "paused", "disabled")},
+        })
+    out.sort(key=lambda c: (-c["window_events"], c["source_key"]))
+    return out
+
+
+def attention(hours: int, src: str, hide_sys: bool, user: CurrentUser) -> list[dict]:
+    """Những điều đáng xem, dạng dữ liệu có cấu trúc (giao diện tự viết câu).
+
+    Quy tắc cố định, không AI: (1) máy có xác thực thất bại; (2) collector im lặng
+    hoặc đang báo lỗi.
+    """
+    lo, hi, _ = _win(user.tenant_id, hours)
+    t = _esc(user.tenant_id)
+    ky = "24 giờ qua" if hours == 24 else f"{hours // 24} ngày qua"
+    items: list[dict] = []
+    for r in _q(f"""
+SELECT source_system, host_name, count(), uniqIf(user_name, user_name != ''),
+       toString(max(timestamp))
+FROM soc.soc_unified_events
+WHERE timestamp BETWEEN '{lo}' AND '{hi}' AND tenant_id = '{t}'
+  AND event_outcome = 'failure'{_scope(src, hide_sys)}
+GROUP BY source_system, host_name ORDER BY count() DESC LIMIT 3""", user.tenant_id):
+        host = r[1] or "(không rõ máy)"
+        items.append({
+            "kind": "failures", "severity": "warn" if int(r[2]) >= 5 else "info",
+            "source_key": r[0], "host": host, "count": int(r[2]),
+            "users": int(r[3]), "last_at": _utc_iso(r[4]),
+            "question": f"Máy {host} có những lần xác thực thất bại nào trong {ky}?"
+            if r[1] else f"Những lần xác thực thất bại của nguồn {r[0]} trong {ky}?"})
+    for c in _agent_collectors(user.tenant_id):
+        if src and c["source_key"] != src:
+            continue
+        if c["state"] == "offline":
+            items.append({"kind": "collector_offline", "severity": "warn",
+                          "collector": c["key"], "host": c["host"],
+                          "source_key": c["source_key"],
+                          "last_seen_at": c["last_seen_at"]})
+        if c["error"]:
+            items.append({"kind": "collector_error", "severity": "warn",
+                          "collector": c["key"], "host": c["host"],
+                          "source_key": c["source_key"], "error": c["error"][:200]})
+    return items
 
 
 _SIGNAL_QUESTION = {
@@ -193,6 +345,24 @@ _SIGNAL_QUESTION = {
     "T1110": "IP {ip} đã thử đăng nhập vào những máy nào trong {kỳ}?",
     "T1078": "IP {ip} có đăng nhập thành công sau nhiều lần thất bại trong {kỳ} không?",
 }
+
+
+def _signal_rule(tid: str, th: dict) -> str:
+    """Ngưỡng kích hoạt, viết bằng lời, lấy từ chính signatures.yaml."""
+    g = th.get
+    if tid == "T1110":
+        return (f"≥ {g('min_failures', '?')} lần xác thực thất bại từ một nguồn, hoặc rải "
+                f"mật khẩu: ≥ {g('spray_distinct_users', '?')} tài khoản và "
+                f"≥ {g('spray_min_failures', '?')} lần thất bại")
+    if tid == "T1078":
+        return (f"đăng nhập thành công sau ≥ {g('require_preceding_failures', '?')} lần "
+                f"thất bại từ cùng IP/máy")
+    if tid == "T1046":
+        return (f"≥ {g('min_events', '?')} sự kiện từ một nguồn và (≥ "
+                f"{g('min_distinct_dst_ports', '?')} cổng khác nhau, hoặc ≥ "
+                f"{g('min_distinct_url_paths', '?')} đường dẫn, hoặc ≥ "
+                f"{int(float(g('min_404_ratio', 0)) * 100)}% lỗi 404)")
+    return ""
 
 
 def _cell(v):
@@ -208,12 +378,26 @@ def signals(hours: int, user: CurrentUser) -> list[dict]:
 
     Dữ liệu là số tổng hợp theo (IP, máy) nên không phá nguyên tắc "AI không
     thấy log thô"; ở đây cũng không có AI nào trong đường đi.
+
+    `data_available` phân biệt "không phát hiện" (có dữ liệu phù hợp mà không
+    vượt ngưỡng) với "chưa có dữ liệu để kiểm" (vd. T1110 cần log đăng nhập).
     """
     from app.detect import probes
 
     t1 = _now(user.tenant_id)
     t0 = t1 - dt.timedelta(hours=hours)
     ky = "24 giờ qua" if hours == 24 else f"{hours // 24} ngày qua"
+    t = _esc(user.tenant_id)
+    lo, hi = t0.strftime("%Y-%m-%d %H:%M:%S"), t1.strftime("%Y-%m-%d %H:%M:%S")
+    try:
+        cats = {r[0]: int(r[1]) for r in _q(f"""
+SELECT event_category, count() FROM soc.soc_unified_events
+WHERE timestamp BETWEEN '{lo}' AND '{hi}' AND tenant_id = '{t}'
+GROUP BY event_category""", user.tenant_id)}
+    except HTTPException:
+        cats = None
+    need = {"T1110": ("authentication",), "T1078": ("authentication",),
+            "T1046": ("web", "network")}
     out = []
     for p in probes.run_all(user.tenant_id, t0, t1):
         rows = []
@@ -225,10 +409,13 @@ def signals(hours: int, user: CurrentUser) -> list[dict]:
                 q = (_SIGNAL_QUESTION[p.technique_id]
                      .replace("{ip}", str(ip)).replace("{kỳ}", ky)) if ip else None
                 rows.append({"values": d, "question": q})
+        available = (None if cats is None else
+                     any(cats.get(c, 0) > 0 for c in need.get(p.technique_id, ())))
         out.append({"technique_id": p.technique_id, "name": p.name,
                     "tactic": p.tactic, "triggered": p.triggered,
                     "count": p.row_count, "error": p.error or None,
-                    "rows": rows})
+                    "rule": _signal_rule(p.technique_id, p.thresholds or {}),
+                    "data_available": available, "rows": rows})
     return out
 
 
@@ -250,33 +437,43 @@ on_data_changed(_clear_overview)
 @router.get("/dashboard/overview")
 def overview(hours: int = Query(24, ge=1, le=720),
              field: str = Query("source_ip"),
+             source: str = Query(""),
+             hide_system: bool = Query(True),
              user: CurrentUser = Depends(current_user)) -> dict:
     """Toàn bộ trang Tổng quan trong MỘT lần gọi.
 
     Trước đây trình duyệt bắn 6 request, mỗi cái tự tính "bây giờ" rồi chạy
     truy vấn riêng. Ở đây "bây giờ" tính một lần (có đệm), các truy vấn con
-    chạy song song, và kết quả đệm 20 giây theo (khách hàng, khoảng, trường).
+    chạy song song, và kết quả đệm 20 giây theo (khách hàng, khoảng, trường,
+    nguồn, ẩn-hệ-thống).
+
+    `source` lọc mọi khối theo MỘT nguồn log; `hide_system` bỏ tài khoản hệ
+    thống. Khối `sources` (dải nguồn) và `signals` (MITRE) luôn nhìn TẤT CẢ nguồn.
 
     Lỗi TỪNG KHỐI không làm hỏng cả trang: khối lỗi trả `null` và nằm trong
     `errors`, các khối còn lại vẫn hiện.
     """
     from concurrent.futures import ThreadPoolExecutor
 
-    key = (user.tenant_id, hours, field)
+    _scope(source)       # kiểm `source` hợp lệ sớm: sai thì 400 chứ không thành "lỗi khối"
+    key = (user.tenant_id, hours, field, source, hide_system)
     hit = _ov_cache.get(key)
     if hit and time.monotonic() - hit[0] < _OV_TTL:
         return {**hit[1], "cached": True}
 
     bucket = "1d" if hours > 168 else "1h"
     parts = {
-        "summary": lambda: summary(hours, user),
-        "timeline": lambda: timeline(bucket, hours, user)["items"],
-        "by_category": lambda: distribution("event_category", hours, user)["items"],
-        "by_outcome": lambda: distribution("event_outcome", hours, user)["items"],
-        "top": lambda: top(field, 8, hours, user)["items"],
-        "recent": lambda: recent(8, user)["items"],
-        "previous": lambda: previous_period(hours, user),
+        "summary": lambda: summary(hours, source, hide_system, user),
+        "timeline": lambda: timeline(bucket, hours, source, hide_system, user)["items"],
+        "by_category": lambda: distribution("event_category", hours, source, hide_system, user)["items"],
+        "by_outcome": lambda: distribution("event_outcome", hours, source, hide_system, user)["items"],
+        "top": lambda: top(field, 8, hours, source, hide_system, user)["items"],
+        "recent": lambda: recent(8, source, hide_system, user)["items"],
+        "previous": lambda: previous_period(hours, user, source, hide_system),
         "signals": lambda: signals(hours, user),
+        "sources": lambda: source_cards(hours, user),
+        "attention": lambda: attention(hours, source, hide_system, user),
+        "hidden_system": lambda: hidden_system(hours, source, user) if hide_system else 0,
     }
     _now(user.tenant_id)   # làm ấm đệm "bây giờ" một lần trước khi chia luồng
     out: dict = {"errors": {}}

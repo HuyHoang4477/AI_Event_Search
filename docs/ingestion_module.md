@@ -61,6 +61,9 @@ phép biến đổi tất định.*
 
 ## 3. Ba đường vào, một đường ống
 
+> Ngoài ba đường dưới đây còn có **collector** — agent cài trên máy Linux/Windows gửi log liên tục
+> qua `/api/collectors/batch`, đi qua cùng `pipeline.ingest`. Xem [collector_module.md](collector_module.md).
+
 ```
 ┌─────────────┐  ┌──────────────┐  ┌────────────────────┐
 │ Dòng lệnh   │  │ Tải file lên │  │ Nối CSDL có sẵn    │

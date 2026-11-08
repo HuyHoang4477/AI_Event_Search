@@ -32,7 +32,7 @@ from pydantic import (BaseModel, ConfigDict, Field, field_validator,
 
 # ── Các phép biến đổi được phép (mục 3B.2) ────────────────────────────
 Op = Literal["eq", "neq", "contains", "startswith", "empty", "not_empty", "in"]
-Transform = Literal["lower", "upper", "trim", "strip_domain", "basename"]
+Transform = Literal["lower", "upper", "trim", "strip_domain", "basename", "null_dash"]
 TimeFormat = Literal["syslog_bsd", "iso8601", "epoch", "epoch_ms", "apache_clf"]
 CastType = Literal["str", "int", "uint16", "uint32", "uint64", "float",
                    "ipv4", "datetime", "bool"]

@@ -1,5 +1,5 @@
 id: sshd_auth
-version: 1
+version: 2
 display_name: "Đăng nhập SSH Linux (auth.log)"
 
 observer:
@@ -15,34 +15,38 @@ parse:
   patterns:
     - name: ssh_password_result
       regex: |
-        ^(?P<syslog_ts>\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2})\s+
+        ^(?P<syslog_ts>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})|\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2})\s+
         (?P<host>\S+)\s+sshd\[(?P<pid>\d+)\]:\s+
         (?P<result>Failed|Accepted)\s+(?P<method>password|publickey)\s+for\s+
         (?P<invalid>invalid\s+user\s+)?(?P<user>\S+)\s+
         from\s+(?P<src_ip>\S+)\s+port\s+(?P<src_port>\d+)
+        (?:.*\baes_raw_ts="(?P<raw_ts>[^"]*)")?
 
     - name: ssh_disconnect
       regex: |
-        ^(?P<syslog_ts>\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2})\s+
+        ^(?P<syslog_ts>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})|\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2})\s+
         (?P<host>\S+)\s+sshd\[(?P<pid>\d+)\]:\s+
         (?:Received\s+disconnect|Disconnected)\s+from\s+
         (?P<src_ip>\S+)(?:\s+port\s+(?P<src_port>\d+))?
+        (?:.*\baes_raw_ts="(?P<raw_ts>[^"]*)")?
 
     # sshd ghi dong nay khi tai khoan khong ton tai — day la tin hieu do TEN
     # tai khoan (username enumeration), mot bien the cua T1110.
     - name: ssh_invalid_user
       regex: |
-        ^(?P<syslog_ts>\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2})\s+
+        ^(?P<syslog_ts>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})|\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2})\s+
         (?P<host>\S+)\s+sshd\[(?P<pid>\d+)\]:\s+
         Invalid\s+user\s+(?P<user>\S+)\s+from\s+(?P<src_ip>\S+)
         (?:\s+port\s+(?P<src_port>\d+))?
+        (?:.*\baes_raw_ts="(?P<raw_ts>[^"]*)")?
 
     - name: ssh_session
       regex: |
-        ^(?P<syslog_ts>\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2})\s+
+        ^(?P<syslog_ts>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})|\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2})\s+
         (?P<host>\S+)\s+sshd\[(?P<pid>\d+)\]:\s+
         pam_unix\(sshd:session\):\s+session\s+(?P<sess>opened|closed)\s+
         for\s+user\s+(?P<user>\S+)
+        (?:.*\baes_raw_ts="(?P<raw_ts>[^"]*)")?
 
   # Giữ lại dòng không khớp để soi, đừng vứt im lặng.
   on_no_match: keep_unparsed
@@ -51,8 +55,11 @@ parse:
 map:
   timestamp:
     from: syslog_ts
-    parse: syslog_bsd        # "Mar  7 03:12:41" — KHÔNG có năm trong dòng log
-    year_hint: from_filename # nên phải suy ra từ ngoài
+    # Nhận CẢ hai dạng: ISO 8601 (agent đã chuẩn hoá sang UTC, kèm
+    # `aes_raw_ts="..."` giữ chuỗi gốc để đối chiếu) và syslog BSD cũ
+    # "Mar  7 03:12:41" (KHÔNG có năm -> suy từ ngoài, cho file nạp tay).
+    parse: syslog_bsd
+    year_hint: from_filename
     type: datetime
 
   host_name:   {from: host, transform: [lower], type: str}

@@ -236,6 +236,9 @@ def _apply_transform(value: str, names: list[str]) -> str:
         elif t == "strip_domain":
             # 'CORP\\admin' -> 'admin';  'admin@corp.vn' -> 'admin'
             value = value.split("\\")[-1].split("@")[0]
+        elif t == "null_dash":
+            # Windows ghi "-" cho trường không áp dụng; coi là rỗng, đừng đếm "-" thành một tài khoản.
+            value = "" if value.strip() == "-" else value
         elif t == "basename":
             value = value.replace("\\", "/").rstrip("/").split("/")[-1]
     return value
@@ -247,6 +250,12 @@ def _parse_time(value: str, fmt: str, year: int) -> dt.datetime | None:
         return None
     try:
         if fmt == "syslog_bsd":
+            # Agent đã chuẩn hoá: ISO 8601 -> dùng thẳng, quy về UTC.
+            if len(v) >= 20 and v[:4].isdigit() and v[4] == "-":
+                t = dt.datetime.fromisoformat(v.replace("Z", "+00:00"))
+                if t.tzinfo is None:
+                    return t.replace(tzinfo=dt.timezone.utc)
+                return t.astimezone(dt.timezone.utc)
             # Không có năm trong dòng log -> phải suy ra từ ngoài.
             t = dt.datetime.strptime(v, _SYSLOG_BSD)
             return t.replace(year=year, tzinfo=dt.timezone.utc)

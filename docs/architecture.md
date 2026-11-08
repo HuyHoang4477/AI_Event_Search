@@ -227,7 +227,8 @@ Không phải bài toán nào có chữ "RAG" cũng cần vector store.
 | `routes_auth.py` | 121 | Đăng nhập (chưa kiểm mật khẩu, và nói rõ điều đó) + danh mục giá trị cột |
 | `routes_chat.py` | 254 | Chat đa lượt, duyệt/từ chối, phiên |
 | `routes_events.py` | 217 | Đào sâu, tra cứu, chi tiết sự kiện — **đường của con người** |
-| `routes_dashboard.py` | 206 | 5 điểm cuối dashboard + nhật ký kiểm toán |
+| `routes_dashboard.py` | 526 | Dashboard (`/overview` gộp: lọc nguồn, dải nguồn, cần chú ý, MITRE) + nhật ký kiểm toán — xem [dashboard_module.md](dashboard_module.md) |
+| `routes_collectors.py` | 263 | Cấp token, heartbeat, nạp lô, pause/revoke/rotate cho **collector** — xem [collector_module.md](collector_module.md) |
 | `routes_sources.py` | 174 | Danh sách nguồn, lịch sử nạp, chất lượng |
 | `routes_ingest.py` | 332 | Tải file → chạy thử → nạp; nối CSDL có sẵn |
 | `routes_mapping.py` | 529 | Danh mục cột, bảng → YAML, **AI gợi ý**, thư viện mẫu |
@@ -247,7 +248,8 @@ socket**, nên mọi yêu cầu vẫn tới tiến trình cũ. So `endpoints` v�
 | `app/page.jsx` | 169 | **Trang đầu** — chọn Nạp dữ liệu hay Điều tra |
 | `app/ingest/page.jsx` | 629 | Nạp dữ liệu ba bước, hai đường vào (file / CSDL) |
 | `app/search/page.jsx` | 5 | Chỉ gắn `ChatThread` |
-| `app/dashboard/page.jsx` | 296 | Tổng quan — mọi con số truy ngược được về một câu SQL |
+| `app/dashboard/page.jsx` | 929 | Tổng quan — chip nguồn, cần chú ý, MITRE có cửa sổ giải thích; mọi số truy ngược được về SQL |
+| `app/collectors/page.jsx` | 141 | Danh sách collector + cấp token (chưa có nút pause/revoke/rotate) |
 | `app/audit/page.jsx` | 185 | Nhật ký kiểm toán |
 | `app/events/[id]/page.jsx` | 185 | Chi tiết sự kiện + bản ghi gốc |
 | `app/login/page.jsx` | 158 | Chọn danh tính (đọc từ API, không ghi cứng) |
@@ -479,3 +481,16 @@ lỗi thật đã mất thời gian tìm ra.
 **Một chỗ sinh, một chỗ đọc.** YAML sinh ở máy chủ rồi đọc lại bằng chính bộ
 đọc thật. Phân vùng dựng ở một hàm. Ngưỡng nằm trong một file. Mỗi lần có hai
 chỗ làm cùng một việc là một lần chúng sẽ lệch nhau.
+
+
+## Thư mục `collector/` (agent chạy trên máy đầu cuối, không nằm trong backend)
+
+| File | Vai trò |
+|---|---|
+| `agent.py` | CLI, vòng gửi/checkpoint/backoff, registry `SOURCES` |
+| `common.py` | `Config`, `Backfill`, `Chunk`, giao diện `Source` |
+| `sshd.py` | nguồn `sshd_auth` (journald / auth.log), chuẩn hoá giờ ISO UTC |
+| `windows.py` | nguồn `winsec_logon` (Security 4624/4625/4634) |
+| `aes-collector.service` | unit systemd mẫu |
+
+Chi tiết: [collector_module.md](collector_module.md).

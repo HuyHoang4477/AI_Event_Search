@@ -152,7 +152,8 @@ def ingest(*, rule: spec.MappingRule, data: Iterable, tenant: str,
            log_registry: bool = True, replace_partitions: bool = True,
            collector_id: int | None = None,
            enforce_quality: bool = True,
-           skip_existing: bool = False) -> IngestResult:
+           skip_existing: bool = False,
+           agent_id: str = "aes-agent/0.1") -> IngestResult:
     """Chạy trọn một mẻ nạp.
 
     `dry_run=True` làm đủ mọi thứ TRỪ việc ghi vào ClickHouse — nên màn hình
@@ -179,7 +180,7 @@ def ingest(*, rule: spec.MappingRule, data: Iterable, tenant: str,
         rows, unparsed, st = map_rows(rule, data, tenant, year_hint)
         if collector_id is not None:
             for row in rows:
-                row["agent_id"] = "aes-agent/0.1"
+                row["agent_id"] = agent_id
                 row["collector_id"] = str(collector_id)
     except Exception as e:  # noqa: BLE001
         log.exception("pipeline.map.failed tenant=%s source=%s job_id=%s",
@@ -302,6 +303,8 @@ def ingest(*, rule: spec.MappingRule, data: Iterable, tenant: str,
                             rows_unparsed=len(unparsed),
                             parse_rate=st.parse_rate, status="success",
                             error="mọi sự kiện đã có sẵn, không ghi thêm")
+        if collector_id is not None:
+            registry.update_agent_collector(collector_id, events=0)
         return res
 
     client.insert(f"soc.{TABLE}", [to_row_tuple(r) for r in rows],

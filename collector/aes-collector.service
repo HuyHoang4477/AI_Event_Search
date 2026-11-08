@@ -1,0 +1,24 @@
+[Unit]
+Description=AI Event Search collector
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# Điền token do POST /api/collectors/provision cấp.
+Environment=AES_URL=https://your-server
+Environment=AES_COLLECTOR_TOKEN=CHANGE_ME
+Environment=AES_BACKFILL=24h
+Environment=AES_STATE_DIR=/var/lib/aes-collector
+WorkingDirectory=/opt/ai-event-search
+ExecStart=/usr/bin/python3 -m collector.agent
+# Cần đọc journal: thêm user vào nhóm systemd-journal (hoặc adm cho /var/log/auth.log).
+User=aes-collector
+SupplementaryGroups=systemd-journal adm
+StateDirectory=aes-collector
+Restart=on-failure
+RestartSec=10
+# Mã 2 = token bị thu hồi/cấu hình sai: không khởi động lại vô ích.
+RestartPreventExitStatus=2
+
+[Install]
+WantedBy=multi-user.target

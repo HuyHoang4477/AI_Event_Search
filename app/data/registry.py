@@ -221,7 +221,8 @@ def update_agent_collector(collector_id: int, *, events: int = 0,
             conn.execute(
                 "UPDATE collectors SET last_seen_at = now(), "
                 "last_event_at = coalesce(%s, last_event_at), "
-                "events_total = events_total + %s "
+                "events_total = events_total + %s, "
+                "last_batch_at = now(), last_error = '', last_error_at = NULL "
                 "WHERE id = %s AND ingest_method = 'agent'",
                 (last_event_at, events, collector_id))
     except Exception as e:  # noqa: BLE001

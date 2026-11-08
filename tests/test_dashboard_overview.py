@@ -18,11 +18,14 @@ def _patch(monkeypatch, fail_on: str | None = None):
         calls.append(sql)
         if fail_on and fail_on in sql:
             raise HTTPException(400, "boom")
-        if "count()" in sql and "uniq(" in sql:
+        if "tong_su_kien" in sql:
             return [[10, 2, 3, 4, 1, 5, 5, 6]]
+        if sql.lstrip().startswith("SELECT count(), countIf(event_outcome = 'failure'), uniqIf("):
+            return [[10, 5, 1]]                     # kỳ trước
         return []
 
     monkeypatch.setattr(d, "_q", fake_q)
+    monkeypatch.setattr(d, "fetch_all", lambda *a, **k: [])
 
     from app.detect import probes
     from app.query.results import AggregateResult
@@ -39,7 +42,7 @@ def _patch(monkeypatch, fail_on: str | None = None):
 
 def test_overview_tra_du_khoi_va_dem(monkeypatch):
     calls = _patch(monkeypatch)
-    a = d.overview(24, "source_ip", U)
+    a = d.overview(24, "source_ip", "", True, U)
     assert {"summary", "timeline", "by_category", "by_outcome", "top", "recent",
             "previous", "signals", "generated_at"} <= a.keys()
     assert a["previous"]["total_events"] == 10
@@ -50,13 +53,13 @@ def test_overview_tra_du_khoi_va_dem(monkeypatch):
     assert not sig["T1046"]["triggered"] and sig["T1046"]["rows"] == []
     assert a["summary"]["total_events"] == 10 and a["errors"] == {} and not a["cached"]
     n = len(calls)
-    b = d.overview(24, "source_ip", U)
+    b = d.overview(24, "source_ip", "", True, U)
     assert b["cached"] and len(calls) == n          # lần hai không đụng ClickHouse
 
 
 def test_overview_loi_mot_khoi_khong_lam_hong_ca_trang(monkeypatch):
     _patch(monkeypatch, fail_on="GROUP BY ts")      # chỉ timeline hỏng
-    a = d.overview(24, "source_ip", U)
+    a = d.overview(24, "source_ip", "", True, U)
     assert a["timeline"] is None and "timeline" in a["errors"]
     assert a["summary"]["total_events"] == 10
     assert not d._ov_cache                           # có lỗi thì không đệm
@@ -84,10 +87,62 @@ def test_now_cache_va_invalidate(monkeypatch):
 
 def test_nap_du_lieu_xoa_cache_tong_quan_cua_dung_khach_hang(monkeypatch):
     _patch(monkeypatch)
-    d.overview(24, "source_ip", U)
+    d.overview(24, "source_ip", "", True, U)
     other = CurrentUser(user_id=2, tenant_id="t_khac", email="y@z", role="admin")
-    d.overview(24, "source_ip", other)
+    d.overview(24, "source_ip", "", True, other)
     assert len(d._ov_cache) == 2
     executor.invalidate_now_cache("t_overview")      # đường nạp gọi đúng hàm này
     assert [k[0] for k in d._ov_cache] == ["t_khac"]   # chỉ xoá của khách hàng vừa nạp
-    assert d.overview(24, "source_ip", U)["cached"] is False
+    assert d.overview(24, "source_ip", "", True, U)["cached"] is False
+
+
+def test_loc_nguon_va_an_tai_khoan_he_thong_vao_sql(monkeypatch):
+    calls = _patch(monkeypatch)
+    d.overview(24, "source_ip", "winsec_logon", True, U)
+    sumsql = next(s for s in calls if "tong_su_kien" in s)
+    assert "source_system = 'winsec_logon'" in sumsql and "NOT (lower(user_name) IN" in sumsql
+    d._ov_cache.clear()
+    calls.clear()
+    d.overview(24, "source_ip", "", False, U)
+    assert all("NOT (lower(user_name)" not in s for s in calls if "tong_su_kien" in s)
+
+
+def test_nguon_khong_hop_le_bi_tu_choi(monkeypatch):
+    _patch(monkeypatch)
+    import pytest
+    with pytest.raises(HTTPException) as e:
+        d.overview(24, "source_ip", "x'; DROP TABLE a;--", True, U)
+    assert e.value.status_code == 400
+
+
+def test_dai_nguon_va_chu_y_co_cau_truc(monkeypatch):
+    _patch(monkeypatch)
+    import datetime as dtm
+
+    def fake_q(sql, tenant):
+        if "GROUP BY source_system" in sql and "toString(max" in sql and "host_name" not in sql:
+            return [["winsec_logon", 150, "2026-11-08 12:33:53.757"]]
+        if "GROUP BY source_system" in sql and "uniq(host_name)" in sql:
+            return [["winsec_logon", 20, 1, 4]]
+        if "event_outcome = 'failure'" in sql and "GROUP BY source_system, host_name" in sql:
+            return [["winsec_logon", "pc-1", 6, 1, "2026-11-08 12:33:53.757"]]
+        return []
+
+    monkeypatch.setattr(d, "_q", fake_q)
+    rows = [{"collector_key": "w", "host_name": "pc-1", "status": "active",
+             "last_seen_at": dtm.datetime.now(dtm.timezone.utc) - dtm.timedelta(hours=2),
+             "expected_interval_sec": 60, "last_error": "", "source_key": "winsec_logon"}]
+
+    def fake_fetch(sql, params=()):
+        return rows if "FROM collectors" in sql else [
+            {"source_key": "winsec_logon", "display_name": "Đăng nhập Windows"}]
+
+    monkeypatch.setattr(d, "fetch_all", fake_fetch)
+    cards = d.source_cards(24, U)
+    assert cards[0]["name"] == "Đăng nhập Windows" and cards[0]["window_events"] == 20
+    assert cards[0]["last_event_at"] == "2026-11-08T12:33:53.757Z"
+    assert cards[0]["kind"] == "agent" and cards[0]["collectors"]["offline"] == 1
+    items = d.attention(24, "", True, U)
+    kinds = [i["kind"] for i in items]
+    assert kinds == ["failures", "collector_offline"]
+    assert items[0]["severity"] == "warn" and items[0]["count"] == 6

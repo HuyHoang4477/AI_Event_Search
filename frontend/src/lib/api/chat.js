@@ -272,10 +272,47 @@ export async function dryRun(yaml, sampleText) {
   return data;
 }
 
-export async function commitIngest(file, yaml) {
+/**
+ * Nạp file có nghĩa gì với dữ liệu hiện có? Không ghi gì. Đếm theo THÁNG vì
+ * chế độ "thay thế" xoá nguyên tháng của nguồn đó.
+ */
+export async function ingestImpact(file, yaml) {
   const fd = new FormData();
   fd.append("file", file);
   fd.append("yaml", yaml);
+  const { data } = await apiClient.post("/api/ingest/impact", fd, {
+    timeout: 120000
+  });
+  return data;
+}
+
+/** File mẫu có sẵn để thử ngay (danh sách cố định ở máy chủ). */
+export async function listSamples() {
+  const { data } = await apiClient.get("/api/ingest/samples");
+  return data.items ?? [];
+}
+
+/** Tải một file mẫu về máy (qua axios để mang cookie phiên). */
+export async function downloadSample(key, fileName) {
+  const res = await apiClient.get(`/api/ingest/samples/${key}`, {
+    responseType: "blob"
+  });
+  const url = URL.createObjectURL(res.data);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+/** mode: "replace" (thay cả tháng) | "append" (chỉ thêm sự kiện chưa có). */
+export async function commitIngest(file, yaml, mode = "replace") {
+  const fd = new FormData();
+  fd.append("file", file);
+  fd.append("yaml", yaml);
+  fd.append("mode", mode);
   const { data } = await apiClient.post("/api/ingest/commit", fd, {
     timeout: 180000
   });

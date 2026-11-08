@@ -1,5 +1,7 @@
 import axios from "axios";
 
+import { xoaDash } from "@/lib/dash-cache";
+
 export const apiClient = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_GATEWAY_URL,
   timeout: 15000,
@@ -34,6 +36,7 @@ apiClient.interceptors.response.use(
       !window.location.pathname.startsWith("/login")
     ) {
       window.localStorage.removeItem("token");
+      xoaDash();
       window.location.href = "/login";
     }
     return Promise.reject(error);

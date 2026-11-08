@@ -28,7 +28,22 @@ log = logging.getLogger("aes.ingest.detect")
 # ══════════════════════════════════════════════════════════════════════
 # THƯ VIỆN MẪU CÓ SẴN — thử trước khi bắt người dùng tự viết regex
 # ══════════════════════════════════════════════════════════════════════
+_CEF_FIELD = r"(?:\\.|[^|\\])*"
+_SYSLOG_PREFIX = (r"(?:(?P<syslog_ts>\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2})\s+"
+                  r"(?P<host>\S+)\s+)?")
+
 KNOWN_PATTERNS: list[tuple[str, str]] = [
+    # CEF/LEEF ĐỨNG ĐẦU: dòng syslog bọc CEF cũng khớp mẫu syslog_bsd, và khi hoà
+    # điểm mẫu đứng trước thắng.
+    ("cef",
+     r"^" + _SYSLOG_PREFIX + r"CEF:(?P<cef_version>\d+)\|"
+     rf"(?P<dev_vendor>{_CEF_FIELD})\|(?P<dev_product>{_CEF_FIELD})\|"
+     rf"(?P<dev_version>{_CEF_FIELD})\|(?P<sig_id>{_CEF_FIELD})\|"
+     rf"(?P<cef_name>{_CEF_FIELD})\|(?P<severity>{_CEF_FIELD})\|(?P<ext>.*)$"),
+    ("leef",
+     r"^" + _SYSLOG_PREFIX + r"LEEF:(?P<leef_version>[\d.]+)\|"
+     rf"(?P<dev_vendor>{_CEF_FIELD})\|(?P<dev_product>{_CEF_FIELD})\|"
+     rf"(?P<dev_version>{_CEF_FIELD})\|(?P<sig_id>{_CEF_FIELD})\|(?P<attrs>.*)$"),
     ("syslog_bsd",
      r"^(?P<syslog_ts>\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2})\s+(?P<host>\S+)\s+"
      r"(?P<program>[\w\-/]+)(?:\[(?P<pid>\d+)\])?:\s+(?P<msg>.*)$"),
@@ -72,7 +87,7 @@ _hint("source_port", "srcport", "src_port", "sport", "id.orig_p", "ipport",
 _hint("destination_port", "dstport", "dst_port", "dport", "id.resp_p",
       "destinationport", "dpt", "dest_port", "destport", "targetport")
 _hint("user_name", "user", "username", "targetusername", "accountname",
-      "subjectusername", "uid", "login")
+      "subjectusername", "login")
 _hint("user_domain", "domain", "targetdomainname", "userdomain")
 _hint("host_name", "host", "hostname", "computer", "computername", "devname",
       "machine", "node")
@@ -109,6 +124,18 @@ _hint("rule_name", "rulename", "signature", "alertname", "policy",
       "alert.signature", "sigmsg")
 _hint("rule_severity", "severity", "priority", "level", "alert.severity")
 _hint("message", "message", "msg", "description", "raw", "fullmessage")
+# CEF / LEEF / Windows Event XML
+_hint("observer_vendor", "devvendor")
+_hint("observer_product", "devproduct")
+_hint("event_code", "sigid")
+_hint("rule_name", "cefname")
+_hint("event_action", "act")
+_hint("user_name", "suser", "usrname")
+_hint("observer_host", "dvchost")
+_hint("url_path", "request")
+_hint("network_protocol", "app")
+_hint("file_path", "fname")
+_hint("timestamp", "systemtime", "start", "devtime")
 
 
 def guess_column(field_name: str) -> str | None:
@@ -143,7 +170,7 @@ def guess_time_format(samples: list[str]) -> str:
             return "iso8601"
         if re.fullmatch(r"\d{13}", v):
             return "epoch_ms"
-        if re.fullmatch(r"\d{10}", v):
+        if re.fullmatch(r"\d{10}(\.\d+)?", v):
             return "epoch"
     return "iso8601"
 
@@ -185,6 +212,9 @@ class Detection:
     match_rate: float
     line_count: int
     fields: list[FieldInfo] = field(default_factory=list)
+    delimiter: str | None = None          # chỉ có với csv/tsv
+    kv_fields: list[str] = field(default_factory=list)   # CEF `ext`, LEEF `attrs`
+    kv_sep: str | None = None
 
     @property
     def mapped(self) -> list[FieldInfo]:
@@ -220,6 +250,9 @@ def detect_format(sample: str) -> str:
     lines = [x for x in sample.splitlines() if x.strip()][:50]
     if not lines:
         return "text"
+    head = sample.lstrip("\ufeff \t\r\n")
+    if head.startswith("<") and re.search(r"<Event[\s>]", head[:4000]):
+        return "xml"       # Windows Event XML
     json_text = sample.lstrip("\ufeff \t\r\n")
     try:
         value = json.loads(json_text)
@@ -236,15 +269,51 @@ def detect_format(sample: str) -> str:
             pass
     if ok / len(lines) > 0.8:
         return "jsonl"
-    first = lines[0]
-    if first.count("\t") >= 2:
-        return "tsv"
-    # CSV: nhiều dấu phẩy và số dấu phẩy ổn định giữa các dòng
-    commas = Counter(x.count(",") for x in lines)
-    top, n = commas.most_common(1)[0]
-    if top >= 2 and n / len(lines) > 0.8 and '"' not in first[:40]:
-        return "csv"
-    return "text"
+    # Log text có mẫu quen thuộc (syslog, Apache) thì KHÔNG phải CSV, dù vài
+    # dòng tình cờ có cùng số dấu phẩy.
+    for name, rx in KNOWN_PATTERNS:
+        if name == "iso_kv":
+            continue
+        c = re.compile(rx)
+        if sum(1 for x in lines if c.match(x)) / len(lines) > 0.5:
+            return "text"
+    return "csv" if _sniff_delimiter(sample) else "text"
+
+
+_DELIMS = [",", ";", "\t", "|"]
+
+
+def _sniff_delimiter(sample: str) -> str | None:
+    """Đoán dấu phân cách CSV/TSV bằng module csv thật.
+
+    Một dấu được chọn khi >= 60% dòng (sau bỏ dòng `#`) tách ra cùng một số cột
+    >= 2. Tách bằng csv.reader chứ không đếm dấu phẩy: giá trị có ngoặc kép như
+    "failed login, bad password" chứa dấu phẩy nhưng chỉ là MỘT cột.
+    """
+    import csv
+    import io
+
+    text = sample.lstrip("\ufeff")
+    zeek = any(x.startswith("#fields") for x in text.splitlines()[:20])
+    lines = [x for x in text.splitlines() if x.strip() and not x.startswith("#")][:50]
+    if len(lines) < 2 and not (zeek and lines):
+        return None
+    best: tuple[float, str] | None = None
+    for d in _DELIMS:
+        try:
+            rows = list(csv.reader(io.StringIO("\n".join(lines)), delimiter=d))
+        except csv.Error:
+            continue
+        widths = Counter(len(r) for r in rows if r)
+        if not widths:
+            continue
+        w, n = widths.most_common(1)[0]
+        share = n / sum(widths.values())
+        if w >= 2 and share >= 0.6 and (best is None or (share, w) > (best[0], 0)):
+            best = (share, d)
+            if share == 1.0:
+                break
+    return best[1] if best else None
 
 
 def _json_records(text: str) -> list[dict[str, Any]]:
@@ -308,14 +377,32 @@ def detect(sample_text: str, max_lines: int = 500) -> Detection:
                  len(recs), result.match_rate, [f.name for f in result.fields])
         return result
 
-    if fmt in ("csv", "tsv"):
-        sep = "\t" if fmt == "tsv" else ","
-        header = [h.strip().lstrip("﻿") for h in lines[0].split(sep)]
-        recs = [dict(zip(header, x.split(sep))) for x in lines[1:]]
-        result = _summarize(recs, len(lines), fmt)
-        log.info("mapping.detect.result format=%s pattern=delimited lines=%d "
-                 "records=%d fields=%s", fmt, len(lines), len(recs),
-                 [f.name for f in result.fields])
+    if fmt == "xml":
+        from app.data.mapping import engine
+
+        recs = engine.xml_records(sample_text)
+        result = _summarize(recs, len(recs), "xml", match_rate=1.0 if recs else 0.0)
+        log.info("mapping.detect.result format=xml events=%d fields=%s",
+                 len(recs), [f.name for f in result.fields])
+        return result
+
+    if fmt == "csv":
+        from types import SimpleNamespace
+
+        from app.data.mapping import engine
+
+        delim = _sniff_delimiter(sample_text) or ","
+        fmt = "tsv" if delim == "\t" else "csv"
+        fake = SimpleNamespace(parse=SimpleNamespace(
+            format=fmt, delimiter=delim, has_header=True))
+        header, parsed = engine.read_delimited(fake, sample_text.splitlines()[:max_lines + 20])
+        recs = [r for _, r, _ in parsed if r is not None]
+        result = _summarize(recs, len(parsed), fmt,
+                            match_rate=len(recs) / len(parsed) if parsed else 0)
+        result.delimiter = delim
+        log.info("mapping.detect.result format=%s delimiter=%r records=%d "
+                 "bad_rows=%d fields=%s", fmt, delim, len(recs),
+                 len(parsed) - len(recs), [f.name for f in result.fields])
         return result
 
     # text: thử thư viện mẫu, chọn mẫu khớp nhiều dòng nhất
@@ -337,6 +424,20 @@ def detect(sample_text: str, max_lines: int = 500) -> Detection:
         return Detection("text", None, None, 0.0, len(lines), [])
 
     rate, name, rx, recs = best
+
+    # CEF/LEEF: bung phần `khoá=giá trị` (ext/attrs) thành trường riêng.
+    if name in ("cef", "leef"):
+        from app.data.mapping import engine
+
+        group = "ext" if name == "cef" else "attrs"
+        sep = None if name == "cef" else "\\t"
+        for r in recs:
+            for k, v in engine.expand_kv(r.pop(group, ""), sep).items():
+                r.setdefault(k, v)
+        result = _summarize(recs, len(lines), "text", name, rx, rate)
+        result.kv_fields = [group]
+        result.kv_sep = sep
+        return result
     log.info("mapping.detect.result format=text pattern=%s lines=%d records=%d "
              "match_rate=%.4f fields=%s", name, len(lines), len(recs), rate,
              [k for k in recs[0]] if recs else [])
@@ -356,6 +457,37 @@ def detect(sample_text: str, max_lines: int = 500) -> Detection:
 # ══════════════════════════════════════════════════════════════════════
 # SINH BẢN NHÁP YAML
 # ══════════════════════════════════════════════════════════════════════
+def _type_for_column(column: str, inferred: str) -> str:
+    """Kiểu ép của trường theo CỘT ĐÍCH, không theo giá trị mẫu.
+
+    ĐÃ VẤP (nạp thật CEF, 08/11/2026): `sig_id=100` được dò là số nên nháp ghi
+    `event_code: {type: uint16}`, nhưng cột `event_code` là chuỗi — ClickHouse từ
+    chối chèn (`'int' object has no attribute 'encode'`). Test chạy thử không
+    thấy vì nó không chèn thật. Kiểu phải lấy từ schema chuẩn.
+    """
+    from app.data.schema import BY_NAME
+
+    col = BY_NAME.get(column)
+    if col is None:
+        return inferred
+    t = col.ch_type
+    if "IPv4" in t:
+        return "ipv4"
+    if "DateTime" in t:
+        return "datetime"
+    if "UInt16" in t:
+        return "uint16"
+    if "UInt32" in t:
+        return "uint32"
+    if "UInt64" in t:
+        return "uint64"
+    if "Float" in t:
+        return "float"
+    if "String" in t:
+        return "str"
+    return inferred
+
+
 def draft_yaml(det: Detection, source_id: str) -> str:
     """Bản nháp quy tắc ánh xạ. LUÔN phải có người xem lại rồi mới duyệt."""
     lines = [
@@ -381,6 +513,11 @@ def draft_yaml(det: Detection, source_id: str) -> str:
         "parse:",
         f"  format: {det.format}",
     ]
+    if det.format in ("csv", "tsv"):
+        lines.append("  has_header: true")
+        if det.delimiter and not (det.format == "tsv" and det.delimiter == "\t") \
+                and not (det.format == "csv" and det.delimiter == ","):
+            lines.append(f"  delimiter: \"{'\\\\t' if det.delimiter == chr(9) else det.delimiter}\"")
     if det.format == "text" and det.pattern_regex:
         lines += [
             "  patterns:",
@@ -389,16 +526,30 @@ def draft_yaml(det: Detection, source_id: str) -> str:
         ]
         lines += [f"        {det.pattern_regex}"]
         lines.append("  on_no_match: keep_unparsed")
+        if det.kv_fields:
+            lines.append(f"  kv_fields: [{', '.join(det.kv_fields)}]"
+                         "   # bung phần khoá=giá trị thành trường riêng")
+            if det.kv_sep:
+                lines.append('  kv_sep: "\\t"')
 
     lines += ["", "map:"]
     seen: set[str] = set()
+    # Nhiều trường cùng đoán ra MỘT cột (vd. syslog_ts và rt đều là timestamp):
+    # chọn trường được điền nhiều nhất. Chọn "trường đầu tiên" từng chọn nhầm
+    # một trường thưa, làm cả cột rỗng.
+    chosen: dict[str, FieldInfo] = {}
     for f in det.mapped:
-        if f.suggested_column in seen:
-            lines.append(f"  # {f.suggested_column} đã ánh xạ ở trên; "
+        cur = chosen.get(f.suggested_column)
+        if cur is None or f.fill_rate > cur.fill_rate:
+            chosen[f.suggested_column] = f
+    for f in det.mapped:
+        if chosen[f.suggested_column] is not f:
+            lines.append(f"  # {f.suggested_column} đã ánh xạ từ "
+                         f"'{chosen[f.suggested_column].name}'; "
                          f"'{f.name}' có thể là nguồn thay thế")
             continue
         seen.add(f.suggested_column)
-        ftype = f.inferred_type
+        ftype = _type_for_column(f.suggested_column, f.inferred_type)
         extra = ""
         if f.suggested_column == "timestamp":
             # Đoán định dạng thời gian từ chính giá trị mẫu, đừng mặc định
@@ -414,6 +565,25 @@ def draft_yaml(det: Detection, source_id: str) -> str:
             f"  {f.suggested_column}: {{from: {f.name}, "
             f"type: {ftype}{extra}}}"
             f"   # fill={f.fill_rate:.0%}{sample}")
+
+    # Windows Security: EventID 4624/4625 là đăng nhập thành công / thất bại.
+    # Gợi ý sẵn luật thay vì bắt người dùng tự viết bảng tra.
+    ec = chosen.get("event_code")
+    if ec and any(v in {"4624", "4625", "4634"} for v in ec.samples):
+        for col, block in (
+            ("event_outcome", ['  event_outcome:', f'    from: {ec.name}', '    lookup:',
+                               '      "4624": success', '      "4625": failure',
+                               '    default: ""']),
+            ("event_action", ['  event_action:', f'    from: {ec.name}', '    lookup:',
+                              '      "4624": logon', '      "4625": logon',
+                              '      "4634": logoff', '    default: logon']),
+        ):
+            if col not in seen:
+                lines += block
+                seen.add(col)
+        if "event_category" not in seen:
+            lines.append("  event_category: {const: authentication}")
+            seen.add("event_category")
 
     if "event_category" not in seen:
         lines.append('  event_category: {const: "TODO"}'
@@ -437,9 +607,11 @@ def draft_yaml(det: Detection, source_id: str) -> str:
         "",
         "event_id:",
         "  strategy: hash",
+        # `message` (dòng gốc) đứng cuối: thiếu nó thì hai request khác nhau
+        # trong cùng một giây, cùng IP sẽ trùng mã sự kiện.
         "  fields: [timestamp, " + ", ".join(
             sorted(seen & {"source_ip", "source_port", "host_name",
-                           "user_name", "event_code"})) + "]",
+                           "user_name", "event_code"}) + ["message"]) + "]",
         "",
         "quality:",
         "  - {check: parse_rate, threshold: 0.95, severity: error}",

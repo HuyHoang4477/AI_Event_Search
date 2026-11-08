@@ -11,25 +11,13 @@ node_modules/
 !*sample*.parquet
 .env
 data/mitre/_enterprise-attack-full.json
-.env
 
 # Docs revision and build artifacts
 docs/chapter2_cnpm_corrected/
 docs/chapter2_restructured/
 docs/chapter2_revision/
 
-*.pyc
-.pytest_cache/
-.mypy_cache/
-node_modules/
-*.csv
-*.parquet
-*.xlsx
-!*sample*.csv
-!*sample*.parquet.env
-data/mitre/_enterprise-attack-full.json
-.env
-
+# Local / công cụ (không đưa lên GitHub)
 PLAN.md
 yarn.lock
 /package-lock.json

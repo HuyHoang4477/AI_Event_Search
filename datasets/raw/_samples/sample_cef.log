@@ -1,0 +1,12 @@
+Mar  7 03:00:12 fw01 CEF:0|Acme|Firewall|2.1|100|Port scan|3|src=203.0.113.45 dst=10.0.0.10 spt=40000 dpt=22 proto=TCP act=blocked msg=Connection blocked by policy
+Mar  7 03:01:12 fw01 CEF:0|Acme|Firewall|2.1|101|Blocked connection|4|src=203.0.113.45 dst=10.0.0.11 spt=40001 dpt=80 proto=TCP act=blocked msg=Connection blocked by policy
+Mar  7 03:02:12 fw01 CEF:0|Acme|Firewall|2.1|102|Blocked connection|5|src=203.0.113.45 dst=10.0.0.12 spt=40002 dpt=443 proto=TCP act=blocked msg=Connection blocked by policy
+Mar  7 03:03:12 fw01 CEF:0|Acme|Firewall|2.1|100|Port scan|6|src=203.0.113.45 dst=10.0.0.13 spt=40003 dpt=22 proto=TCP act=blocked msg=Connection blocked by policy
+Mar  7 03:04:12 fw01 CEF:0|Acme|Firewall|2.1|101|Blocked connection|7|src=203.0.113.45 dst=10.0.0.10 spt=40004 dpt=80 proto=TCP act=blocked msg=Connection blocked by policy
+Mar  7 03:05:12 fw01 CEF:0|Acme|Firewall|2.1|102|Blocked connection|3|src=203.0.113.45 dst=10.0.0.11 spt=40005 dpt=443 proto=TCP act=blocked msg=Connection blocked by policy
+Mar  7 03:06:12 fw01 CEF:0|Acme|Firewall|2.1|100|Port scan|4|src=203.0.113.45 dst=10.0.0.12 spt=40006 dpt=22 proto=TCP act=blocked msg=Connection blocked by policy
+Mar  7 03:07:12 fw01 CEF:0|Acme|Firewall|2.1|101|Blocked connection|5|src=203.0.113.45 dst=10.0.0.13 spt=40007 dpt=80 proto=TCP act=blocked msg=Connection blocked by policy
+Mar  7 03:08:12 fw01 CEF:0|Acme|Firewall|2.1|102|Blocked connection|6|src=203.0.113.45 dst=10.0.0.10 spt=40008 dpt=443 proto=TCP act=blocked msg=Connection blocked by policy
+Mar  7 03:09:12 fw01 CEF:0|Acme|Firewall|2.1|100|Port scan|7|src=203.0.113.45 dst=10.0.0.11 spt=40009 dpt=22 proto=TCP act=blocked msg=Connection blocked by policy
+Mar  7 03:10:12 fw01 CEF:0|Acme|Firewall|2.1|101|Blocked connection|3|src=203.0.113.45 dst=10.0.0.12 spt=40010 dpt=80 proto=TCP act=blocked msg=Connection blocked by policy
+Mar  7 03:11:12 fw01 CEF:0|Acme|Firewall|2.1|102|Blocked connection|4|src=203.0.113.45 dst=10.0.0.13 spt=40011 dpt=443 proto=TCP act=blocked msg=Connection blocked by policy

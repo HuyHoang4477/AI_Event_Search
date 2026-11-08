@@ -43,8 +43,13 @@ export function ChatThread() {
   // chuyên viên đọc, sửa nếu muốn, rồi gửi và duyệt như mọi câu hỏi khác.
   useEffect(() => {
     try {
-      const q = new URLSearchParams(window.location.search).get("q");
+      const params = new URLSearchParams(window.location.search);
+      const q = params.get("q");
       if (q) setPrompt(q.slice(0, 2000));
+      // ?source=<mã nguồn>: chọn sẵn nguồn vừa nạp. Máy chủ vẫn đối chiếu
+      // danh sách này với nguồn của chính khách hàng trước khi dùng.
+      const src = params.get("source");
+      if (src && /^[a-z][a-z0-9_]{2,40}$/.test(src)) setNguon([src]);
     } catch {
       /* không có window (SSR) hoặc URL lạ: bỏ qua */
     }

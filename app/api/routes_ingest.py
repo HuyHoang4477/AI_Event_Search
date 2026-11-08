@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import re
 import hashlib
+import pathlib
 import logging
 
 from fastapi import (APIRouter, Depends, File, Form, HTTPException, UploadFile)
@@ -125,7 +126,10 @@ def _check_key(rule: spec.MappingRule) -> None:
                  f"và gạch dưới, bắt đầu bằng chữ, dài 3–41 ký tự.")
 
 
-def _text_from_upload(file: UploadFile) -> str:
+def _read_upload(file: UploadFile):
+    """Đọc file tải lên: giải nén (.gz/.zip) và tự nhận encoding."""
+    from app.data.upload import UploadError, read_upload
+
     raw = file.file.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES:
         raise HTTPException(413, f"File quá {MAX_BYTES // 1024 // 1024} MB.")
@@ -134,7 +138,18 @@ def _text_from_upload(file: UploadFile) -> str:
     log.debug("upload.read filename=%s content_type=%s bytes=%d sha256=%s",
               file.filename or "(không tên)", file.content_type or "",
               len(raw), hashlib.sha256(raw).hexdigest()[:16])
-    return raw.decode("utf-8", errors="replace")
+    try:
+        d = read_upload(raw)
+    except UploadError as e:
+        raise HTTPException(400, str(e)) from None
+    log.info("upload.decoded filename=%s encoding=%s compression=%s chars=%d",
+             file.filename or "(không tên)", d.encoding, d.compression or "-",
+             len(d.text))
+    return d
+
+
+def _text_from_upload(file: UploadFile) -> str:
+    return _read_upload(file).text
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -146,7 +161,8 @@ async def analyze(file: UploadFile = File(...),
                   source_key: str = Form("nguon_moi"),
                   user: CurrentUser = Depends(current_user)) -> dict:
     """Dò định dạng, đoán tên cột, soạn sẵn một quy tắc ánh xạ nháp."""
-    text = _text_from_upload(file)
+    decoded = _read_upload(file)
+    text = decoded.text
     sample = _doc_sample(text)
     log.info("mapping.analyze.start tenant=%s filename=%s total_lines=%d "
              "sample_lines=%d sample_bytes=%d", user.tenant_id,
@@ -162,6 +178,10 @@ async def analyze(file: UploadFile = File(...),
 
     return {
         "file_name": file.filename,
+        "encoding": decoded.encoding,
+        "compression": decoded.compression,
+        "inner_name": decoded.inner_name,
+        "notes": decoded.notes or [],
         "format": det.format,
         "pattern_name": det.pattern_name,
         "match_rate": round(det.match_rate, 4),
@@ -235,11 +255,103 @@ def dry_run(req: DryRunRequest,
 # BƯỚC 3 — nạp thật
 # ══════════════════════════════════════════════════════════════════════
 
+# ══════════════════════════════════════════════════════════════════════
+# FILE MẪU — để người mới có thứ để thử ngay
+# ══════════════════════════════════════════════════════════════════════
+# Danh sách CỐ ĐỊNH (khoá -> file): không nhận đường dẫn từ người dùng nên không
+# thể đọc file ngoài danh sách (path traversal).
+_RAW = pathlib.Path(__file__).resolve().parents[2] / "datasets" / "raw"
+SAMPLES: dict[str, dict] = {
+    "auth_csv": {"path": "_samples/sample_auth_events.csv", "title": "Đăng nhập (CSV)",
+                 "source_key": "dang_nhap_csv", "format": "CSV",
+                 "desc": "40 sự kiện đăng nhập, có chuỗi dò mật khẩu từ 203.0.113.45."},
+    "sshd": {"path": "linux-auth/sample_auth.log", "title": "SSH Linux (auth.log)",
+             "source_key": "sshd_demo", "format": "syslog",
+             "desc": "133 dòng syslog, có chuỗi dò mật khẩu rồi đăng nhập thành công."},
+    "apache": {"path": "apache/sample_access.log", "title": "Apache access log",
+               "source_key": "apache_demo", "format": "Apache combined",
+               "desc": "437 request web, có đợt quét đường dẫn."},
+    "cef": {"path": "_samples/sample_cef.log", "title": "Tường lửa (CEF)",
+            "source_key": "firewall_cef", "format": "CEF",
+            "desc": "12 sự kiện CEF: quét cổng và chặn kết nối."},
+    "leef": {"path": "_samples/sample_leef.log", "title": "IDS (LEEF)",
+             "source_key": "ids_leef", "format": "LEEF 1.0",
+             "desc": "8 sự kiện LEEF, thời gian dạng epoch ms."},
+    "winxml": {"path": "_samples/sample_windows_events.xml",
+               "title": "Windows Event XML", "source_key": "windows_xml",
+               "format": "XML",
+               "desc": "6 sự kiện 4625/4624 xuất từ Event Viewer."},
+    "suricata": {"path": "_customer_upload/suricata.json", "title": "Suricata IDS (JSON)",
+                 "source_key": "suricata_ids", "format": "JSONL",
+                 "desc": "3 cảnh báo IDS, JSON lồng nhau."},
+    "zeek": {"path": "zeek/conn.log", "title": "Zeek conn.log",
+             "source_key": "zeek_conn", "format": "TSV (Zeek)",
+             "desc": "Log kết nối mạng, tên cột lấy từ dòng #fields."},
+}
+
+
+@router.get("/samples")
+def list_samples(user: CurrentUser = Depends(current_user)) -> dict:
+    return {"items": [
+        {"key": k, **{f: v[f] for f in ("title", "source_key", "format", "desc")},
+         "size": (_RAW / v["path"]).stat().st_size if (_RAW / v["path"]).exists() else 0}
+        for k, v in SAMPLES.items() if (_RAW / v["path"]).exists()]}
+
+
+@router.get("/samples/{key}")
+def download_sample(key: str, user: CurrentUser = Depends(current_user)):
+    from fastapi.responses import FileResponse
+
+    meta = SAMPLES.get(key)
+    path = (_RAW / meta["path"]) if meta else None
+    if not meta or not path.exists():
+        raise HTTPException(404, "không có file mẫu này")
+    return FileResponse(path, filename=path.name, media_type="application/octet-stream")
+
+
+@router.post("/impact")
+async def impact(file: UploadFile = File(...), yaml: str = Form(...),
+                 year_hint: int | None = Form(None),
+                 user: CurrentUser = Depends(current_user)) -> dict:
+    """Nạp file này sẽ động tới dữ liệu nào? KHÔNG ghi gì.
+
+    Đọc CẢ file (không chỉ mẫu 500 dòng) rồi đếm theo THÁNG: bao nhiêu sự kiện
+    mới, và nguồn này đang có bao nhiêu sự kiện cùng tháng. Chế độ "thay thế"
+    xoá nguyên tháng, nên giao diện phải nói rõ điều đó trước khi bấm nạp.
+    """
+    rule = _load_rule(yaml)
+    _check_key(rule)
+    text = _text_from_upload(file)
+    rows, _unparsed, _st = pipeline.map_rows(
+        rule, text.splitlines(), user.tenant_id, year_hint)
+    try:
+        client = pipeline.admin_client()
+        months = pipeline.month_impact(rows, user.tenant_id, rule.id, client)
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(503, f"Không kết nối được ClickHouse: {str(e)[:200]}") from None
+    replaced = sum(m["existing"] for m in months)
+    new = sum(m["incoming"] for m in months)
+    return {
+        "source_key": rule.id, "rows": len(rows), "months": months,
+        "existing_total": replaced,
+        # "thay thế" xoá `existing`, ghi `incoming`; mất dữ liệu thật sự khi
+        # số cũ nhiều hơn số mới.
+        "replace_loses": max(0, replaced - new),
+    }
+
+
 @router.post("/commit")
 async def commit(file: UploadFile = File(...), yaml: str = Form(...),
                  year_hint: int | None = Form(None),
+                 mode: str = Form("replace"),
                  user: CurrentUser = Depends(current_user)) -> dict:
-    """Nạp thật vào ClickHouse. Lần nạp lại cùng nguồn sẽ GHI ĐÈ, không cộng dồn."""
+    """Nạp thật vào ClickHouse.
+
+    `mode=replace` (mặc định): thay thế toàn bộ THÁNG liên quan của nguồn này.
+    `mode=append`: chỉ thêm sự kiện chưa có; nạp lại cùng file không nhân đôi.
+    """
+    if mode not in {"replace", "append"}:
+        raise HTTPException(400, "mode phải là 'replace' hoặc 'append'")
     rule = _load_rule(yaml)
     _check_key(rule)
     text = _text_from_upload(file)
@@ -254,7 +366,9 @@ async def commit(file: UploadFile = File(...), yaml: str = Form(...),
 
     r = pipeline.ingest(rule=rule, data=text.splitlines(),
                         tenant=user.tenant_id, client=client,
-                        year_hint=year_hint, input_label=file.filename or "")
+                        year_hint=year_hint, input_label=file.filename or "",
+                        replace_partitions=(mode == "replace"),
+                        skip_existing=(mode == "append"))
     log.info("mapping.commit.result tenant=%s filename=%s source=%s ok=%s "
              "job_id=%s rows_in=%d rows_out=%d unparsed=%d parse_rate=%.4f "
              "partitions=%s blocking=%s quality=%s error=%s", user.tenant_id,
@@ -265,11 +379,16 @@ async def commit(file: UploadFile = File(...), yaml: str = Form(...),
     if not r.ok:
         raise HTTPException(400, r.error or "nạp không thành công")
 
+    from app.data.suggest import suggest_questions
+
     return {"ok": True, "source_key": rule.id,
+            "suggested_questions": suggest_questions(rule),
             "rows_in": r.rows_in, "rows_out": r.rows_out,
             "rows_unparsed": r.rows_unparsed,
+            "mode": mode,
+            "rows_skipped_duplicate": r.rows_skipped_duplicate,
             "parse_rate": round(r.parse_rate, 4),
-            "partitions_replaced": r.partitions,
+            "partitions_replaced": r.partitions if mode == "replace" else [],
             "quality": r.quality, "job_id": r.job_id}
 
 

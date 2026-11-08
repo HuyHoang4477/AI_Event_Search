@@ -1,5 +1,6 @@
 "use client";
 
+import { xoaDash } from "@/lib/dash-cache";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -344,6 +345,7 @@ export default function LoginPage() {
                 onClick={() =>
                   act(async () => {
                     await apiClient.post("/api/auth/logout");
+                    xoaDash();
                     setStatus(null);
                     queryClient.setQueryData(["current-user"], null);
                   })
@@ -481,6 +483,7 @@ export default function LoginPage() {
                 onClick={() =>
                   act(async () => {
                     await apiClient.post("/api/auth/logout");
+                    xoaDash();
                     setStatus(null);
                     setCodes([]);
                     setSetup(null);
@@ -624,6 +627,7 @@ export default function LoginPage() {
                 onClick={() =>
                   act(async () => {
                     await apiClient.post("/api/auth/logout");
+                    xoaDash();
                     setStatus(null);
                     setSetup(null);
                     setCodes([]);

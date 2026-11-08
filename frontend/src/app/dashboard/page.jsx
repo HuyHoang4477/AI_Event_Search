@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import {
   Bar,
@@ -18,7 +18,8 @@ import {
   YAxis
 } from "recharts";
 
-import { dashOverview, listSources } from "@/lib/api/chat";
+import { dashOverview, listSources, me } from "@/lib/api/chat";
+import { docDash, luuDash } from "@/lib/dash-cache";
 
 /**
  * Dashboard — MỌI con số đều từ truy vấn thật.
@@ -122,16 +123,32 @@ export default function DashboardPage() {
   const [gio, setGio] = useState(24);
   const [truong, setTruong] = useState("source_ip");
 
-  // MỘT request cho cả trang (trước đây 6). Giữ dữ liệu cũ khi đổi khoảng thời
-  // gian để biểu đồ không nhấp nháy; lỗi từng khối nằm trong `errors`.
+  // Người dùng hiện tại: chỉ để dựng khoá bản lưu (tenant + user), dùng chung
+  // cache với app-shell nên không tốn thêm request.
+  const nguoi = useQuery({ queryKey: ["current-user"], queryFn: me, retry: false });
+  const khoa = nguoi.data
+    ? `${nguoi.data.tenant_id}:${nguoi.data.id}:${gio}:${truong}`
+    : null;
+  // Bản lưu của ĐÚNG khoá này (khoảng giờ + trường top). Chỉ đọc sau khi biết
+  // người dùng, nên không bao giờ hiện bản của người khác.
+  const daLuu = useMemo(() => (khoa ? docDash(khoa) : null), [khoa]);
+
+  // MỘT request cho cả trang (trước đây 6). Có bản lưu thì hiện NGAY (F5 không
+  // còn trang trống), không thì giữ dữ liệu cũ khi đổi khoảng thời gian.
   const ov = useQuery({
     queryKey: ["dash-overview", gio, truong],
     queryFn: () => dashOverview(gio, truong),
     staleTime: 15000,
-    placeholderData: keepPreviousData,
+    placeholderData: (truoc) => daLuu ?? truoc,
     refetchOnWindowFocus: false,
     refetchInterval: 60000
   });
+  // Lưu bản MỚI (không phải bản đang hiện tạm) cho lần tải lại sau.
+  useEffect(() => {
+    if (khoa && ov.isSuccess && !ov.isPlaceholderData && ov.data) {
+      luuDash(khoa, ov.data);
+    }
+  }, [khoa, ov.isSuccess, ov.isPlaceholderData, ov.dataUpdatedAt]); // eslint-disable-line react-hooks/exhaustive-deps
   const nguon = useQuery({
     queryKey: ["dash-sources"],
     queryFn: listSources,
@@ -168,7 +185,9 @@ export default function DashboardPage() {
         <div className="flex items-center gap-3">
         <div className="text-[11px] text-slate-500">
           {ov.data?.generated_at &&
-            `Cập nhật ${new Date(ov.data.generated_at).toLocaleTimeString("vi-VN")}`}
+            `Cập nhật ${new Date(ov.data.generated_at).toLocaleTimeString("vi-VN")}${
+              ov.isPlaceholderData ? " (bản lưu, đang cập nhật…)" : ""
+            }`}
           <button
             type="button"
             onClick={() => ov.refetch()}

@@ -5,11 +5,14 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 
 import {
   analyzeFile,
+  ingestImpact,
   buildYaml,
   commitIngest,
   dbImport,
   dbPreview,
   dryRun,
+  downloadSample,
+  listSamples,
   getTemplate,
   listIngestJobs,
   listSources,
@@ -111,11 +114,14 @@ export default function IngestPage() {
   const [moYaml, setMoYaml] = useState(false);
   const [guiMau, setGuiMau] = useState(true);
   const [ketQuaThu, setKetQuaThu] = useState(null);
+  const [cheDo, setCheDo] = useState("replace");
+  const [tacDong, setTacDong] = useState(null);
   const [ketQuaNap, setKetQuaNap] = useState(null);
 
   const cols = useQuery({ queryKey: ["map-columns"], queryFn: mappingColumns });
   const mau = useQuery({ queryKey: ["templates"], queryFn: listTemplates });
   const nguon = useQuery({ queryKey: ["sources"], queryFn: listSources });
+  const mauFile = useQuery({ queryKey: ["ingest-samples"], queryFn: listSamples });
   const jobs = useQuery({ queryKey: ["ingest-jobs"], queryFn: () => listIngestJobs(8) });
 
   // ── Bước 1 ─────────────────────────────────────────────────────────
@@ -197,13 +203,26 @@ export default function IngestPage() {
   // ── Bước 3 ─────────────────────────────────────────────────────────
   const thuMut = useMutation({
     mutationFn: () => dryRun(yaml, phanTich.sample_text),
-    onSuccess: setKetQuaThu
+    onSuccess: (d) => {
+      setKetQuaThu(d);
+      setTacDong(null);
+      if (d.ok && nguonVao === "file" && file) impactMut.mutate();
+    }
+  });
+  // Nạp file này động tới dữ liệu nào (theo tháng)? Chỉ cho đường tải file.
+  const impactMut = useMutation({
+    mutationFn: () => ingestImpact(file, yaml),
+    onSuccess: (d) => {
+      setTacDong(d);
+      // Mặc định an toàn: nếu nguồn đang có dữ liệu cùng tháng thì "thêm vào".
+      setCheDo(d.existing_total > 0 ? "append" : "replace");
+    }
   });
   const napMut = useMutation({
     mutationFn: () =>
       nguonVao === "db"
         ? dbImport({ ...dbCfg, yaml, commit: true })
-        : commitIngest(file, yaml),
+        : commitIngest(file, yaml, cheDo),
     onSuccess: (d) => {
       setKetQuaNap(d);
       nguon.refetch();
@@ -302,9 +321,35 @@ export default function IngestPage() {
                 className="mt-1.5 block w-full text-[12px] text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-teal-600 file:px-3 file:py-1.5 file:text-[12px] file:font-medium file:text-white hover:file:bg-teal-700"
               />
               <span className="mt-1 block text-[11px] text-slate-500">
-                Vài trăm dòng là đủ để dò. Tối đa 20 MB.
+                Vài trăm dòng là đủ để dò. Tối đa 20 MB. Nhận .log .txt .csv .tsv .json .jsonl .xml, kèm nén .gz / .zip.
               </span>
             </label>
+
+            {(mauFile.data ?? []).length > 0 && (
+              <div className="rounded-lg bg-slate-50 p-3">
+                <p className="text-[12px] font-medium text-slate-700">
+                  Chưa có file? Tải một file mẫu về rồi chọn ở ô trên:
+                </p>
+                <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+                  {mauFile.data.map((m) => (
+                    <button
+                      key={m.key}
+                      type="button"
+                      title={m.desc}
+                      onClick={() => {
+                        setSourceKey(m.source_key);
+                        downloadSample(m.key, m.title.replace(/[^\w.-]+/g, "_") + "." + (m.format.startsWith("CSV") ? "csv" : m.format === "XML" ? "xml" : "log"));
+                      }}
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-left text-[12px] hover:border-teal-400"
+                    >
+                      <span className="font-medium text-slate-800">{m.title}</span>
+                      <span className="ml-1 text-slate-500">· {m.format}</span>
+                      <span className="block text-[11px] text-slate-500">{m.desc}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <label className="block">
               <span className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
@@ -344,6 +389,11 @@ export default function IngestPage() {
       {/* ── BƯỚC 2 ─────────────────────────────────────────────── */}
       {buoc === 1 && phanTich && (
         <div className="space-y-3">
+          {(phanTich.notes ?? []).map((n) => (
+            <p key={n} className="rounded-lg bg-amber-50 p-2.5 text-[12px] text-amber-800">
+              {n}
+            </p>
+          ))}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[12px]">
             <span className="text-slate-600">
               <strong className="text-slate-900">{phanTich.file_name}</strong> ·{" "}
@@ -351,6 +401,9 @@ export default function IngestPage() {
               {phanTich.pattern_name && ` · mẫu ${phanTich.pattern_name}`} ·{" "}
               {phanTich.line_count} dòng · khớp{" "}
               {Math.round((phanTich.match_rate ?? 0) * 100)}%
+              {phanTich.compression && ` · giải nén ${phanTich.compression}`}
+              {phanTich.encoding && phanTich.encoding !== "utf-8" &&
+                ` · encoding ${phanTich.encoding}`}
             </span>
             <div className="flex items-center gap-2">
               <label className="flex items-center gap-1.5 text-[11px] text-slate-600">
@@ -447,6 +500,58 @@ export default function IngestPage() {
               />
             )}
           </div>
+
+          {tacDong && tacDong.existing_total > 0 && (
+            <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[12px] text-amber-900">
+              <p className="font-medium">
+                Nguồn <code>{tacDong.source_key}</code> đã có {tacDong.existing_total.toLocaleString("vi-VN")} sự kiện
+                trong các tháng file này chạm tới.
+              </p>
+              <ul className="list-disc pl-5">
+                {tacDong.months.map((m) => (
+                  <li key={m.month}>
+                    Tháng {m.month}: file có {m.incoming.toLocaleString("vi-VN")} sự kiện, đang có{" "}
+                    {m.existing.toLocaleString("vi-VN")}
+                  </li>
+                ))}
+              </ul>
+              <label className="flex items-start gap-2">
+                <input
+                  type="radio"
+                  name="che-do"
+                  checked={cheDo === "append"}
+                  onChange={() => setCheDo("append")}
+                  className="mt-0.5 accent-teal-600"
+                />
+                <span>
+                  <strong>Thêm vào</strong> (khuyên dùng): giữ dữ liệu cũ, chỉ ghi sự kiện chưa
+                  có. Nạp lại cùng file không bị nhân đôi.
+                </span>
+              </label>
+              <label className="flex items-start gap-2">
+                <input
+                  type="radio"
+                  name="che-do"
+                  checked={cheDo === "replace"}
+                  onChange={() => setCheDo("replace")}
+                  className="mt-0.5 accent-rose-600"
+                />
+                <span>
+                  <strong>Thay thế</strong>: xoá toàn bộ tháng nói trên của nguồn này rồi ghi lại.
+                  {tacDong.replace_loses > 0 && (
+                    <span className="font-semibold text-rose-700">
+                      {" "}Sẽ mất {tacDong.replace_loses.toLocaleString("vi-VN")} sự kiện hiện có.
+                    </span>
+                  )}
+                </span>
+              </label>
+            </div>
+          )}
+          {impactMut.isError && (
+            <p className="text-[12px] text-amber-700">
+              Không kiểm tra được tác động lên dữ liệu hiện có; nạp sẽ dùng chế độ thay thế.
+            </p>
+          )}
 
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -573,9 +678,29 @@ export default function IngestPage() {
                 <code>{ketQuaNap.source_key}</code>
               </p>
               <p className="mt-1 text-[12px] text-slate-600">
-                Nạp lại cùng nguồn sẽ ghi đè, không cộng dồn. Giờ bạn hỏi được
-                trên nguồn này ở trang Điều tra.
+                {ketQuaNap.mode === "append"
+                  ? `Chế độ thêm vào: ${ketQuaNap.rows_skipped_duplicate ?? 0} sự kiện đã có sẵn nên bỏ qua. `
+                  : "Chế độ thay thế: đã ghi đè các tháng liên quan của nguồn này. "}
+                Giờ bạn hỏi được trên nguồn này ở trang Điều tra.
               </p>
+              {(ketQuaNap.suggested_questions ?? []).length > 0 && (
+                <div className="mt-3">
+                  <p className="text-[12px] font-medium text-slate-700">
+                    Thử hỏi ngay trên nguồn này:
+                  </p>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {ketQuaNap.suggested_questions.map((q) => (
+                      <a
+                        key={q}
+                        href={`/search?q=${encodeURIComponent(q)}&source=${encodeURIComponent(ketQuaNap.source_key)}`}
+                        className="rounded-full border border-emerald-300 bg-white px-3 py-1 text-[12px] text-emerald-800 hover:bg-emerald-100"
+                      >
+                        {q}
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
               <a href="/search" className="mt-2 inline-block text-[13px] font-medium text-teal-700">
                 Sang trang Điều tra →
               </a>

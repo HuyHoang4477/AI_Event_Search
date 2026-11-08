@@ -80,3 +80,14 @@ def test_now_cache_va_invalidate(monkeypatch):
     executor.invalidate_now_cache("acme")
     executor.data_max_timestamp("acme")
     assert n["c"] == 2
+
+
+def test_nap_du_lieu_xoa_cache_tong_quan_cua_dung_khach_hang(monkeypatch):
+    _patch(monkeypatch)
+    d.overview(24, "source_ip", U)
+    other = CurrentUser(user_id=2, tenant_id="t_khac", email="y@z", role="admin")
+    d.overview(24, "source_ip", other)
+    assert len(d._ov_cache) == 2
+    executor.invalidate_now_cache("t_overview")      # đường nạp gọi đúng hàm này
+    assert [k[0] for k in d._ov_cache] == ["t_khac"]   # chỉ xoá của khách hàng vừa nạp
+    assert d.overview(24, "source_ip", U)["cached"] is False

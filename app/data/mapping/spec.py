@@ -36,7 +36,7 @@ Transform = Literal["lower", "upper", "trim", "strip_domain", "basename"]
 TimeFormat = Literal["syslog_bsd", "iso8601", "epoch", "epoch_ms", "apache_clf"]
 CastType = Literal["str", "int", "uint16", "uint32", "uint64", "float",
                    "ipv4", "datetime", "bool"]
-SourceFormat = Literal["text", "jsonl", "csv", "tsv"]
+SourceFormat = Literal["text", "jsonl", "csv", "tsv", "xml"]
 
 
 class Condition(BaseModel):
@@ -273,6 +273,11 @@ class ParseSpec(BaseModel):
     # csv/tsv
     has_header: bool = True
     delimiter: str | None = None
+    # text: các nhóm regex mà giá trị là chuỗi `khoá=giá trị ...` cần bung thành
+    # trường riêng (CEF `ext`, LEEF `attrs`). `kv_sep` rỗng = kiểu CEF (cách
+    # nhau bằng dấu cách, giá trị được chứa dấu cách); "\t" = LEEF 1.0.
+    kv_fields: list[str] = Field(default_factory=list)
+    kv_sep: str | None = None
 
     @model_validator(mode="after")
     def _text_needs_patterns(self) -> ParseSpec:

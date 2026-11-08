@@ -236,6 +236,17 @@ _OV_TTL = 20.0
 _ov_cache: dict[tuple, tuple[float, dict]] = {}
 
 
+def _clear_overview(tenant: str | None = None) -> None:
+    """Dữ liệu vừa đổi (nạp mới) -> bỏ bản tổng quan đã đệm của khách hàng đó."""
+    for k in [k for k in _ov_cache if tenant is None or k[0] == tenant]:
+        _ov_cache.pop(k, None)
+
+
+from app.query.executor import on_data_changed  # noqa: E402
+
+on_data_changed(_clear_overview)
+
+
 @router.get("/dashboard/overview")
 def overview(hours: int = Query(24, ge=1, le=720),
              field: str = Query("source_ip"),

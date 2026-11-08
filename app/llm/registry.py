@@ -143,7 +143,7 @@ GOI_Y_MODEL = {
     "deepseek": ["deepseek-chat", "deepseek-reasoner"],
     "openai": ["gpt-4o-mini", "gpt-4o"],
     "anthropic": ["claude-sonnet-5", "claude-haiku-4-5-20251001"],
-    "gemini": ["gemini-2.0-flash", "gemini-2.0-pro"],
+    "gemini": ["gemini-3.5-flash-lite", "gemini-2.0-flash", "gemini-2.0-pro"],
     "groq": ["llama-3.3-70b-versatile"],
     "ollama": ["qwen2.5:7b-instruct", "llama3.1:8b"],
     "ollama_cloud": ["gpt-oss:20b", "gemma4:31b"],

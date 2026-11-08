@@ -46,6 +46,7 @@ class IngestResult:
     pattern_hits: dict[str, int] = field(default_factory=dict)
     preview: list[dict] = field(default_factory=list)
     partitions: list[str] = field(default_factory=list)
+    rows_skipped_duplicate: int = 0     # chế độ append: đã có sẵn nên bỏ qua
     error: str = ""
     job_id: int | None = None
 
@@ -87,11 +88,56 @@ def partitions_of(rows: list[dict], tenant: str, source_system: str) -> set[str]
     return out
 
 
+def _esc(v: str) -> str:
+    return str(v).replace("\\", "\\\\").replace("'", "\\'")
+
+
+def month_impact(rows: list[dict], tenant: str, source: str, client) -> list[dict]:
+    """Nạp những dòng này sẽ ĐỘNG TỚI đâu: theo từng tháng, số sự kiện mới và số
+    sự kiện đang có của CÙNG nguồn.
+
+    Phân vùng của bảng là (khách hàng, nguồn, THÁNG), và chế độ "thay thế" xoá
+    nguyên phân vùng — nên nạp log của MỘT ngày sẽ xoá các ngày khác cùng tháng.
+    Hàm này cho giao diện biết điều đó TRƯỚC khi ghi.
+    """
+    incoming: dict[str, int] = {}
+    for r in rows:
+        ts = r.get("timestamp")
+        if isinstance(ts, dt.datetime):
+            incoming[f"{ts:%Y%m}"] = incoming.get(f"{ts:%Y%m}", 0) + 1
+    existing: dict[str, int] = {}
+    if incoming:
+        res = client.query(
+            f"SELECT toYYYYMM(timestamp) AS m, count() FROM soc.{TABLE} "
+            f"WHERE tenant_id = '{_esc(tenant)}' AND source_system = '{_esc(source)}' "
+            f"GROUP BY m")
+        existing = {str(m): int(n) for m, n in res.result_rows}
+    return [{"month": f"{m[:4]}-{m[4:]}", "incoming": n,
+             "existing": existing.get(m, 0)} for m, n in sorted(incoming.items())]
+
+
+def _existing_ids(client, tenant: str, source: str, ids: list[str]) -> set[str]:
+    """Trong `ids`, những event_id đã có trong bảng (theo từng lô, tránh câu quá dài)."""
+    found: set[str] = set()
+    for i in range(0, len(ids), 5000):
+        chunk = ids[i:i + 5000]
+        inlist = ", ".join(f"'{_esc(x)}'" for x in chunk)
+        res = client.query(
+            f"SELECT event_id FROM soc.{TABLE} WHERE tenant_id = '{_esc(tenant)}' "
+            f"AND source_system = '{_esc(source)}' AND event_id IN ({inlist})")
+        found.update(r[0] for r in res.result_rows)
+    return found
+
+
 def map_rows(rule: spec.MappingRule, data: Iterable, tenant: str,
              year_hint: int | None = None):
     """Áp quy tắc ánh xạ. `data` là dòng chữ hoặc bản ghi dict."""
     if rule.parse.format in {"jsonl", "json", "records"}:
         rows, unparsed, st = engine.run_records(rule, data, year_hint)
+    elif rule.parse.format in {"csv", "tsv"}:
+        rows, unparsed, st = engine.run_delimited(rule, data, year_hint)
+    elif rule.parse.format == "xml":
+        rows, unparsed, st = engine.run_xml(rule, data, year_hint)
     else:
         rows, unparsed, st = engine.run_text(rule, data, year_hint)
     for r in rows:
@@ -105,7 +151,8 @@ def ingest(*, rule: spec.MappingRule, data: Iterable, tenant: str,
            preview_rows: int = 5, rule_text: str = "",
            log_registry: bool = True, replace_partitions: bool = True,
            collector_id: int | None = None,
-           enforce_quality: bool = True) -> IngestResult:
+           enforce_quality: bool = True,
+           skip_existing: bool = False) -> IngestResult:
     """Chạy trọn một mẻ nạp.
 
     `dry_run=True` làm đủ mọi thứ TRỪ việc ghi vào ClickHouse — nên màn hình
@@ -238,6 +285,24 @@ def ingest(*, rule: spec.MappingRule, data: Iterable, tenant: str,
                 except Exception:  # noqa: BLE001,S110
                     pass
     res.partitions = parts
+
+    # Chế độ THÊM VÀO (replace_partitions=False) + skip_existing: bỏ các sự kiện
+    # đã có (cùng event_id, đã băm từ nội dung) nên nạp lại cùng file hai lần
+    # KHÔNG nhân đôi. Làm TRƯỚC khi chèn để bảng đếm sẵn (MV) cũng không cộng dồn.
+    if skip_existing and not replace_partitions and rows:
+        have = _existing_ids(client, tenant, rule.id, [r["event_id"] for r in rows])
+        if have:
+            rows = [r for r in rows if r["event_id"] not in have]
+            res.rows_skipped_duplicate = len(have)
+            res.rows_out = len(rows)
+            log.info("pipeline.append.skip_existing tenant=%s source=%s skipped=%d "
+                     "remaining=%d", tenant, rule.id, len(have), len(rows))
+    if not rows:
+        registry.finish_job(job_id, rows_in=st.total, rows_out=0,
+                            rows_unparsed=len(unparsed),
+                            parse_rate=st.parse_rate, status="success",
+                            error="mọi sự kiện đã có sẵn, không ghi thêm")
+        return res
 
     client.insert(f"soc.{TABLE}", [to_row_tuple(r) for r in rows],
                   column_names=INSERT_COLUMNS)

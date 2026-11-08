@@ -59,6 +59,95 @@ class MappingStats:
 # BƯỚC 1 — BÓC DÒNG THÔ
 # ══════════════════════════════════════════════════════════════════════
 
+# ══════════════════════════════════════════════════════════════════════
+# KEY=VALUE (CEF / LEEF)
+# ══════════════════════════════════════════════════════════════════════
+# Khoá CEF nằm sau khoảng trắng và đứng trước dấu `=`; giá trị chạy tới khoá kế
+# tiếp nên CÓ THỂ chứa dấu cách (`msg=Failed login for bob`). Hai thoát nghĩa
+# của chuẩn: `\=` và `\\`.
+_CEF_KEY = re.compile(r"(?:(?<=\s)|^)([A-Za-z][\w.\-\[\]]*)=")
+
+
+def _unescape_kv(v: str) -> str:
+    return (v.replace("\\n", "\n").replace("\\=", "=").replace("\\|", "|")
+             .replace("\\\\", "\\"))
+
+
+def expand_kv(text: str, sep: str | None = None) -> dict[str, str]:
+    """Bung `a=1 b=hello world c=3` thành {a: '1', b: 'hello world', c: '3'}.
+
+    `sep` None: kiểu CEF (xem trên). `sep` khác: tách theo `sep` (LEEF 1.0 dùng
+    TAB) rồi tách từng phần ở dấu `=` đầu tiên.
+    """
+    out: dict[str, str] = {}
+    if sep:
+        sep = "\t" if sep in {"\\t", "tab"} else sep
+        for part in text.split(sep):
+            k, eq, v = part.partition("=")
+            if eq and k.strip():
+                out[k.strip()] = _unescape_kv(v.strip())
+        return out
+    ms = list(_CEF_KEY.finditer(text))
+    for i, m in enumerate(ms):
+        end = ms[i + 1].start() if i + 1 < len(ms) else len(text)
+        out[m.group(1)] = _unescape_kv(text[m.end():end].strip())
+    return out
+
+
+# ══════════════════════════════════════════════════════════════════════
+# WINDOWS EVENT XML
+# ══════════════════════════════════════════════════════════════════════
+_EVENT_RE = re.compile(r"<Event[\s>].*?</Event>", re.DOTALL)
+
+
+def xml_records(text: str) -> list[dict[str, str]]:
+    """Bóc từng <Event> trong file Event Viewer ("Save as XML") / wevtutil.
+
+    Trải phẳng: văn bản của phần tử -> `Tag`, thuộc tính -> `Tag.Attr`
+    (`TimeCreated.SystemTime`, `Provider.Name`), còn <Data Name="X">v</Data> của
+    EventData -> `X`. Tách bằng regex để mẫu bị cắt giữa chừng (500 dòng đầu)
+    chỉ mất sự kiện cuối chứ không hỏng cả file.
+
+    An toàn: từ chối DOCTYPE/ENTITY (tấn công mở rộng thực thể).
+    """
+    import xml.etree.ElementTree as ET
+
+    if re.search(r"<!(DOCTYPE|ENTITY)", text, re.IGNORECASE):
+        raise MappingError("XML có khai báo DOCTYPE/ENTITY — không chấp nhận.")
+
+    def tag(e) -> str:
+        return e.tag.rsplit("}", 1)[-1]
+
+    out: list[dict[str, str]] = []
+    for chunk in _EVENT_RE.findall(text):
+        try:
+            root = ET.fromstring(chunk)
+        except ET.ParseError:
+            continue
+        rec: dict[str, str] = {}
+        for el in root.iter():
+            t = tag(el)
+            if t == "Event":
+                continue
+            if t == "Data" and el.get("Name"):
+                rec[el.get("Name")] = (el.text or "").strip()
+                continue
+            txt = (el.text or "").strip()
+            if txt and len(el) == 0:
+                rec[t] = txt
+            for a, v in el.attrib.items():
+                rec[f"{t}.{a.rsplit('}', 1)[-1]}"] = v
+        if rec:
+            out.append(rec)
+    return out
+
+
+def run_xml(rule: MappingRule, lines, year_hint: int | None = None):
+    """Chạy quy tắc trên Windows Event XML (mỗi <Event> thành một bản ghi)."""
+    text = "\n".join(str(x).rstrip("\r\n") for x in lines)
+    return run_records(rule, xml_records(text), year_hint)
+
+
 class Parser:
     def __init__(self, rule: MappingRule):
         self.rule = rule
@@ -85,6 +174,12 @@ class Parser:
                     vals["_raw"] = line
                     vals["_line"] = str(line_number)
                     vals["_pattern"] = name
+                    # CEF/LEEF: bung phần `khoá=giá trị` thành trường riêng,
+                    # không đè lên nhóm regex đã bắt.
+                    for g in self.rule.parse.kv_fields:
+                        for k, v in expand_kv(vals.pop(g, ""),
+                                              self.rule.parse.kv_sep).items():
+                            vals.setdefault(k, v)
                     return ParsedRow(vals, name, line, line_number)
             return None
         raise MappingError(f"parse_line không dùng được cho format '{fmt}'")
@@ -157,7 +252,7 @@ def _parse_time(value: str, fmt: str, year: int) -> dt.datetime | None:
             return t.replace(year=year, tzinfo=dt.timezone.utc)
         if fmt == "iso8601":
             return dt.datetime.fromisoformat(v.replace("Z", "+00:00"))
-        if fmt == "epoch":
+        if fmt == "epoch":     # nhận cả phần thập phân (Zeek: 1709780712.123456)
             return dt.datetime.fromtimestamp(float(v), dt.timezone.utc)
         if fmt == "epoch_ms":
             return dt.datetime.fromtimestamp(float(v) / 1000, dt.timezone.utc)
@@ -232,6 +327,7 @@ def _fill_missing(row: dict[str, Any]) -> dict[str, Any]:
 class Mapper:
     def __init__(self, rule: MappingRule, year_hint: int | None = None):
         self.rule = rule
+        self._seen_ids: dict[str, int] = {}
         self.year = year_hint or dt.datetime.now(dt.timezone.utc).year
         self.stats = MappingStats()
 
@@ -310,7 +406,16 @@ class Mapper:
             if isinstance(v, dt.datetime):
                 v = v.isoformat()
             parts.append("" if v is None else str(v))
-        return hashlib.sha256("|".join(parts).encode("utf-8")).hexdigest()[:32]
+        base = hashlib.sha256("|".join(parts).encode("utf-8")).hexdigest()[:32]
+        # Hai sự kiện GIỐNG HỆT nhau trong cùng một file (cùng giây, cùng IP,
+        # cùng request) là chuyện bình thường với log thật. Lần xuất hiện thứ n
+        # được đánh số để mã vẫn duy nhất, và vẫn TẤT ĐỊNH: nạp lại cùng file
+        # ra đúng các mã cũ, nên chế độ "thêm vào" vẫn nhận ra sự kiện đã có.
+        n = self._seen_ids.get(base, 0)
+        self._seen_ids[base] = n + 1
+        if n == 0:
+            return base
+        return hashlib.sha256(f"{base}#{n}".encode("utf-8")).hexdigest()[:32]
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -346,6 +451,92 @@ def run_text(rule: MappingRule, lines, year_hint: int | None = None):
             mapper.stats.pattern_hits.get(parsed.pattern_name, 0) + 1)
         rows.append(mapper.map_row(parsed))
 
+    return rows, unparsed, mapper.stats
+
+
+_ZEEK_EMPTY = {"-", "(empty)"}
+
+
+def _delimiter_of(rule: MappingRule) -> str:
+    d = rule.parse.delimiter
+    if not d:
+        return "\t" if rule.parse.format == "tsv" else ","
+    return "\t" if d in {"\\t", "tab", "TAB"} else d
+
+
+def read_delimited(rule: MappingRule, lines):
+    """Đọc CSV/TSV thành (tiêu đề, [(số_dòng, bản_ghi | None, dòng_thô)]).
+
+    Dùng module `csv` thật (ngoặc kép, dấu phân cách nằm trong giá trị, dòng
+    bị ngắt trong ngoặc) thay vì tách theo dấu phẩy. Hai biến thể đặc biệt:
+
+      - BOM UTF-8 ở đầu file (Excel hay thêm) được bỏ.
+      - Zeek: các dòng `#separator`, `#fields`, `#types`... — tên cột lấy từ
+        `#fields`, dòng `#` còn lại bỏ qua, và `-`/`(empty)` nghĩa là rỗng.
+
+    Dòng có số cột khác tiêu đề trả về bản ghi None để người gọi đưa vào danh
+    sách "không bóc được" — không ghép bừa, không vứt im lặng.
+    """
+    import csv
+    import io
+
+    delim = _delimiter_of(rule)
+    text = "\n".join(str(x).rstrip("\r\n") for x in lines).lstrip("\ufeff")
+    zeek_header: list[str] | None = None
+    body: list[str] = []
+    for ln in text.split("\n"):
+        if ln.startswith("#fields"):
+            # Zeek thật tách bằng TAB; file viết tay có khi dùng dấu cách.
+            parts = ln.split(delim)[1:]
+            zeek_header = parts if len(parts) > 1 else ln.split()[1:]
+        elif ln.startswith("#"):
+            continue
+        else:
+            body.append(ln)
+    zeek = zeek_header is not None
+
+    reader = csv.reader(io.StringIO("\n".join(body)), delimiter=delim,
+                        quotechar='"', skipinitialspace=False)
+    out: list[tuple[int, dict[str, str] | None, str]] = []
+    header = zeek_header
+    n = 0
+    for row in reader:
+        n += 1
+        if not row or all(c == "" for c in row):
+            continue
+        if header is None:
+            if rule.parse.has_header:
+                header = [h.strip() for h in row]
+                continue
+            header = [f"col{i + 1}" for i in range(len(row))]
+        raw = delim.join(row)
+        if len(row) != len(header):
+            out.append((n, None, raw))
+            continue
+        rec = dict(zip(header, (("" if zeek and v in _ZEEK_EMPTY else v)
+                                for v in row)))
+        out.append((n, rec, raw))
+    return header or [], out
+
+
+def run_delimited(rule: MappingRule, lines, year_hint: int | None = None):
+    """Chạy quy tắc trên CSV/TSV. Trả (bản ghi, dòng không bóc được, thống kê)."""
+    parser = Parser(rule)
+    mapper = Mapper(rule, year_hint)
+    rows: list[dict[str, Any]] = []
+    unparsed: list[tuple[int, str]] = []
+    _, recs = read_delimited(rule, lines)
+    for n, rec, raw in recs:
+        mapper.stats.total += 1
+        if rec is None:
+            mapper.stats.unparsed += 1
+            if rule.parse.on_no_match == "error":
+                raise MappingError(f"dòng {n} sai số cột: {raw[:100]}")
+            if rule.parse.on_no_match == "keep_unparsed":
+                unparsed.append((n, raw))
+            continue
+        mapper.stats.parsed += 1
+        rows.append(mapper.map_row(parser.parse_record(rec, n)))
     return rows, unparsed, mapper.stats
 
 

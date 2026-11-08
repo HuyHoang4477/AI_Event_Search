@@ -279,3 +279,24 @@ thuật kích hoạt trên IP 203.0.113.45).
   `localhost:5173`) nên chạy frontend ở cổng 3000 sẽ bị chặn — việc của nhóm auth.
 - 4 test hỏng có sẵn (đều liên quan đăng nhập/phạm vi kỹ thuật), không do các
   thay đổi này.
+
+## Vòng 3 — cache dashboard: sửa sót + hiển thị tức thì khi tải lại trang (08/11/2026)
+
+Vấn đề: (1) sau khi nạp dữ liệu, trang tổng quan có thể cũ tới 20 s vì nạp chỉ xoá
+cache "bây giờ" mà không xoá cache `overview`; (2) F5 làm trống trang một nhịp vì
+react-query chỉ giữ cache trong bộ nhớ.
+
+| # | Việc | Cách làm |
+|---|---|---|
+| 1 | Xoá cache `overview` sau mỗi lần nạp | `executor.on_data_changed(hook)`: `invalidate_now_cache` (đã được mọi đường nạp gọi) chạy thêm các hook; dashboard đăng ký hook xoá `_ov_cache` của tenant |
+| 2 | F5 thấy số liệu ngay | FE lưu bản `overview` gần nhất vào `localStorage` (khoá theo tenant + user + khoảng giờ + trường top), dùng làm `placeholderData`, rồi cập nhật ngầm; ghi chú "bản lưu, đang cập nhật…" |
+| 3 | Không rò dữ liệu giữa người dùng | khoá có tenant + user id; chỉ đọc sau khi biết người dùng; **không lưu `recent`** (có dòng log thô); xoá hết khi đăng xuất hoặc gặp 401; bản lưu quá 24 giờ bị bỏ |
+| 4 | Redis | KHÔNG làm: một worker, truy vấn < 0,4 s; chỉ đáng khi chạy nhiều worker/máy |
+
+Kiểm: test backend cho (1); `next build` trong bản sao ở thư mục tạm (vì `frontend/.next` thuộc root).
+
+### Kết quả vòng 3 (08/11/2026)
+- Backend: `executor.on_data_changed` + `routes_dashboard._clear_overview`; nạp dữ liệu xoá đệm `overview` của ĐÚNG tenant (test `test_nap_du_lieu_xoa_cache_tong_quan_cua_dung_khach_hang`).
+- Frontend: `src/lib/dash-cache.js` (lưu/đọc/xoá, khoá theo tenant+user+giờ+trường, không lưu `recent`, hạn 24 giờ), dùng làm `placeholderData` ở trang Tổng quan; xoá khi đăng xuất (3 nơi ở trang login) và khi gặp 401.
+- Kiểm: `next build` trong bản sao thư mục tạm — 11 trang đạt (gồm /ingest, /search → trả nợ build); script node kiểm dash-cache 6/6; pytest 233 đạt + 4 hỏng có sẵn.
+- Chưa kiểm bằng trình duyệt thật (cần bạn bấm F5 trên /dashboard xem có hiện ngay và dòng "(bản lưu, đang cập nhật…)").

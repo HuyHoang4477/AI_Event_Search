@@ -144,10 +144,28 @@ _NOW_TTL = 30.0
 _now_cache: dict[tuple, tuple[float, dt.datetime]] = {}
 
 
+_data_changed_hooks: list = []
+
+
+def on_data_changed(fn) -> None:
+    """Đăng ký hàm chạy khi dữ liệu của một khách hàng vừa đổi (nạp mới).
+
+    Để các bộ đệm khác (vd. trang tổng quan) tự xoá mà không bắt mọi đường nạp
+    phải biết chúng tồn tại.
+    """
+    if fn not in _data_changed_hooks:
+        _data_changed_hooks.append(fn)
+
+
 def invalidate_now_cache(tenant: str | None = None) -> None:
-    """Xoá bộ đệm "bây giờ" — gọi sau khi nạp dữ liệu mới."""
+    """Xoá bộ đệm "bây giờ" và mọi bộ đệm đăng ký — gọi sau khi nạp dữ liệu mới."""
     for k in [k for k in _now_cache if tenant is None or k[0] == tenant]:
         _now_cache.pop(k, None)
+    for fn in _data_changed_hooks:
+        try:
+            fn(tenant)
+        except Exception:  # noqa: BLE001 - một hook hỏng không được chặn việc nạp
+            log.warning("executor.hook_failed hook=%s", getattr(fn, "__name__", fn))
 
 
 def data_max_timestamp(tenant: str, *, host: str | None = None,

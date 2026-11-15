@@ -70,6 +70,23 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Native form controls can follow the OS/browser dark theme even though the
+   application itself is light. Pin them to the app palette for readable text
+   fields, selects, and dropdown menus. */
+input,
+textarea,
+select {
+  color-scheme: light;
+  color: hsl(var(--foreground));
+  background-color: hsl(var(--background));
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: hsl(var(--muted-fg));
+  opacity: 1;
+}
+
 a { color: inherit; text-decoration: none; }
 
 ::selection { background: hsl(var(--primary-soft)); }

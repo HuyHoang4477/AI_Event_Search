@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { me } from "@/lib/api/chat";
-import { listCollectors, provisionCollector } from "@/lib/api/collectors";
+import { collectorAction, listCollectors, provisionCollector } from "@/lib/api/collectors";
 
 function date(value) {
   return value ? new Date(value).toLocaleString("vi-VN") : "Chưa kết nối";
@@ -27,6 +27,13 @@ export default function CollectorsPage() {
       collectors.refetch();
     }
   });
+  const action = useMutation({
+    mutationFn: ({ id, action }) => collectorAction(id, action),
+    onSuccess: (result, variables) => {
+      collectors.refetch();
+      if (result.token) setTokenResult({ ...result, action: variables.action });
+    }
+  });
 
   function changeSource(value) {
     setSource(value);
@@ -40,16 +47,22 @@ export default function CollectorsPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Collectors</h1>
+        <h1 className="text-2xl font-bold text-slate-900">Thu log liên tục</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Kết nối máy Windows hoặc Linux để gửi log liên tục về hệ thống.
+          Collector là agent chạy trên máy cần theo dõi. Agent gửi log mới về đây; hệ thống chuẩn hoá và lưu cùng đường ống với dữ liệu nạp thủ công.
         </p>
       </div>
 
+      <section className="grid gap-3 rounded-2xl border border-teal-100 bg-teal-50/70 p-4 text-sm md:grid-cols-3">
+        <div><div className="font-semibold text-teal-900">1. Chọn mapping cho định dạng log</div><p className="mt-1 text-xs text-teal-800">Mapping là quy tắc đọc định dạng, không phải kết nối máy. Có sẵn mẫu Windows Security và Linux SSH. Để kiểm tra, dùng file mẫu demo hoặc xuất vài dòng log từ máy đích rồi nạp thử; file demo sẽ tạo sự kiện demo trong hệ thống.</p></div>
+        <div><div className="font-semibold text-teal-900">2. Cấp và cài agent</div><p className="mt-1 text-xs text-teal-800">Đăng ký máy ở dưới, sao chép token một lần, rồi chạy agent trên chính máy đó với URL máy chủ.</p></div>
+        <div><div className="font-semibold text-teal-900">3. Kiểm tra rồi điều tra</div><p className="mt-1 text-xs text-teal-800">Trạng thái cập nhật mỗi 15 giây. Khi có sự kiện, mở Điều tra để truy vấn nguồn vừa kết nối.</p></div>
+      </section>
+
       <section className="rounded-2xl border border-slate-200 bg-white p-5">
-        <h2 className="font-semibold text-slate-900">Thêm collector</h2>
+        <h2 className="font-semibold text-slate-900">Đăng ký máy</h2>
         <p className="mt-1 text-xs text-slate-500">
-          Chỉ quản trị viên được cấp token. Nguồn cần có mapping đã duyệt trước.
+          Chỉ quản trị viên được cấp token. Mapping của nguồn phải được ghi nhận trước; mỗi máy cần một collector riêng. Token chỉ hiện sau khi cấp hoặc xoay token.
         </p>
         {user.data?.role !== "admin" && !user.isLoading ? (
           <div className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
@@ -99,7 +112,7 @@ export default function CollectorsPage() {
         )}
 
         {tokenResult && <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-          <div className="font-semibold text-emerald-900">Collector đã được cấp token</div>
+          <div className="font-semibold text-emerald-900">{tokenResult.action === "rotate-token" ? "Token mới đã được cấp" : "Collector đã được cấp token"}</div>
           <p className="mt-1 text-xs text-emerald-800">Hãy sao chép và lưu token ngay; hệ thống không hiển thị lại.</p>
           <div className="mt-3 flex gap-2">
             <code className="min-w-0 flex-1 break-all rounded-lg border border-emerald-200 bg-white p-2 text-xs">{tokenResult.token}</code>
@@ -113,14 +126,14 @@ export default function CollectorsPage() {
               <pre className="overflow-x-auto rounded-lg bg-slate-900 p-3 text-[11px] text-slate-100">{`export AES_URL="https://your-server"\nexport AES_COLLECTOR_TOKEN="${tokenResult.token}"\npython3 collector/agent.py`}</pre>
             </div>
           </div>
-          <p className="mt-3 text-[11px] text-slate-600">Chép file <code>collector/agent.py</code> từ project sang máy nguồn. Cài Python 3.12+ và chạy <code>python -m pip install httpx</code> trước. Linux dùng journald mặc định; dùng file syslog thì đặt <code>AES_LINUX_MODE=file</code>.</p>
+          <p className="mt-3 text-[11px] text-slate-600">Trên máy đích, chép thư mục <code>collector/</code> từ project; cài Python 3.12+ và <code>httpx</code>. Thay <code>https://your-server</code> bằng URL API thực tế. Dùng <code>--dry-run --once</code> để kiểm tra đọc log trước khi chạy thật. Linux mặc định đọc journald; nếu dùng auth.log, đặt <code>AES_LINUX_MODE=file</code>. Agent đang chạy ở cửa sổ terminal sẽ dừng khi đóng cửa sổ; cấu hình systemd/Task Scheduler để chạy lâu dài.</p>
         </div>}
       </section>
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
           <div><h2 className="font-semibold text-slate-900">Máy đã kết nối</h2>
-            <p className="mt-0.5 text-xs text-slate-500">Tự làm mới mỗi 15 giây</p></div>
+            <p className="mt-0.5 text-xs text-slate-500">Online nghĩa là vừa gửi heartbeat; lỗi và lần nhận sự kiện gần nhất hiển thị ở từng máy.</p></div>
           <button onClick={() => collectors.refetch()} className="text-xs font-medium text-teal-700">Làm mới</button>
         </div>
         {collectors.isLoading ? <p className="p-5 text-sm text-slate-500">Đang tải…</p>
@@ -129,12 +142,19 @@ export default function CollectorsPage() {
               : <div className="divide-y divide-slate-100">
                 {collectors.data.map((item) => <div key={item.id} className="grid gap-2 px-5 py-4 md:grid-cols-[1.5fr_1fr_1fr_1fr] md:items-center">
                   <div><div className="font-medium text-slate-900">{item.host_name}</div><div className="text-xs text-slate-500">{item.collector_key} · {item.source_key} · {item.os_name}</div></div>
-                  <div><span className={`rounded-full px-2 py-1 text-xs font-medium ${item.online ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{item.online ? "Online" : "Offline"}</span></div>
+                  <div><span className={`rounded-full px-2 py-1 text-xs font-medium ${item.status === "paused" ? "bg-amber-50 text-amber-700" : item.status === "disabled" ? "bg-rose-50 text-rose-700" : item.online ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{item.status === "paused" ? "Đã tạm dừng" : item.status === "disabled" ? "Đã thu hồi" : item.online ? "Đang gửi" : "Mất kết nối"}</span></div>
                   <div className="text-xs text-slate-600">Heartbeat: {date(item.last_seen_at)}</div>
                   <div className="text-xs text-slate-600">{Number(item.events_total ?? 0).toLocaleString("vi-VN")} sự kiện · mới nhất {date(item.last_event_at)}</div>
                   {item.last_error && <div className="text-xs text-rose-700 md:col-span-4">Lỗi gần nhất: {item.last_error}</div>}
+                  {item.last_batch_at && <div className="text-xs text-slate-500 md:col-span-2">Nhận lô gần nhất: {date(item.last_batch_at)} · agent {item.agent_version || "chưa rõ phiên bản"}</div>}
+                  {user.data?.role === "admin" && <div className="flex flex-wrap gap-2 md:col-span-4">
+                    {item.status === "paused" ? <button disabled={action.isPending} onClick={() => action.mutate({ id: item.id, action: "resume" })} className="text-xs font-medium text-teal-700 hover:underline">Tiếp tục gửi</button> : item.status !== "disabled" && <button disabled={action.isPending} onClick={() => action.mutate({ id: item.id, action: "pause" })} className="text-xs font-medium text-amber-700 hover:underline">Tạm dừng</button>}
+                    {item.status !== "disabled" && <button disabled={action.isPending} onClick={() => { if (window.confirm(`Thu hồi collector ${item.collector_key}? Agent sẽ không gửi được nữa.`)) action.mutate({ id: item.id, action: "revoke" }); }} className="text-xs font-medium text-rose-700 hover:underline">Thu hồi</button>}
+                    {item.status !== "disabled" && <button disabled={action.isPending} onClick={() => { if (window.confirm("Xoay token sẽ làm token hiện tại mất hiệu lực ngay. Tiếp tục?")) action.mutate({ id: item.id, action: "rotate-token" }); }} className="text-xs font-medium text-slate-700 hover:underline">Xoay token</button>}
+                  </div>}
                 </div>)}
               </div>}
+        {action.isError && <p className="border-t border-rose-100 bg-rose-50 px-5 py-3 text-xs text-rose-700">Thao tác không thành công: {action.error?.response?.data?.detail ?? "hãy thử lại."}</p>}
       </section>
     </div>
   );

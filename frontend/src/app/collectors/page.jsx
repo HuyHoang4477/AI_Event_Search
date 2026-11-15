@@ -114,19 +114,27 @@ export default function CollectorsPage() {
         {tokenResult && <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
           <div className="font-semibold text-emerald-900">{tokenResult.action === "rotate-token" ? "Token mới đã được cấp" : "Collector đã được cấp token"}</div>
           <p className="mt-1 text-xs text-emerald-800">Hãy sao chép và lưu token ngay; hệ thống không hiển thị lại.</p>
+          <p className="mt-2 text-xs text-emerald-800">
+            Repo agent: <a className="font-medium underline" href="https://github.com/huyvnnb/ai-event-search-collector" target="_blank" rel="noreferrer">github.com/huyvnnb/ai-event-search-collector</a>. Clone repo này trên chính máy cần thu log.
+          </p>
           <div className="mt-3 flex gap-2">
             <code className="min-w-0 flex-1 break-all rounded-lg border border-emerald-200 bg-white p-2 text-xs">{tokenResult.token}</code>
             <button onClick={copyToken} className="shrink-0 rounded-lg border border-emerald-300 bg-white px-3 text-xs font-medium text-emerald-800">Sao chép</button>
           </div>
           <div className="mt-4 grid gap-3 md:grid-cols-2">
-            <div><div className="mb-1 text-xs font-semibold text-slate-700">Windows PowerShell</div>
-              <pre className="overflow-x-auto rounded-lg bg-slate-900 p-3 text-[11px] text-slate-100">{`$env:AES_URL="https://your-server"\n$env:AES_COLLECTOR_TOKEN="${tokenResult.token}"\npython .\\collector\\agent.py`}</pre>
+            <div>
+              <div className="mb-1 text-xs font-semibold text-slate-700">Linux · chạy trong Terminal</div>
+              <p className="mb-1 text-[11px] text-slate-600">Cần Git, Python 3.12+ và quyền đọc journald. Ubuntu/Debian có thể cài Git và hỗ trợ venv bằng lệnh đầu tiên:</p>
+              <pre className="overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-slate-900 p-3 text-[11px] text-slate-100">{`sudo apt update && sudo apt install -y git python3-venv\ngit clone https://github.com/huyvnnb/ai-event-search-collector.git\ncd ai-event-search-collector\npython3 -m venv .venv\nsource .venv/bin/activate\npython -m pip install -r requirements.txt\nexport AES_URL="http://<IP-may-chu>:8000"\nexport AES_COLLECTOR_TOKEN="${tokenResult.token}"\npython -m collector.agent --dry-run --once\npython -m collector.agent`}</pre>
+              <p className="mt-1 text-[11px] text-slate-600">Nếu dùng <code>/var/log/auth.log</code>, đặt thêm <code>AES_LINUX_MODE=file</code> và <code>AES_SYSLOG_FILE=/var/log/auth.log</code> trước khi chạy.</p>
             </div>
-            <div><div className="mb-1 text-xs font-semibold text-slate-700">Linux</div>
-              <pre className="overflow-x-auto rounded-lg bg-slate-900 p-3 text-[11px] text-slate-100">{`export AES_URL="https://your-server"\nexport AES_COLLECTOR_TOKEN="${tokenResult.token}"\npython3 collector/agent.py`}</pre>
+            <div>
+              <div className="mb-1 text-xs font-semibold text-slate-700">Windows · PowerShell</div>
+              <pre className="overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-slate-900 p-3 text-[11px] text-slate-100">{`git clone https://github.com/huyvnnb/ai-event-search-collector.git\ncd ai-event-search-collector\npy -m pip install -r requirements.txt\n$env:AES_URL="http://<IP-may-chu>:8000"\n$env:AES_COLLECTOR_TOKEN="${tokenResult.token}"\npy -m collector.agent --dry-run --once\npy -m collector.agent`}</pre>
+              <p className="mt-1 text-[11px] text-slate-600">Cần Git for Windows, Python 3.12+ và PowerShell chạy bằng Administrator hoặc tài khoản thuộc nhóm Event Log Readers.</p>
             </div>
           </div>
-          <p className="mt-3 text-[11px] text-slate-600">Trên máy đích, chép thư mục <code>collector/</code> từ project; cài Python 3.12+ và <code>httpx</code>. Thay <code>https://your-server</code> bằng URL API thực tế. Dùng <code>--dry-run --once</code> để kiểm tra đọc log trước khi chạy thật. Linux mặc định đọc journald; nếu dùng auth.log, đặt <code>AES_LINUX_MODE=file</code>. Agent đang chạy ở cửa sổ terminal sẽ dừng khi đóng cửa sổ; cấu hình systemd/Task Scheduler để chạy lâu dài.</p>
+          <p className="mt-3 text-[11px] text-slate-600">Thay <code>&lt;IP-may-chu&gt;</code> bằng địa chỉ API mà máy đích truy cập được; không dùng <code>localhost</code> trừ khi API chạy ngay trên máy đó. Lệnh dry-run chỉ kiểm tra khả năng đọc log, lệnh cuối mới bắt đầu gửi. Để chạy sau khi đóng Terminal hoặc khởi động lại máy, cài agent thành dịch vụ systemd (Linux) hoặc Task Scheduler (Windows).</p>
         </div>}
       </section>
 

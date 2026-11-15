@@ -38,6 +38,7 @@ function khiNao(iso) {
 export function ChatThread() {
   const [turns, setTurns] = useState([]);
   const [prompt, setPrompt] = useState("");
+  const [pendingPrompt, setPendingPrompt] = useState(null);
 
   // /search?q=... (từ trang Tổng quan): chỉ ĐIỀN SẴN ô hỏi. Không tự gửi —
   // chuyên viên đọc, sửa nếu muốn, rồi gửi và duyệt như mọi câu hỏi khác.
@@ -100,9 +101,10 @@ export function ChatThread() {
         };
       }
     },
-    onSuccess: (res) => {
+    onSuccess: (res, submittedPrompt) => {
+      setPendingPrompt(null);
       if (res.mode === "FALLBACK") {
-        setFallback(res);
+        setFallback({ ...res, prompt: submittedPrompt });
         return;
       }
       setFallback(null);
@@ -141,7 +143,13 @@ export function ChatThread() {
     const p = (text ?? prompt).trim();
     if (!p || send.isPending) return;
     setPrompt("");
+    setFallback(null);
+    setPendingPrompt(p);
     send.mutate(p);
+    setTimeout(
+      () => endRef.current?.scrollIntoView({ behavior: "smooth" }),
+      50
+    );
   }
 
   async function phienMoi() {
@@ -246,10 +254,25 @@ export function ChatThread() {
           <TurnBubble key={run.run_id} initialRun={run} onFollowUp={submit} />
         ))}
 
-        {send.isPending && (
-          <div className="flex items-center gap-2 text-sm text-teal-600">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-teal-500" />
-            Đang gửi câu hỏi…
+        {pendingPrompt && send.isPending && (
+          <div className="space-y-3">
+            <div className="flex justify-end">
+              <div className="max-w-[80%] rounded-2xl rounded-br-sm bg-teal-50 px-4 py-2.5 text-sm text-slate-900">
+                {pendingPrompt}
+              </div>
+            </div>
+            <div role="status" aria-live="polite" className="flex items-center gap-2 text-sm text-teal-600">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-teal-500" />
+              Đang gửi câu hỏi tới trợ lý…
+            </div>
+          </div>
+        )}
+
+        {fallback?.prompt && (
+          <div className="flex justify-end">
+            <div className="max-w-[80%] rounded-2xl rounded-br-sm bg-teal-50 px-4 py-2.5 text-sm text-slate-900">
+              {fallback.prompt}
+            </div>
           </div>
         )}
 

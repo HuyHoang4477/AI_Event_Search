@@ -170,7 +170,7 @@ function UserAccount({ account }) {
 function AdminNavigation({ role, onNavigate }) {
   const pathname = usePathname();
   if (role !== "admin") return null;
-  return <Link href="/users" onClick={onNavigate} className={
+  return <Link href="/users" onClick={(event) => onNavigate(event, "/users")} className={
     "mt-1 flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition " +
     (pathname?.startsWith("/users") ? "nav-active" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900")
   }><span aria-hidden="true" className="inline-flex w-[18px] justify-center">♙</span>Quản lý người dùng</Link>;
@@ -205,7 +205,21 @@ export function AppShell({ children }) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [pendingHref, setPendingHref] = useState(null);
   const pageTitle = getPageTitle(pathname);
+
+  useEffect(() => {
+    if (pendingHref && pathname === pendingHref) setPendingHref(null);
+  }, [pathname, pendingHref]);
+
+  function navigate(event, href, closeMobile = false) {
+    if (closeMobile) setMobileOpen(false);
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (pathname === href) return;
+    event.preventDefault();
+    setPendingHref(href);
+    router.push(href);
+  }
 
   const isLogin = pathname?.startsWith("/login");
 
@@ -259,6 +273,14 @@ export function AppShell({ children }) {
   // 4. ĐÃ XÁC THỰC THÀNH CÔNG: Mới hiển thị Sidebar, Header và nội dung hệ thống
   return (
     <div className="min-h-screen text-slate-900 grid-bg">
+      {pendingHref && (
+        <div role="status" aria-live="polite" aria-busy="true" className="fixed inset-0 z-[100] flex items-center justify-center bg-white/80 backdrop-blur-sm">
+          <div className="flex flex-col items-center gap-3 rounded-2xl border border-slate-200 bg-white px-8 py-6 shadow-lg">
+            <span className="h-10 w-10 animate-spin rounded-full border-[3px] border-teal-600 border-t-transparent" />
+            <span className="text-sm font-medium text-slate-700">Đang mở {getPageTitle(pendingHref)}…</span>
+          </div>
+        </div>
+      )}
       {/* ── Desktop Sidebar ─────────────────────────────────────── */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[var(--sidebar-w)] flex-col border-r border-slate-200 bg-white lg:flex">
         <div className="flex flex-1 flex-col gap-2 overflow-y-auto px-3 py-5">
@@ -274,6 +296,8 @@ export function AppShell({ children }) {
                 <Link
                   key={item.href}
                   href={item.href}
+                  onClick={(event) => navigate(event, item.href)}
+                  aria-busy={pendingHref === item.href}
                   className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all duration-200 ${active
                     ? "nav-active"
                     : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
@@ -286,7 +310,7 @@ export function AppShell({ children }) {
                 </Link>
               );
             })}
-            <AdminNavigation role={user?.role} />
+            <AdminNavigation role={user?.role} onNavigate={navigate} />
           </nav>
         </div>
 
@@ -311,7 +335,8 @@ export function AppShell({ children }) {
                     <Link
                       key={item.href}
                       href={item.href}
-                      onClick={() => setMobileOpen(false)}
+                      onClick={(event) => navigate(event, item.href, true)}
+                      aria-busy={pendingHref === item.href}
                       className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all ${active ? "nav-active" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
                         }`}
                     >
@@ -320,7 +345,7 @@ export function AppShell({ children }) {
                     </Link>
                   );
                 })}
-                <AdminNavigation role={user?.role} onNavigate={() => setMobileOpen(false)} />
+                <AdminNavigation role={user?.role} onNavigate={(event, href) => navigate(event, href, true)} />
               </nav>
             </div>
             <div className="px-3 pb-5">
@@ -352,6 +377,7 @@ export function AppShell({ children }) {
                 <Link
                   key={item.href}
                   href={item.href}
+                  onClick={(event) => navigate(event, item.href)}
                   className={`rounded-full px-2.5 py-1.5 text-[11px] transition ${pathname?.startsWith(item.href)
                     ? "bg-teal-50 text-cyan-200 border border-teal-200"
                     : "text-slate-500 border border-transparent"

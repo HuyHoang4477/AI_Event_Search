@@ -275,6 +275,8 @@ def node_security(s: RunState, g: GraphContext) -> RunState:
             }
     elif r.status == "none":
         s.assessment = {"technique_id": "none",
+                        "summary": "Không thấy dấu hiệu tấn công trong khoảng thời "
+                                   "gian này.",
                         "reasoning": "Không phép kiểm tra phát hiện nào kích "
                                      "hoạt trong khoảng thời gian này."}
     else:

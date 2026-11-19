@@ -35,6 +35,8 @@ services:
         condition: service_healthy
     volumes:
       - ./app:/app/app
+      # Mã agent + script cài: server phát cho máy khách qua /api/collectors/{install.ps1,install.sh,agent.zip}.
+      - ./collector:/app/collector
       - ./database:/app/database
       - ./prompts:/app/prompts
       - ./pyproject.toml:/app/pyproject.toml

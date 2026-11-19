@@ -4,11 +4,15 @@ from __future__ import annotations
 import datetime as dt
 import functools
 import hashlib
+import io
 import secrets
+import zipfile
 import yaml
 from datetime import datetime, timezone
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi.responses import PlainTextResponse, Response
 from pydantic import BaseModel, Field
 
 from app.api.deps import CurrentUser, current_user
@@ -47,6 +51,8 @@ class HeartbeatRequest(BaseModel):
     os_name: str = Field(default="", max_length=100)
     # Lỗi cục bộ của agent (journalctl hỏng, đọc file lỗi...) — lên được giao diện.
     error: str = Field(default="", max_length=500)
+    # True = agent vừa đọc + gửi trọn một chu kỳ (màn hình chờ chuyển bước "Đọc được log").
+    read_ok: bool = False
 
 
 class BatchRequest(BaseModel):
@@ -81,6 +87,44 @@ def _check_rule_version(source_key: str, version: int) -> None:
         raise HTTPException(
             409, f"Mapping {source_key} phiên bản {version} quá cũ (cần >= {need}); "
                  "hãy nạp lại mẫu nguồn và duyệt mapping mới")
+
+
+# ── Phát agent: script cài + gói mã, để máy khách cài bằng MỘT lệnh ──────
+# Công khai (không cần đăng nhập): chỉ là mã nguồn agent, không chứa bí mật.
+# Token chỉ nằm trong lệnh người dùng sao chép, không bao giờ trong các file này.
+COLLECTOR_DIR = Path(__file__).resolve().parents[2] / "collector"
+
+
+def _script(name: str) -> str:
+    text = (COLLECTOR_DIR / "install" / name).read_text(encoding="utf-8-sig")  # bỏ BOM
+    return text.replace("\r\n", "\n") if name.endswith(".sh") else text
+
+
+@functools.lru_cache(maxsize=1)
+def _agent_zip(stamp: tuple) -> bytes:
+    """Zip `collector/*.py` (gói Python `collector`). `stamp` = mtime để tự làm mới khi sửa mã."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        for f in sorted(COLLECTOR_DIR.glob("*.py")):
+            zf.write(f, f"collector/{f.name}")
+    return buf.getvalue()
+
+
+@router.get("/install.ps1", response_class=PlainTextResponse)
+def install_ps1() -> PlainTextResponse:
+    return PlainTextResponse(_script("install.ps1"), media_type="text/plain; charset=utf-8")
+
+
+@router.get("/install.sh", response_class=PlainTextResponse)
+def install_sh() -> PlainTextResponse:
+    return PlainTextResponse(_script("install.sh"), media_type="text/x-shellscript; charset=utf-8")
+
+
+@router.get("/agent.zip")
+def agent_zip() -> Response:
+    stamp = tuple((f.name, f.stat().st_mtime_ns) for f in sorted(COLLECTOR_DIR.glob("*.py")))
+    return Response(_agent_zip(stamp), media_type="application/zip",
+                    headers={"Content-Disposition": "attachment; filename=aes-collector.zip"})
 
 
 @router.post("/provision")
@@ -118,6 +162,90 @@ def provision(req: ProvisionRequest,
             "message": "Lưu token an toàn; token sẽ không được hiển thị lại."}
 
 
+# ── Mã đăng ký: một lệnh cài dùng cho nhiều máy, agent tự báo tên máy ──
+ENROLL_TTL_HOURS = 24
+ENROLL_MAX_USES = 100
+
+
+class EnrollRequest(BaseModel):
+    code: str = Field(min_length=10, max_length=200)
+    # Agent gửi SHA-256 của mã máy (MachineGuid / /etc/machine-id), không gửi mã gốc.
+    machine_id: str = Field(min_length=8, max_length=128, pattern=r"^[A-Za-z0-9_-]+$")
+    host_name: str = Field(min_length=1, max_length=255)
+    os_name: str = Field(default="", max_length=100)
+    source_key: str
+    agent_version: str = Field(default="", max_length=40)
+
+
+class RenameRequest(BaseModel):
+    host_name: str = Field(min_length=1, max_length=255)
+
+
+def _sha(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+@router.post("/enroll-codes")
+def create_enroll_code(user: CurrentUser = Depends(current_user)) -> dict:
+    """Admin tạo mã cài đặt (24 giờ, nhiều máy). Mã chỉ trả về lúc tạo."""
+    if user.role != "admin":
+        raise HTTPException(403, "Chỉ quản trị viên mới được thêm máy")
+    code = "aes_" + secrets.token_urlsafe(24)
+    with connection() as conn:
+        row = conn.execute(
+            "INSERT INTO collector_enroll_codes (tenant_id, code_hash, created_by, expires_at, max_uses) "
+            "VALUES (%s,%s,%s, now() + make_interval(hours => %s), %s) RETURNING id, expires_at",
+            (user.tenant_id, _sha(code), user.user_id, ENROLL_TTL_HOURS, ENROLL_MAX_USES)).fetchone()
+    return {"id": row["id"], "code": code, "expires_at": row["expires_at"].isoformat(),
+            "max_uses": ENROLL_MAX_USES}
+
+
+@router.post("/enroll")
+def enroll(req: EnrollRequest) -> dict:
+    """Agent đổi mã cài đặt lấy token riêng của máy.
+
+    Cùng `machine_id` + nguồn → cùng collector (cài lại không sinh máy trùng; tên hiển thị
+    người dùng đã đổi được giữ nguyên). Token cũ của máy đó hết hiệu lực.
+    """
+    if req.source_key not in SUPPORTED:
+        raise HTTPException(400, f"source_key phải là một trong {sorted(SUPPORTED)}")
+    with connection() as conn:
+        code = conn.execute(
+            "UPDATE collector_enroll_codes SET uses = uses + 1 WHERE code_hash=%s "
+            "AND expires_at > now() AND uses < max_uses RETURNING id, tenant_id",
+            (_sha(req.code),)).fetchone()
+    if code is None:
+        raise HTTPException(401, "Mã cài đặt không hợp lệ hoặc đã hết hạn (24 giờ). "
+                                 "Hãy bấm Tạo lệnh cài trên trang Thu log liên tục để lấy lệnh mới.")
+    tenant = code["tenant_id"]
+    source = fetch_one(
+        "SELECT s.id, m.yaml_content FROM data_sources s JOIN mapping_rules m "
+        "ON m.source_id=s.id AND m.status='approved' "
+        "WHERE s.tenant_id=%s AND s.source_key=%s ORDER BY m.version DESC LIMIT 1",
+        (tenant, req.source_key))
+    if not source:
+        raise HTTPException(409, f"Hệ thống chưa sẵn sàng nhận log {SUPPORTED[req.source_key]} "
+                                 "(chưa có mapping được duyệt). Hãy báo quản trị viên.")
+    _check_rule_version(req.source_key, _parsed_rule(source["yaml_content"]).version)
+    token = secrets.token_urlsafe(36)
+    key = f"m-{req.machine_id[:24]}"
+    with connection() as conn:
+        row = conn.execute(
+            "INSERT INTO collectors (tenant_id, source_id, collector_key, host_name, "
+            "observer_host, agent_id, ingest_method, status, token_hash, os_name, "
+            "expected_interval_sec, machine_id, agent_version, enroll_code_id) "
+            "VALUES (%s,%s,%s,%s,%s,%s,'agent','active',%s,%s,60,%s,%s,%s) "
+            "ON CONFLICT (tenant_id, source_id, collector_key) DO UPDATE SET "
+            "token_hash=EXCLUDED.token_hash, os_name=EXCLUDED.os_name, status='active', "
+            "observer_host=EXCLUDED.observer_host, last_error='', agent_version=EXCLUDED.agent_version, "
+            "enroll_code_id=EXCLUDED.enroll_code_id, last_read_ok_at=NULL "
+            "RETURNING id, host_name",
+            (tenant, source["id"], key, req.host_name, req.host_name,
+             f"aes-agent/{req.agent_version or '0'}", _sha(token), req.os_name,
+             req.machine_id, req.agent_version, code["id"])).fetchone()
+    return {"collector_id": row["id"], "token": token, "host_name": row["host_name"]}
+
+
 def _is_online(seen, expected_interval_sec) -> bool:
     if not seen:
         return False
@@ -130,9 +258,10 @@ def _is_online(seen, expected_interval_sec) -> bool:
 @router.get("")
 def list_collectors(user: CurrentUser = Depends(current_user)) -> dict:
     rows = fetch_all(
-        "SELECT c.id,s.source_key,c.collector_key,c.host_name,c.os_name,c.status,"
+        "SELECT c.id,s.source_key,c.collector_key,c.host_name,c.observer_host,c.os_name,c.status,"
         "c.last_seen_at,c.last_event_at,c.last_batch_at,c.events_total,"
-        "c.expected_interval_sec,c.agent_version,c.last_error,c.last_error_at "
+        "c.expected_interval_sec,c.agent_version,c.last_error,c.last_error_at,"
+        "c.enroll_code_id,c.last_read_ok_at "
         "FROM collectors c JOIN data_sources s ON s.id=c.source_id "
         "WHERE c.tenant_id=%s AND c.ingest_method='agent' ORDER BY c.id DESC",
         (user.tenant_id,))
@@ -144,8 +273,8 @@ def list_collectors(user: CurrentUser = Depends(current_user)) -> dict:
             "online" if online else "offline")
         items.append({**dict(r), "online": online, "status": state,
                       **{k: (r[k].isoformat() if r[k] else None)
-                         for k in ("last_seen_at", "last_event_at",
-                                   "last_batch_at", "last_error_at")}})
+                         for k in ("last_seen_at", "last_event_at", "last_batch_at",
+                                   "last_error_at", "last_read_ok_at")}})
     return {"items": items}
 
 
@@ -157,6 +286,19 @@ def _admin_collector(collector_id: int, user: CurrentUser):
     if row is None:
         raise HTTPException(404, "Không tìm thấy collector")
     return row
+
+
+@router.patch("/{collector_id}")
+def rename(collector_id: int, req: RenameRequest,
+           user: CurrentUser = Depends(current_user)) -> dict:
+    """Đổi tên hiển thị; cài lại agent không ghi đè tên này."""
+    _admin_collector(collector_id, user)
+    name = req.host_name.strip()
+    if not name:
+        raise HTTPException(422, "Tên máy không được để trống")
+    with connection() as conn:
+        conn.execute("UPDATE collectors SET host_name=%s WHERE id=%s", (name, collector_id))
+    return {"ok": True, "host_name": name}
 
 
 @router.post("/{collector_id}/pause")
@@ -206,14 +348,17 @@ def heartbeat(req: HeartbeatRequest, authorization: str | None = Header(default=
     c = _collector(authorization)
     # KHÔNG xoá last_error ở đây — lỗi chỉ được xoá khi có lô thành công
     # (registry.update_agent_collector). Lỗi do agent báo thì ghi lại.
+    # read_ok: cả chu kỳ đọc + gửi đã chạy trọn → lỗi cũ không còn đúng, xoá được.
     with connection() as conn:
         conn.execute(
             "UPDATE collectors SET last_seen_at=now(), status='active', "
             "agent_version=%s, os_name=coalesce(nullif(%s,''),os_name), "
-            "last_error=CASE WHEN %s <> '' THEN %s ELSE last_error END, "
-            "last_error_at=CASE WHEN %s <> '' THEN now() ELSE last_error_at END "
+            "last_error=CASE WHEN %s <> '' THEN %s WHEN %s THEN '' ELSE last_error END, "
+            "last_error_at=CASE WHEN %s <> '' THEN now() ELSE last_error_at END, "
+            "last_read_ok_at=CASE WHEN %s THEN now() ELSE last_read_ok_at END "
             "WHERE id=%s",
-            (req.agent_version, req.os_name, req.error, req.error, req.error, c["id"]))
+            (req.agent_version, req.os_name, req.error, req.error, req.read_ok,
+             req.error, req.read_ok, c["id"]))
     return {"ok": True, "collector_id": c["id"]}
 
 

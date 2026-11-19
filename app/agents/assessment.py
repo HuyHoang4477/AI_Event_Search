@@ -58,6 +58,12 @@ class SecurityAssessment(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    # Câu trả lời cho NGƯỜI HỎI — đọc trước tiên, không cần biết MITRE. Có giá trị
+    # mặc định để kết luận cũ (đã lưu) và mô hình quên điền vẫn hiển thị được.
+    summary: str = Field(default="", max_length=600,
+                         description="1–2 câu trả lời thẳng câu hỏi, lời thường, không mã kỹ thuật")
+    key_points: list[str] = Field(default_factory=list, max_length=6,
+                                  description="tối đa 5 ý ngắn, mỗi ý một câu")
     technique_id: Literal[IN_SCOPE]
     technique_name: str
     tactic: str

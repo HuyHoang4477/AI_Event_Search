@@ -142,7 +142,11 @@ def read_file(state: dict, path: Path, limit: int, now: datetime | None = None,
     bf = state.get("backfill") or {}
     since, until = from_iso(bf.get("since")), from_iso(bf.get("until"))
     if not path.exists():
-        return Chunk()
+        if state.get("file_inode") is None:
+            # Chưa từng thấy file: cấu hình sai đường dẫn → báo lỗi (LOG_NOT_FOUND) thay vì
+            # im lặng "đọc thành công" mà không có gì.
+            raise FileNotFoundError(f"Không thấy file log {path}")
+        return Chunk()                              # đang xoay vòng log: file mới chưa tạo
     cur = path.stat()
     ino, off = state.get("file_inode"), int(state.get("file_offset", 0))
     target, finishing_old = path, False

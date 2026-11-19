@@ -52,7 +52,13 @@ def list_sources(user: CurrentUser = Depends(current_user)) -> dict:
                max(c.last_event_at)                         AS su_kien_moi_nhat,
                (SELECT version FROM mapping_rules m
                  WHERE m.source_id = s.id AND m.status = 'approved'
-                 LIMIT 1)                                   AS phien_ban_quy_tac
+                 LIMIT 1)                                   AS phien_ban_quy_tac,
+               -- Máy đang gửi log vào nguồn này (collector chưa gỡ): để người
+               -- dùng nhận ra "nguồn Đăng nhập Windows" chính là máy của họ.
+               (SELECT array_agg(DISTINCT c2.host_name ORDER BY c2.host_name)
+                  FROM collectors c2
+                 WHERE c2.source_id = s.id AND c2.status <> 'disabled'
+                   AND c2.ingest_method = 'agent' AND c2.host_name <> '')  AS may
         FROM data_sources s
         LEFT JOIN ingest_jobs j ON j.source_id = s.id AND j.status = 'success'
         LEFT JOIN collectors  c ON c.source_id = s.id
@@ -75,6 +81,7 @@ def list_sources(user: CurrentUser = Depends(current_user)) -> dict:
          "status": r["status"], "ingest_count": r["so_lan_nap"],
          "event_count": dem.get(r["source_key"], 0),
          "rule_version": r["phien_ban_quy_tac"],
+         "hosts": list(r["may"] or []),
          "last_ingest_at": _iso(r["lan_nap_cuoi"]),
          "latest_event_at": _iso(r["su_kien_moi_nhat"])}
         for r in rows]}

@@ -30,6 +30,43 @@ const PRIORITY = {
   long_term: { label: "Dài hạn", cls: "bg-slate-100 text-slate-700" }
 };
 
+/**
+ * Phần TRẢ LỜI cho người hỏi: câu tóm tắt → vài ý chính → phân tích chi tiết (thu gọn).
+ * Kết luận cũ chưa có `summary` thì hiện `reasoning` như trước, nhưng chia dòng cho dễ đọc.
+ */
+function Answer({ a }) {
+  const points = (a.key_points ?? []).filter(Boolean);
+  if (!a.summary) {
+    return a.reasoning ? (
+      <p className="whitespace-pre-line text-sm leading-7 text-slate-700">{a.reasoning}</p>
+    ) : null;
+  }
+  return (
+    <div className="space-y-3">
+      <p className="text-[15px] leading-7 text-slate-900">{a.summary}</p>
+      {points.length > 0 && (
+        <ul className="space-y-1.5">
+          {points.map((p) => (
+            <li key={p} className="flex gap-2.5 text-sm leading-6 text-slate-700">
+              <span aria-hidden="true" className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-teal-600" />
+              <span>{p}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {a.reasoning && (
+        <details className="group rounded-lg bg-slate-50 px-3 py-2">
+          <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-800">
+            <span aria-hidden="true" className="transition group-open:rotate-90">›</span>
+            Phân tích chi tiết (cho chuyên viên)
+          </summary>
+          <p className="mt-2 whitespace-pre-line text-xs leading-6 text-slate-600">{a.reasoning}</p>
+        </details>
+      )}
+    </div>
+  );
+}
+
 export function AssessmentPanel({ assessment, evidenceVerification }) {
   if (!assessment) return null;
 
@@ -37,14 +74,14 @@ export function AssessmentPanel({ assessment, evidenceVerification }) {
   // tấn công là một hệ thống vô dụng trong SOC thật.
   if (assessment.technique_id === "none") {
     return (
-      <div className="rounded-xl border border-emerald-200 bg-emerald-500/5 p-4">
-        <div className="mb-1 text-sm font-semibold text-emerald-700">
+      <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-500/5 p-5">
+        <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700">
+          <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-[11px] text-white">✓</span>
           Không phát hiện dấu hiệu tấn công
         </div>
-        <p className="text-xs text-slate-500">
-          {assessment.reasoning ||
-            "Số liệu phù hợp với hoạt động bình thường trong khoảng thời gian này."}
-        </p>
+        {assessment.summary || assessment.reasoning ? <Answer a={assessment} /> : (
+          <p className="text-sm text-slate-600">Số liệu phù hợp với hoạt động bình thường trong khoảng thời gian này.</p>
+        )}
       </div>
     );
   }
@@ -78,11 +115,7 @@ export function AssessmentPanel({ assessment, evidenceVerification }) {
         )}
       </div>
 
-      {assessment.reasoning && (
-        <p className="text-sm leading-relaxed text-slate-700">
-          {assessment.reasoning}
-        </p>
-      )}
+      <Answer a={assessment} />
 
       {assessment.affected_entities?.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">

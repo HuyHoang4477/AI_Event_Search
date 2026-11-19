@@ -127,8 +127,8 @@ def run_agent_loop(provider: LLMProvider, registry: ToolRegistry,
             # Lỗi tham số = lượt sửa, không phải ngoại lệ thoát ra.
             calls.append(ToolCallLog(turn, inv.name, inv.args, False, 0,
                                      "BAD_ARGS"))
-            log.warning("investigation.tool_invalid name=%s turn=%d",
-                        inv.name, turn)
+            log.warning("investigation.tool_invalid name=%s turn=%d err=%s",
+                        inv.name, turn, (err or "")[:300].replace("\n", " "))
             convo += [assistant(raw_text[:500]), user(err)]
             continue
 

@@ -12,12 +12,39 @@ Agent đọc log đăng nhập **SSH** trên máy Linux (`sshd_auth`) hoặc **W
 - Mỗi lần gọi `/api/collectors/batch` tạo **một `ingest_job`**; tên job chứa
   `run=<id lần chạy>` và `batch=<id lô>`. Không có job theo từng bản ghi.
 
-## Cài đặt
+## Cài thành dịch vụ chạy nền (khuyến nghị)
+Một lệnh, chạy trên máy cần theo dõi (bấm **Tạo lệnh cài** ở trang **Thu log liên tục**). Lệnh chứa
+**mã cài đặt** 24 giờ dùng cho nhiều máy: agent tự báo tên máy, đổi mã lấy token riêng (`--enroll`)
+và ghi vào file cấu hình. Cài lại trên cùng máy (theo `machine_id` băm) nhận lại đúng collector cũ. Script và
+mã agent tải từ server (`GET /api/collectors/install.ps1 | install.sh | agent.zip`), không cần git/pip.
+Agent tự chạy khi bật máy, vẫn gửi log khi đóng cửa sổ, đăng xuất hay khởi động lại.
+Chạy lại cùng lệnh để cập nhật (giữ checkpoint, không gửi trùng).
+
+```powershell
+# Windows — PowerShell "Run as administrator". Script tự tải Python 3.12 bản nhúng (kiểm SHA-256)
+# vào C:\Program Files\AESCollector\python; tác vụ nền "AES Collector" chạy bằng SYSTEM;
+# cấu hình + log ở C:\ProgramData\AESCollector.
+& ([scriptblock]::Create((irm "https://server/api/collectors/install.ps1"))) -Url "https://server" -Code "<mã cài đặt>"
+& ([scriptblock]::Create((irm "https://server/api/collectors/install.ps1"))) -Url "https://server" -Uninstall
+```
+
+```sh
+# Linux (systemd) — dùng python3 có sẵn (>= 3.10): user aes-collector, mã ở /opt/aes-collector,
+# cấu hình /etc/aes-collector/collector.env
+curl -fsSL https://server/api/collectors/install.sh | sudo bash -s -- --url https://server --code <mã cài đặt>
+curl -fsSL https://server/api/collectors/install.sh | sudo bash -s -- --uninstall
+```
+
+Cả hai script chạy thử một chu kỳ (`--once`) trước khi bật dịch vụ; lỗi URL, token hay quyền đọc log
+hiện ngay trên cửa sổ lệnh. Windows có thêm trigger lặp 5 phút để tự chạy lại nếu agent bị tắt.
+Khi phát triển có thể chạy thẳng file: `collector/install/install.ps1` / `install.sh` dùng mã tại chỗ.
+
+## Chạy tay (thử nghiệm)
 1. Tenant cần mapping `sshd_auth` **phiên bản ≥ 2** đã duyệt (nạp lại mẫu nguồn nếu
    đang dùng bản cũ — server trả 409 nếu mapping quá cũ).
 2. Admin gọi `POST /api/collectors/provision` (`source_key`, `collector_key`,
    `host_name`, `os_name`) → nhận token (hiện **một lần**).
-3. Trên máy Linux (Python 3.12+, `pip install httpx`):
+3. Trên máy Linux (Python 3.10+, không cần thư viện ngoài):
 
 ```sh
 export AES_URL="https://your-server"
@@ -28,7 +55,7 @@ python3 -m collector.agent                    # chạy thật
 Chạy như dịch vụ: xem `collector/aes-collector.service` (systemd).
 
 ## Windows (`winsec_logon`)
-Cần Python 3.12+ và `pip install httpx`, copy thư mục `collector\` sang máy, rồi chạy
+Cần Python 3.10+, copy thư mục `collector\` sang máy, rồi chạy
 **PowerShell bằng quyền Administrator** (hoặc tài khoản thuộc nhóm *Event Log Readers*):
 
 ```powershell
@@ -57,7 +84,11 @@ xoá `state.json` (nạp lại sẽ không trùng nhờ khử trùng theo `event
 `AES_URL`, `AES_COLLECTOR_TOKEN` (bắt buộc) · `AES_SOURCE` (`sshd_auth`) ·
 `AES_LINUX_MODE` (`journald` | `file`) · `AES_SYSLOG_FILE` (`/var/log/auth.log`) ·
 `AES_STATE_DIR` (`~/.aes-collector`) · `AES_POLL_SEC` (15) · `AES_BATCH_SIZE` (1000) ·
-`AES_BACKFILL` (24h) · `AES_VERIFY_TLS` (1).
+`AES_BACKFILL` (24h) · `AES_VERIFY_TLS` (1) · `AES_LOG_FILE` (trống = chỉ in console).
+
+Các biến này cũng đặt được trong file `KEY=VALUE` truyền bằng `--config <file>` (hoặc
+`AES_CONFIG=<file>`); script cài dịch vụ dùng cách này. Thứ tự ưu tiên: biến môi trường >
+file cấu hình > mặc định.
 
 Hành vi khi lỗi: lỗi mạng/API → thử lại với backoff 5 s → 5 phút (có jitter) và báo
 lỗi cục bộ lên server qua heartbeat; token bị thu hồi (401) → thoát mã 2; nhận

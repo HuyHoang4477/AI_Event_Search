@@ -41,6 +41,15 @@ from app.tools.base import SimpleTool, ToolContext, ToolRegistry, ToolResult
 EntityType = Literal["source_ip", "host_name", "user_name"]
 
 
+def _norm_entity(entity_type: str, value: str) -> str:
+    """Mapping lưu host_name / user_name ở dạng CHỮ THƯỜNG (transform: lower).
+
+    Người dùng hay gõ tên máy đúng như Windows hiện ("DESKTOP-6EJQ37V"); so sánh
+    nguyên văn thì ra 0 sự kiện và tác tử kết luận sai "máy không có hoạt động".
+    """
+    return value.strip().lower() if entity_type in {"host_name", "user_name"} else value.strip()
+
+
 def _esc(v: str) -> str:
     """Thoát chuỗi cho ClickHouse.
 
@@ -77,7 +86,7 @@ def _correlate(a: CorrelateArgs, ctx: ToolContext) -> ToolResult:
     t1 = ctx.now
     t0 = t1 - dt.timedelta(minutes=a.lookback_minutes)
     lo, hi = _win(t0, t1)
-    val = _esc(a.entity_value)
+    val = _esc(_norm_entity(a.entity_type, a.entity_value))
     tenant = _esc(ctx.tenant)
     n = a.bucket_minutes
 
@@ -164,7 +173,7 @@ def _baseline(a: BaselineArgs, ctx: ToolContext) -> ToolResult:
     cur0 = t1 - dt.timedelta(hours=1)
     base0 = t1 - dt.timedelta(days=a.baseline_days)
     col = a.entity_type
-    val = _esc(a.entity_value)
+    val = _esc(_norm_entity(a.entity_type, a.entity_value))
     tenant = _esc(ctx.tenant)
     m = a.metric
 

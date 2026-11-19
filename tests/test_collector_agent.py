@@ -236,3 +236,39 @@ def test_windows_checkpoint_theo_record_id_lon_nhat_da_gui_va_loc_until():
     c2 = windows.read_events({"backfill": {"since": None, "until": "2026-03-07T03:00:02+00:00",
                                            "done": False}}, 10, runner)
     assert [e["RecordId"] for e in c2.items] == [1] and c2.reached_until
+
+
+# ── file cấu hình (dịch vụ nền) ──────────────────────────────────────
+def test_doc_file_cau_hinh_bo_chu_thich_ngoac_va_bom(tmp_path):
+    f = tmp_path / "collector.env"
+    f.write_bytes("﻿# chú thích\n\nAES_URL=https://srv/\nexport AES_BACKFILL=\"7d\"\n"
+                  "AES_COLLECTOR_TOKEN='a=b'\nkhông có dấu bằng\n".encode("utf-8"))
+    assert agent.read_env_file(f) == {"AES_URL": "https://srv/", "AES_BACKFILL": "7d",
+                                      "AES_COLLECTOR_TOKEN": "a=b"}
+
+
+def test_load_config_env_uu_tien_hon_file(tmp_path, monkeypatch):
+    for k in ("AES_URL", "AES_COLLECTOR_TOKEN", "AES_SOURCE", "AES_POLL_SEC", "AES_LOG_FILE",
+              "AES_STATE_DIR", "AES_CONFIG"):
+        monkeypatch.delenv(k, raising=False)
+    f = tmp_path / "collector.env"
+    f.write_text(f"AES_URL=https://file/\nAES_COLLECTOR_TOKEN=tok\nAES_SOURCE=sshd_auth\n"
+                 f"AES_POLL_SEC=30\nAES_STATE_DIR={tmp_path}\nAES_LOG_FILE={tmp_path}/a.log\n")
+    monkeypatch.setenv("AES_POLL_SEC", "60")
+    c, a = agent.load_config(["--config", str(f), "--once"])
+    assert (c.url, c.token, c.poll_sec, c.state_dir) == ("https://file", "tok", 60, tmp_path)
+    assert a.log_file == f"{tmp_path}/a.log" and a.once
+    monkeypatch.setenv("AES_CONFIG", str(f))           # AES_CONFIG thay cho --config
+    assert agent.load_config([])[0].token == "tok"
+
+
+def test_load_config_file_khong_ton_tai_bao_loi(tmp_path):
+    with pytest.raises(SystemExit):
+        agent.load_config(["--config", str(tmp_path / "khong-co.env")])
+
+
+def test_file_chua_tung_ton_tai_bao_loi_nhung_dang_xoay_vong_thi_bo_qua(tmp_path):
+    missing = tmp_path / "khong-co.log"
+    with pytest.raises(FileNotFoundError):
+        sshd.read_file({}, missing, 10, NOW, UTC)
+    assert sshd.read_file({"file_inode": 123, "file_offset": 5}, missing, 10, NOW, UTC).items == []

@@ -37,10 +37,10 @@ KNOWN_BASE_URLS = {
 
 # Model mac dinh cho tung nha cung cap, de khoi phai nho ten chinh xac.
 DEFAULT_MODELS = {
-    # deepseek-chat la V3; deepseek-reasoner la R1 (suy luan, cham va dat hon).
-    # Data Agent dung deepseek-chat la du — no dien mot phieu JSON chu khong
-    # phai giai toan. Security Agent thi deepseek-reasoner dang thu.
-    "deepseek": "deepseek-chat",
+    # deepseek-flash la V4.1 Flash (nhanh, re); deepseek-v4-pro manh hon, cham
+    # va dat hon. Data Agent dung flash la du — no dien mot phieu JSON chu khong
+    # phai giai toan. (deepseek-chat / deepseek-reasoner la ten cu.)
+    "deepseek": "deepseek-flash",
     "ollama": "qwen2.5:7b-instruct",
 }
 
@@ -140,7 +140,7 @@ def provider_info(p: LLMProvider) -> dict:
 # dung van go duoc ten model khac, vi danh sach model cua moi hang doi lien
 # tuc va ghi cung o day thi thang nao cung cu.
 GOI_Y_MODEL = {
-    "deepseek": ["deepseek-chat", "deepseek-reasoner"],
+    "deepseek": ["deepseek-flash", "deepseek-v4-pro"],
     "openai": ["gpt-4o-mini", "gpt-4o"],
     "anthropic": ["claude-sonnet-5", "claude-haiku-4-5-20251001"],
     "gemini": ["gemini-3.5-flash-lite", "gemini-2.0-flash", "gemini-2.0-pro"],

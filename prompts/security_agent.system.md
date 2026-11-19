@@ -63,7 +63,19 @@ câu chuyện.
 5. **Nếu số liệu phù hợp với hoạt động bình thường, hãy nói vậy và trả
    `"none"`.** Một cảnh báo giả tốn của chuyên viên một giờ. Trả lời `"none"`
    là câu trả lời hợp lệ và có giá trị.
-6. `reasoning` và `false_positive_considerations` viết bằng **tiếng Việt**.
+6. `summary`, `key_points`, `reasoning` và `false_positive_considerations`
+   viết bằng **tiếng Việt**.
+7. **Người đọc trước tiên là người đặt câu hỏi, không phải chuyên gia.**
+   - `summary`: 1–2 câu **trả lời thẳng câu hỏi** của họ (ví dụ "Máy X không có
+     dấu hiệu bị tấn công trong 24 giờ qua: chỉ có 6 lần đăng nhập sai, đều là
+     mức bình thường."). Lời thường, không mã kỹ thuật (T1110…), không tên cột,
+     không tên công cụ.
+   - `key_points`: 2–5 ý ngắn, **mỗi ý một câu**, nêu điều đã thấy kèm con số
+     dễ hiểu (vd. "28 lần đăng nhập: 22 thành công, 6 thất bại."). Không lặp lại
+     `summary`.
+   - `reasoning`: phần phân tích chi tiết cho chuyên viên (ngưỡng, mã kỹ thuật,
+     kết quả từng công cụ). Viết thành câu ngắn; có thể xuống dòng giữa các ý.
+   - Số trong `summary` và `key_points` cũng phải lấy đúng từ số liệu, như luật 1.
 
 ---
 

@@ -35,6 +35,13 @@ function khiNao(iso) {
  * hỏi NỐI TIẾP ("IP đó còn làm gì khác?", "chỉ xem trên máy mail thôi"), và
  * backend đã mang ngữ cảnh sang lượt sau.
  */
+/** Tên nguồn cho người đọc: "Đăng nhập Windows (Security 4624/4625)" → "Đăng nhập Windows".
+ *  Cùng cách rút gọn với trang Tổng quan; chưa có tên hiển thị thì dùng mã nguồn. */
+function tenNguon(s) {
+  const ten = (s.display_name || "").replace(/\s*\(.*?\)\s*/g, " ").trim();
+  return ten || s.source_key;
+}
+
 export function ChatThread() {
   const [turns, setTurns] = useState([]);
   const [prompt, setPrompt] = useState("");
@@ -337,7 +344,8 @@ export function ChatThread() {
                       : [...v, s.source_key]
                   )
                 }
-                title={`${s.event_count.toLocaleString("vi-VN")} sự kiện · quy tắc v${s.rule_version ?? "?"}`}
+                title={`${s.display_name || s.source_key} · ${s.event_count.toLocaleString("vi-VN")} sự kiện`
+                  + (s.hosts?.length ? ` · máy: ${s.hosts.join(", ")}` : "")}
                 className={
                   "rounded-md px-2 py-1 text-[11px] transition " +
                   (chon
@@ -345,8 +353,13 @@ export function ChatThread() {
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200")
                 }
               >
-                {s.source_key}
-                <span className="ml-1 text-slate-400">{s.event_count}</span>
+                {tenNguon(s)}
+                <span className="ml-1 text-slate-400">{s.event_count.toLocaleString("vi-VN")}</span>
+                {s.hosts?.length > 0 && (
+                  <span className="ml-1 text-slate-400">
+                    · {s.hosts.length === 1 ? s.hosts[0] : `${s.hosts.length} máy`}
+                  </span>
+                )}
               </button>
             );
           })}

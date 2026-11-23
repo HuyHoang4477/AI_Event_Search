@@ -23,9 +23,17 @@ from typing import Any
 
 from app.data.mapping.spec import Condition, FieldSpec, MappingRule, Rule
 
-# Định dạng thời gian của syslog BSD không có năm: "Mar  7 03:12:41".
-_SYSLOG_BSD = "%b %d %H:%M:%S"
-_APACHE_CLF = "%d/%b/%Y:%H:%M:%S %z"
+
+
+def split_lines(text: str) -> list[str]:
+    """Tách dòng CHỈ ở \n / \r\n.
+
+    ĐÃ VẤP: str.splitlines() còn tách ở \x1c-\x1e, \x0b, \x0c, \x85,
+    \u2028. auditd "enriched" dùng đúng \x1d để ngăn phần thô với phần đã làm
+    giàu (`... res=success'\x1dUID="root" AUID="admin"`) -> mỗi bản ghi bị cắt
+    đôi, nửa sau thành dòng rác. Mọi chỗ tách log thành dòng phải dùng hàm này.
+    """
+    return text.replace("\r\n", "\n").split("\n")
 
 
 class MappingError(ValueError):
@@ -49,6 +57,9 @@ class MappingStats:
     unparsed: int = 0
     pattern_hits: dict[str, int] = field(default_factory=dict)
     cast_failures: dict[str, int] = field(default_factory=dict)
+    ipv6: dict[str, int] = field(default_factory=dict)   # IP chỉ có ở cột *_address
+    cast_samples: dict[str, str] = field(default_factory=dict)  # giá trị hỏng đầu tiên
+    no_timestamp: int = 0     # bản ghi bị loại vì không đọc được thời gian
 
     @property
     def parse_rate(self) -> float:
@@ -80,6 +91,8 @@ def expand_kv(text: str, sep: str | None = None) -> dict[str, str]:
     TAB) rồi tách từng phần ở dấu `=` đầu tiên.
     """
     out: dict[str, str] = {}
+    if sep == "quoted":
+        return split_kv(text)
     if sep:
         sep = "\t" if sep in {"\\t", "tab"} else sep
         for part in text.split(sep):
@@ -92,6 +105,101 @@ def expand_kv(text: str, sep: str | None = None) -> dict[str, str]:
         end = ms[i + 1].start() if i + 1 < len(ms) else len(text)
         out[m.group(1)] = _unescape_kv(text[m.end():end].strip())
     return out
+
+
+_QKV_CACHE: dict[str, re.Pattern] = {}
+
+
+def _strip_quotes(v: str) -> str:
+    v = v.strip()
+    if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
+        return v[1:-1]
+    return v
+
+
+def split_kv(text: str, pair_sep: str | None = None,
+             kv_sep: str = "=") -> dict[str, str]:
+    """Tách `k=v` kiểu thiết bị mạng: giá trị có dấu cách nằm trong ngoặc kép.
+
+    `date=2026-11-21 devname="FGT 60F" msg="login failed"` ->
+    {date: '2026-11-21', devname: 'FGT 60F', msg: 'login failed'}
+
+    `pair_sep` có giá trị thì tách theo nó trước (`SHA256=ab,MD5=cd` với ",").
+    Khoá lặp lại: giữ lần đầu.
+    """
+    out: dict[str, str] = {}
+    if pair_sep:
+        sep = "\t" if pair_sep in {"\\t", "tab"} else pair_sep
+        for part in text.split(sep):
+            k, eq, v = part.partition(kv_sep)
+            if eq and k.strip():
+                out.setdefault(k.strip(), _strip_quotes(v))
+        return out
+    rx = _QKV_CACHE.get(kv_sep)
+    if rx is None:
+        rx = re.compile(
+            r'(?:^|(?<=[\s,;]))([A-Za-z_@][\w.\-@\[\]]*)' + re.escape(kv_sep)
+            + r'("(?:[^"\\]|\\.)*"|\'[^\']*\'|[^\s"\']*)')
+        _QKV_CACHE[kv_sep] = rx
+    for m in rx.finditer(text):
+        v = m.group(2)
+        if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
+            v = v[1:-1].replace('\\"', '"')
+        out.setdefault(m.group(1), v)
+    return out
+
+
+# ══════════════════════════════════════════════════════════════════════
+# DERIVE — trích trường mới từ trường thô (chạy trước `map`)
+# ══════════════════════════════════════════════════════════════════════
+def apply_derive(steps, compiled: list, fields: dict[str, str]) -> set[str]:
+    """Chạy các bước `derive`, ghi thêm vào `fields`. Trả tập trường nguồn đã dùng.
+
+    Trường nguồn chỉ tính là "đã dùng" khi bước đó sinh ra được ít nhất một
+    trường — để không mất nó khỏi extra_fields khi trích hỏng.
+    """
+    import json
+
+    used: set[str] = set()
+    for step, rx in zip(steps, compiled):
+        if step.when is not None and not _eval_condition(step.when, fields):
+            continue
+        if step.unprefix:
+            pre = step.from_
+            for k in [k for k in fields if k.startswith(pre) and len(k) > len(pre)]:
+                fields.setdefault(f"{step.prefix}{k[len(pre):]}", fields[k])
+                used.add(k)      # bản có tiền tố không vào extra_fields lần nữa
+            continue
+        src = fields.get(step.from_, "")
+        if not src:
+            continue
+        new: dict[str, Any] = {}
+        if rx is not None:
+            m = rx.search(src)
+            if m:
+                new = {k: v for k, v in m.groupdict().items() if v is not None}
+        elif step.kv is not None:
+            new = split_kv(src, step.kv.pair_sep, step.kv.kv_sep)
+        elif step.csv is not None:
+            import csv as _csv
+            try:
+                cells = next(_csv.reader([src], delimiter=step.csv.delimiter))
+            except (_csv.Error, StopIteration):
+                cells = []
+            new = {name: val for name, val in zip(step.csv.names, cells)
+                   if name and name != "_" and val != ""}
+        elif step.json_:
+            try:
+                val = json.loads(src)
+            except (ValueError, TypeError):
+                val = None
+            if isinstance(val, dict):
+                new = {k: _to_str(v) for k, v in flatten(val).items()}
+        if new:
+            used.add(step.from_)
+            for k, v in new.items():
+                fields.setdefault(f"{step.prefix}{k}", "" if v is None else str(v))
+    return used
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -148,15 +256,58 @@ def run_xml(rule: MappingRule, lines, year_hint: int | None = None):
     return run_records(rule, xml_records(text), year_hint)
 
 
+# ══════════════════════════════════════════════════════════════════════
+# TRẢI PHẲNG JSON — định nghĩa DUY NHẤT, detect.py dùng lại
+# ══════════════════════════════════════════════════════════════════════
+FLATTEN_DEPTH = 8
+
+
+def flatten(obj: dict[str, Any], prefix: str = "",
+            depth: int = FLATTEN_DEPTH) -> dict[str, Any]:
+    """Trải phẳng object lồng nhau thành khoá có dấu chấm.
+
+    {"alert": {"signature": "X"}} -> {"alert.signature": "X"}
+
+    Mảng và object quá độ sâu được giữ thành chuỗi JSON hợp lệ (không phải
+    repr Python) để vẫn đọc lại / giải mã tiếp được bằng `derive: json`.
+    Bước dò và bước nạp PHẢI dùng chung hàm này — nếu không, tên trường người
+    dùng thấy lúc dò sẽ không tồn tại lúc nạp.
+    """
+    import json
+
+    out: dict[str, Any] = {}
+    for k, v in obj.items():
+        key = f"{prefix}{k}"
+        if isinstance(v, dict) and v and depth > 0:
+            out.update(flatten(v, f"{key}.", depth - 1))
+        elif isinstance(v, (dict, list)):
+            out[key] = json.dumps(v, ensure_ascii=False, default=str)
+        else:
+            out[key] = v
+    return out
+
+
+def _to_str(v: Any) -> str:
+    if v is None:
+        return ""
+    if isinstance(v, (dict, list)):
+        import json
+        return json.dumps(v, ensure_ascii=False, default=str)
+    return str(v)
+
+
 class Parser:
     def __init__(self, rule: MappingRule):
         self.rule = rule
         # VERBOSE chỉ bật cho regex NHIỀU DÒNG — xem PatternSpec để biết vì
         # sao. Bật cho regex một dòng thì mọi dấu cách bị bỏ qua và mẫu không
         # khớp dòng nào, mà báo cáo chỉ nói "bóc được 0%".
+        # Log nhiều dòng: một sự kiện chứa "\n", nên `.` phải khớp cả xuống dòng
+        # — không thì `(?P<msg>.*)$` dừng ở dòng đầu và không khớp.
+        extra = re.DOTALL if rule.parse.multiline else 0
         self.patterns = [
             (p.name, re.compile(p.regex.strip(),
-                                re.VERBOSE if p.dung_verbose else 0))
+                                (re.VERBOSE if p.dung_verbose else 0) | extra))
             for p in rule.parse.patterns
         ]
 
@@ -185,9 +336,15 @@ class Parser:
         raise MappingError(f"parse_line không dùng được cho format '{fmt}'")
 
     def parse_record(self, rec: dict[str, Any], line_number: int) -> ParsedRow:
-        """Nguồn JSONL/CSV: trường đã có sẵn tên, chỉ cần đổi hết sang chuỗi."""
-        flat = {k: ("" if v is None else str(v)) for k, v in rec.items()}
+        """Nguồn JSONL/CSV/XML: trường đã có tên — trải phẳng rồi đổi sang chuỗi.
+
+        ĐÃ VẤP: trước đây chỉ `str(v)`, không trải phẳng. Bước dò (detect.py) thì
+        trải phẳng, nên người dùng thấy và ánh xạ `alert.signature` — nhưng lúc
+        nạp thật khoá đó không tồn tại, cột ra rỗng, còn `extra_fields['alert']`
+        là repr Python chứ không phải JSON. Không có lỗi nào được báo.
+        """
         import json as _json
+        flat = {k: _to_str(v) for k, v in flatten(rec).items()}
         flat["_raw"] = _json.dumps(rec, ensure_ascii=False, default=str)
         flat["_line"] = str(line_number)
         flat["_pattern"] = "direct"
@@ -225,6 +382,9 @@ def _apply_rules(rules: list[Rule], fields: dict[str, str]) -> str:
     return ""
 
 
+_NULL_WORDS = {"-", "n/a", "null", "(null)"}
+
+
 def _apply_transform(value: str, names: list[str]) -> str:
     for t in names:
         if t == "lower":
@@ -237,39 +397,66 @@ def _apply_transform(value: str, names: list[str]) -> str:
             # 'CORP\\admin' -> 'admin';  'admin@corp.vn' -> 'admin'
             value = value.split("\\")[-1].split("@")[0]
         elif t == "null_dash":
-            # Windows ghi "-" cho trường không áp dụng; coi là rỗng, đừng đếm "-" thành một tài khoản.
-            value = "" if value.strip() == "-" else value
+            # Giá trị "không áp dụng" mà thiết bị ghi thành chữ: Windows "-",
+            # FortiGate "N/A", nhiều nơi "(null)". Coi là rỗng — đừng để "n/a"
+            # thành tài khoản bị dò mật khẩu nhiều nhất.
+            value = "" if value.strip().lower() in _NULL_WORDS else value
+        elif t == "first_public_ip":
+            # Chuỗi X-Forwarded-For "10.0.0.2, 10.0.0.1, 67.43.156.14": IP CÔNG
+            # CỘNG đầu tiên là máy khách gốc (các IP nội bộ là proxy). Không có
+            # IP công cộng nào thì lấy IP đầu tiên.
+            ips = [normalize_ip(x) for x in re.split(r"[,\s]+", value.strip('" ')) if x]
+            ips = [x for x in ips if x]
+            pub = [x for x in ips if ipaddress.ip_address(x).is_global]
+            value = (pub or ips or [""])[0]
+        elif t == "plus_to_space":
+            # IIS W3C (và query-string) mã hoá dấu cách thành "+".
+            value = value.replace("+", " ")
         elif t == "basename":
             value = value.replace("\\", "/").rstrip("/").split("/")[-1]
     return value
 
 
-def _parse_time(value: str, fmt: str, year: int) -> dt.datetime | None:
-    v = value.strip()
-    if not v:
+def _parse_time(value: str, fmt: str, year: int,
+                tz: str | None = None) -> dt.datetime | None:
+    """Xem app/data/mapping/timeparse.py — nơi duy nhất biết các kiểu giờ."""
+    from app.data.mapping.timeparse import parse_time
+    return parse_time(value, fmt, year, tz)
+
+
+def normalize_ip(value: Any) -> str | None:
+    """IP dạng chữ chuẩn hoá, IPv4 hoặc IPv6. Không phải IP thì None.
+
+    - `::ffff:10.0.0.5` (Windows hay ghi) là IPv4 bọc trong IPv6 -> `10.0.0.5`.
+    - `[2001:db8::1]` (dạng có ngoặc vuông) và `fe80::1%eth0` (kèm zone) được nhận.
+    - IPv6 được viết lại dạng rút gọn chuẩn để cùng một địa chỉ ra cùng chuỗi.
+    """
+    if value is None:
         return None
+    s = str(value).strip().strip("[]")
+    if not s or s == "-":
+        return None
+    s = s.split("%", 1)[0]
     try:
-        if fmt == "syslog_bsd":
-            # Agent đã chuẩn hoá: ISO 8601 -> dùng thẳng, quy về UTC.
-            if len(v) >= 20 and v[:4].isdigit() and v[4] == "-":
-                t = dt.datetime.fromisoformat(v.replace("Z", "+00:00"))
-                if t.tzinfo is None:
-                    return t.replace(tzinfo=dt.timezone.utc)
-                return t.astimezone(dt.timezone.utc)
-            # Không có năm trong dòng log -> phải suy ra từ ngoài.
-            t = dt.datetime.strptime(v, _SYSLOG_BSD)
-            return t.replace(year=year, tzinfo=dt.timezone.utc)
-        if fmt == "iso8601":
-            return dt.datetime.fromisoformat(v.replace("Z", "+00:00"))
-        if fmt == "epoch":     # nhận cả phần thập phân (Zeek: 1709780712.123456)
-            return dt.datetime.fromtimestamp(float(v), dt.timezone.utc)
-        if fmt == "epoch_ms":
-            return dt.datetime.fromtimestamp(float(v) / 1000, dt.timezone.utc)
-        if fmt == "apache_clf":
-            return dt.datetime.strptime(v, _APACHE_CLF)
-    except (ValueError, OverflowError, OSError):
+        ip = ipaddress.ip_address(s)
+    except ValueError:
         return None
-    return None
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
+        return str(ip.ipv4_mapped)
+    return str(ip)
+
+
+# Cột IP có kiểu -> cột chữ đi kèm (ECS source.address).
+IP_ADDRESS_COLUMNS = {"source_ip": "source_address",
+                      "destination_ip": "destination_address"}
+
+
+def _to_int(value: Any) -> int:
+    """Số nguyên, nhận cả hex `0x344` (Windows ghi ProcessId, LogonId dạng hex)."""
+    v = str(value).strip()
+    if v[:2].lower() == "0x":
+        return int(v, 16)
+    return int(float(v))
 
 
 def _cast(value: Any, target: str) -> Any:
@@ -287,16 +474,19 @@ def _cast(value: Any, target: str) -> Any:
         return None
     try:
         if target in {"int", "uint32", "uint64"}:
-            return int(float(value))
+            return _to_int(value)
         if target == "uint16":
-            n = int(float(value))
+            n = _to_int(value)
             return n if 0 <= n <= 65535 else None
         if target == "float":
             return float(value)
         if target == "bool":
             return str(value).strip().lower() in {"1", "true", "yes", "y"}
         if target == "ipv4":
-            return str(ipaddress.IPv4Address(str(value).strip()))
+            ip = normalize_ip(value)
+            return ip if ip and ":" not in ip else None
+        if target == "ip":
+            return normalize_ip(value)
         if target == "datetime":
             return value if isinstance(value, dt.datetime) else None
     except (ValueError, TypeError, ipaddress.AddressValueError):
@@ -333,26 +523,81 @@ def _fill_missing(row: dict[str, Any]) -> dict[str, Any]:
     return row
 
 
+def effective_type(column: str, declared: str) -> str:
+    """Kiểu ép thật sự cho một cột: theo YAML, hoặc theo KIỂU CỘT nếu YAML để `str`.
+
+    ĐÃ VẤP: giao diện không gửi kiểu, nên YAML sinh từ bảng ánh xạ có
+    `source_ip: {from: srcip}` không kèm `type: ipv4`. Giá trị vào ClickHouse
+    là chuỗi; gặp một IPv6 thì cả mẻ INSERT hỏng, gặp "443" ở cột UInt16 thì
+    tuỳ thư viện. Kiểu của cột đích đã khai báo trong schema.py — dùng nó.
+    """
+    from app.data.schema import BY_NAME
+    col = BY_NAME.get(column)
+    # B12: cột IP là IPv6, nhận cả hai họ. Mẫu cũ ghi `type: ipv4` vẫn đúng —
+    # nhưng KHÔNG được vứt IPv6 thành NULL nữa.
+    if col is not None and "IPv6" in col.ch_type and declared in ("str", "ipv4"):
+        return "ip"
+    if declared != "str" or col is None:
+        return declared
+    t = col.ch_type
+    for key, cast in (("IPv4", "ipv4"), ("DateTime", "datetime"),
+                      ("UInt16", "uint16"), ("UInt32", "uint32"),
+                      ("UInt64", "uint64"), ("Float", "float")):
+        if key in t:
+            return cast
+    return declared
+
+
 class Mapper:
     def __init__(self, rule: MappingRule, year_hint: int | None = None):
         self.rule = rule
         self._seen_ids: dict[str, int] = {}
         self.year = year_hint or dt.datetime.now(dt.timezone.utc).year
         self.stats = MappingStats()
+        self._types = {c: effective_type(c, sp.type) for c, sp in rule.map.items()}
+        self._derive_rx = [re.compile(s.regex) if s.regex is not None else None
+                           for s in rule.derive]
 
     def map_row(self, row: ParsedRow) -> dict[str, Any]:
         out: dict[str, Any] = {}
         used: set[str] = set()
+        if self.rule.derive:
+            used |= apply_derive(self.rule.derive, self._derive_rx, row.fields)
 
         for column, spec in self.rule.map.items():
-            value, consumed = self._build(spec, row.fields)
-            used |= consumed
-            if spec.type == "datetime" and isinstance(value, str):
-                value = _parse_time(value, spec.parse or "iso8601", self.year)
-            cast = _cast(value, spec.type)
-            if cast is None and value not in (None, ""):
+            target = self._types[column]
+            # Thử nguồn chính, rồi lần lượt các `fallback` khi ra rỗng/hỏng.
+            # FortiGate: `eventtime` (epoch) có ở bản mới, bản cũ chỉ có
+            # `date` + `time` — một cột, hai cách lấy.
+            cast, value, bad = None, None, None
+            cur = spec
+            while cur is not None:
+                c, v, consumed, b = self._resolve(cur, row.fields, target)
+                used |= consumed
+                if bad is None:
+                    bad = b
+                if v not in (None, "") and value in (None, ""):
+                    value = v
+                if c not in (None, ""):
+                    cast, value = c, v
+                    break
+                cur = cur.fallback
+            if cast is None and target == "str":
+                cast = ""
+
+            addr_col = IP_ADDRESS_COLUMNS.get(column)
+            addr = normalize_ip(value) if addr_col else None
+            if addr_col and addr_col not in self.rule.map:
+                out[addr_col] = addr or ""
+            if addr and ":" in addr:
+                # Đếm IPv6 để báo cáo (trước B12 chúng bị NULL ở cột IP).
+                self.stats.ipv6[column] = self.stats.ipv6.get(column, 0) + 1
+            if cast is None and bad is not None:
+                # ĐÃ VẤP: giờ đọc hỏng trước đây KHÔNG được đếm, nên chạy thử
+                # chỉ báo "timestamp rỗng" mà không nói vì sao. Đếm kèm mẫu.
                 self.stats.cast_failures[column] = (
                     self.stats.cast_failures.get(column, 0) + 1)
+                self.stats.cast_samples.setdefault(column, str(bad)[:80])
             out[column] = cast
 
         # Nguồn quan sát: khai báo một lần ở đầu file, khỏi lặp trong `map`.
@@ -367,6 +612,19 @@ class Mapper:
         out["extra_fields"] = self._extra(row.fields, used)
         out["event_id"] = self._event_id(out)
         return _fill_missing(out)
+
+    def _resolve(self, spec: FieldSpec, fields: dict[str, str], target: str):
+        """Một nguồn giá trị -> (giá trị đã ép, giá trị thô, trường đã dùng,
+        giá trị thô bị hỏng hoặc None)."""
+        value, consumed = self._build(spec, fields)
+        raw = value
+        if target == "datetime" and isinstance(value, str):
+            value = _parse_time(value, spec.parse or "iso8601", self.year,
+                                spec.timezone)
+        cast = _cast(value, target)
+        bad = raw if (cast is None and raw not in (None, "")
+                      and str(raw).strip() != "-") else None
+        return cast, raw, consumed, bad
 
     def _build(self, spec: FieldSpec, fields: dict[str, str]) -> tuple[Any, set[str]]:
         consumed: set[str] = set()
@@ -386,7 +644,14 @@ class Mapper:
                 else:
                     parts.append(fields.get(token, ""))
                     consumed.add(token)
-            return "".join(parts), consumed
+            value = "".join(parts)
+            # Ghép rồi tra bảng: suy một giá trị từ HAI trường, ví dụ Zeek
+            # local_orig/local_resp -> internal|outbound|inbound|external.
+            if spec.lookup is not None:
+                value = spec.lookup.get(value, spec.default if spec.default is not None else "")
+            if spec.transform:
+                value = _apply_transform(value, spec.transform)
+            return value, consumed
 
         # spec.from_
         consumed.add(spec.from_)
@@ -431,6 +696,54 @@ class Mapper:
 # CHẠY CẢ FILE
 # ══════════════════════════════════════════════════════════════════════
 
+def group_multiline(lines, cfg):
+    """Gộp dòng thành sự kiện: dòng khớp `cfg.start` mở sự kiện mới, dòng khác
+    nối vào sự kiện đang mở. Trả (số dòng đầu của sự kiện, nội dung).
+
+    Dòng tiếp nối ở ĐẦU file (chưa có sự kiện nào để nối) đứng riêng, để rơi
+    vào danh sách "không bóc được" chứ không bị vứt. Một sự kiện quá
+    `max_lines` dòng bị cắt sang sự kiện mới — chặn một file lỗi không có dòng
+    bắt đầu nào gộp cả triệu dòng vào một bản ghi.
+    """
+    start = re.compile(cfg.start)
+    cur: list[str] = []
+    cur_n = 0
+    for n, raw in enumerate(lines, 1):
+        line = str(raw).rstrip("\r\n")
+        if not line.strip() and not cur:
+            continue
+        if start.search(line) or not cur or len(cur) >= cfg.max_lines:
+            if cur:
+                yield cur_n, "\n".join(cur)
+            cur, cur_n = [line], n
+        else:
+            cur.append(line)
+    if cur:
+        yield cur_n, "\n".join(cur)
+
+
+def _accept(rule: MappingRule, mapper: "Mapper", row: dict[str, Any], n: int,
+            raw: str, rows: list, unparsed: list) -> None:
+    """Nhận một bản ghi đã ánh xạ — hoặc đưa nó vào danh sách "không bóc được".
+
+    Bản ghi KHÔNG có thời gian không nạp được (timestamp là khoá phân vùng).
+    Trước đây nó đi tiếp và một phép kiểm cứng chặn CẢ FILE — một dòng rác
+    trong một triệu dòng là không nạp được gì. Nay nó được xử lý như dòng
+    không khớp mẫu: giữ lại để soi (kèm lý do), tính vào tỉ lệ bóc tách, và
+    ngưỡng `parse_rate` của quy tắc quyết định có nạp phần còn lại hay không.
+    """
+    if row.get("timestamp") is None:
+        mapper.stats.unparsed += 1
+        mapper.stats.no_timestamp += 1
+        if rule.parse.on_no_match == "error":
+            raise MappingError(f"dòng {n} không đọc được thời gian: {raw[:100]}")
+        if rule.parse.on_no_match == "keep_unparsed":
+            unparsed.append((n, f"[không đọc được thời gian] {raw}"))
+        return
+    mapper.stats.parsed += 1
+    rows.append(row)
+
+
 def run_text(rule: MappingRule, lines, year_hint: int | None = None):
     """Chạy quy tắc trên một chuỗi dòng log text.
 
@@ -442,9 +755,12 @@ def run_text(rule: MappingRule, lines, year_hint: int | None = None):
     rows: list[dict[str, Any]] = []
     unparsed: list[tuple[int, str]] = []
 
-    for n, line in enumerate(lines, 1):
-        line = line.rstrip("\n")
-        if not line.strip():
+    events = (group_multiline(lines, rule.parse.multiline)
+              if rule.parse.multiline else enumerate(lines, 1))
+    skip = rule.parse.skip_prefix
+    for n, line in events:
+        line = line.rstrip("\r\n")
+        if not line.strip() or (skip and line.startswith(skip)):
             continue
         mapper.stats.total += 1
         parsed = parser.parse_line(line, n)
@@ -455,10 +771,9 @@ def run_text(rule: MappingRule, lines, year_hint: int | None = None):
             if rule.parse.on_no_match == "keep_unparsed":
                 unparsed.append((n, line))
             continue
-        mapper.stats.parsed += 1
         mapper.stats.pattern_hits[parsed.pattern_name] = (
             mapper.stats.pattern_hits.get(parsed.pattern_name, 0) + 1)
-        rows.append(mapper.map_row(parsed))
+        _accept(rule, mapper, mapper.map_row(parsed), n, line, rows, unparsed)
 
     return rows, unparsed, mapper.stats
 
@@ -544,49 +859,130 @@ def run_delimited(rule: MappingRule, lines, year_hint: int | None = None):
             if rule.parse.on_no_match == "keep_unparsed":
                 unparsed.append((n, raw))
             continue
-        mapper.stats.parsed += 1
-        rows.append(mapper.map_row(parser.parse_record(rec, n)))
+        _accept(rule, mapper, mapper.map_row(parser.parse_record(rec, n)),
+                n, raw, rows, unparsed)
     return rows, unparsed, mapper.stats
+
+
+def unwrap_records(value: Any) -> list:
+    """Một giá trị JSON ở đầu file -> danh sách bản ghi.
+
+    Ba dạng: mảng `[{..}, {..}]`; object đơn `{..}`; và VỎ BỌC — object có
+    đúng một khoá mà giá trị là mảng object: CloudTrail tải từ S3
+    (`{"Records": [...]}`), xuất từ nhiều SIEM (`{"events": [...]}`). Không
+    bóc vỏ thì cả file thành MỘT bản ghi với một trường chuỗi JSON khổng lồ.
+    """
+    if isinstance(value, list):
+        return value
+    if isinstance(value, dict) and len(value) == 1:
+        inner = next(iter(value.values()))
+        if isinstance(inner, list) and inner and all(isinstance(x, dict) for x in inner):
+            return inner
+    return [value]
+
+
+def decode_json_records(records) -> list:
+    """Dòng chữ JSONL / JSON nhiều dòng / mảng / vỏ bọc -> danh sách object."""
+    import json
+
+    records = list(records)
+    if not (records and all(isinstance(rec, str) for rec in records)):
+        return records
+    text = "\n".join(records).lstrip("\ufeff \t\r\n")
+    decoder = json.JSONDecoder()
+    decoded: list[dict[str, Any]] = []
+    pos = 0
+    while pos < len(text):
+        while pos < len(text) and text[pos].isspace():
+            pos += 1
+        if pos >= len(text):
+            break
+        try:
+            value, pos = decoder.raw_decode(text, pos)
+        except json.JSONDecodeError as e:
+            raise MappingError(
+                f"JSON record không hợp lệ gần vị trí {e.pos}: {e.msg}"
+            ) from None
+        for value in unwrap_records(value):
+            if not isinstance(value, dict):
+                raise MappingError(
+                    f"JSON record phải là object, không phải "
+                    f"{type(value).__name__}")
+            decoded.append(value)
+    return decoded
+
+
+def preview_fields(parse, derive: list, lines, limit: int = 500
+                   ) -> tuple[list[dict[str, str]], int]:
+    """Trường THÔ mà bộ máy nạp sẽ thấy (sau bóc + derive), trên vài trăm dòng.
+
+    Giao diện gọi hàm này khi người dùng thêm bước derive / multiline, để bảng
+    ánh xạ hiện ĐÚNG những trường sẽ có lúc nạp. Dùng chính Parser,
+    group_multiline, read_delimited, apply_derive — không có bản dò riêng nào
+    để lệch với bản nạp (bẫy 4).
+
+    Trả (bản ghi, số sự kiện đã xét).
+    """
+    from types import SimpleNamespace
+
+    rule = SimpleNamespace(parse=parse, derive=derive)
+    parser = Parser(rule)
+    compiled = [re.compile(s.regex) if s.regex is not None else None for s in derive]
+    data = [str(x).rstrip("\r\n") for x in lines]
+    rows: list[dict[str, str]] = []
+    total = 0
+    fmt = parse.format
+    head = next((x.lstrip("\ufeff \t") for x in data if x.strip()), "")
+    if fmt in ("jsonl", "xml"):
+        fmt = "xml" if head.startswith("<") else "jsonl"
+
+    if fmt == "jsonl":
+        parsed = [parser.parse_record(r, n)
+                  for n, r in enumerate(decode_json_records(data)[:limit], 1)]
+        total = len(parsed)
+    elif fmt == "xml":
+        parsed = [parser.parse_record(r, n)
+                  for n, r in enumerate(xml_records("\n".join(data))[:limit], 1)]
+        total = len(parsed)
+    elif fmt in ("csv", "tsv"):
+        _, recs = read_delimited(rule, data[:limit + 20])
+        total = len(recs)
+        parsed = [parser.parse_record(r, n) for n, r, _ in recs if r is not None]
+    else:
+        events = (group_multiline(data, parse.multiline) if parse.multiline
+                  else enumerate(data, 1))
+        parsed = []
+        for n, line in events:
+            if not line.strip() or (parse.skip_prefix and line.startswith(parse.skip_prefix)):
+                continue
+            total += 1
+            if total > limit:
+                total -= 1
+                break
+            p = parser.parse_line(line, n)
+            if p is not None:
+                parsed.append(p)
+    for p in parsed:
+        if derive:
+            apply_derive(derive, compiled, p.fields)
+        rows.append({k: v for k, v in p.fields.items() if not k.startswith("_")})
+    return rows, total
 
 
 def run_records(rule: MappingRule, records, year_hint: int | None = None):
     """Chạy quy tắc trên nguồn JSONL/CSV (trường đã có sẵn tên)."""
-    import json
-
     parser = Parser(rule)
     mapper = Mapper(rule, year_hint)
-    records = list(records)
-    if records and all(isinstance(rec, str) for rec in records):
-        text = "\n".join(records).lstrip("\ufeff \t\r\n")
-        decoder = json.JSONDecoder()
-        decoded: list[dict[str, Any]] = []
-        pos = 0
-        while pos < len(text):
-            while pos < len(text) and text[pos].isspace():
-                pos += 1
-            if pos >= len(text):
-                break
-            try:
-                value, pos = decoder.raw_decode(text, pos)
-            except json.JSONDecodeError as e:
-                raise MappingError(
-                    f"JSON record không hợp lệ gần vị trí {e.pos}: {e.msg}"
-                ) from None
-            values = value if isinstance(value, list) else [value]
-            for value in values:
-                if not isinstance(value, dict):
-                    raise MappingError(
-                        f"JSON record phải là object, không phải "
-                        f"{type(value).__name__}")
-                decoded.append(value)
-        records = decoded
-    rows = []
+    records = decode_json_records(records)
+    rows: list[dict[str, Any]] = []
+    unparsed: list[tuple[int, str]] = []
     for n, rec in enumerate(records, 1):
         if not isinstance(rec, dict):
             raise MappingError(
                 f"dòng JSONL {n} phải là object JSON, "
                 f"không phải {type(rec).__name__}")
         mapper.stats.total += 1
-        mapper.stats.parsed += 1
-        rows.append(mapper.map_row(parser.parse_record(rec, n)))
-    return rows, [], mapper.stats
+        parsed = parser.parse_record(rec, n)
+        _accept(rule, mapper, mapper.map_row(parsed), n, parsed.raw_line,
+                rows, unparsed)
+    return rows, unparsed, mapper.stats

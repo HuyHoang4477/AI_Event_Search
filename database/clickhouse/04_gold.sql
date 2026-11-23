@@ -48,6 +48,10 @@
 -- Cach sua: viet ro ten bang trong WHERE -> soc_unified_events.source_ip.
 -- Da kiem chung: 18 ban ghi (sai) so voi 16 ban ghi (dung).
 
+-- B12: source_ip là IPv6 (chứa cả IPv4 dạng ::ffff:a.b.c.d). View v_* đưa ra
+-- chữ và bỏ tiền tố ::ffff:, nên AI / dashboard vẫn thấy "10.0.0.5" như cũ.
+-- Nâng cấp CSDL đang chạy: 08_ip_v6.sql.
+
 -- ══════════════════════════════════════════════════════════════════════
 -- T1046 — Network Service Discovery (rà quét cổng / rà quét đường dẫn web)
 -- ══════════════════════════════════════════════════════════════════════
@@ -56,10 +60,10 @@ CREATE TABLE IF NOT EXISTS soc.gold_scan_1m
     bucket             DateTime('UTC'),
     tenant_id          LowCardinality(String),
     source_system      LowCardinality(String),
-    source_ip          IPv4,
+    source_ip          IPv6,
 
     distinct_dst_ports AggregateFunction(uniq, UInt16),
-    distinct_dst_hosts AggregateFunction(uniq, IPv4),
+    distinct_dst_hosts AggregateFunction(uniq, IPv6),
     distinct_url_paths AggregateFunction(uniq, String),
     event_count        AggregateFunction(count),
     -- Chữ ký phân biệt máy quét với client thật: máy quét gõ cửa nhiều lần và
@@ -108,7 +112,7 @@ GROUP BY bucket, tenant_id, source_system, source_ip;
 CREATE VIEW IF NOT EXISTS soc.v_scan_1m AS
 SELECT
     bucket, tenant_id, source_system,
-    IPv4NumToString(source_ip)        AS source_ip,
+    replaceRegexpOne(toString(source_ip), '^::ffff:', '') AS source_ip,
     uniqMerge(distinct_dst_ports)     AS distinct_dst_ports,
     uniqMerge(distinct_dst_hosts)     AS distinct_dst_hosts,
     uniqMerge(distinct_url_paths)     AS distinct_url_paths,
@@ -136,7 +140,7 @@ CREATE TABLE IF NOT EXISTS soc.gold_auth_1m
     bucket                DateTime('UTC'),
     tenant_id             LowCardinality(String),
     source_system         LowCardinality(String),
-    source_ip             IPv4,
+    source_ip             IPv6,
     host_name             LowCardinality(String),
     service               LowCardinality(String),
 
@@ -195,7 +199,7 @@ GROUP BY bucket, tenant_id, source_system, source_ip, host_name, service;
 CREATE VIEW IF NOT EXISTS soc.v_auth_1m AS
 SELECT
     bucket, tenant_id, source_system,
-    IPv4NumToString(source_ip)             AS source_ip,
+    replaceRegexpOne(toString(source_ip), '^::ffff:', '') AS source_ip,
     host_name, service,
     countMerge(attempts)                   AS attempts,
     sumMerge(failures)                     AS failures,
@@ -229,7 +233,7 @@ CREATE TABLE IF NOT EXISTS soc.gold_session_1m
     bucket             DateTime('UTC'),
     tenant_id          LowCardinality(String),
     source_system      LowCardinality(String),
-    source_ip          IPv4,
+    source_ip          IPv6,
     host_name          LowCardinality(String),
 
     events_total       AggregateFunction(count),
@@ -281,7 +285,7 @@ GROUP BY bucket, tenant_id, source_system, source_ip, host_name;
 CREATE VIEW IF NOT EXISTS soc.v_session_1m AS
 SELECT
     bucket, tenant_id, source_system,
-    IPv4NumToString(source_ip)      AS source_ip,
+    replaceRegexpOne(toString(source_ip), '^::ffff:', '') AS source_ip,
     host_name,
     countMerge(events_total)        AS events_total,
     sumMerge(events_auth)           AS events_auth,

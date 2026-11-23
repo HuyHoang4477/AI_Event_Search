@@ -27,9 +27,11 @@ CREATE TABLE IF NOT EXISTS soc.soc_unified_events
     agent_id LowCardinality(String) DEFAULT '',
     collector_id LowCardinality(String) DEFAULT '',
 
-    -- Mạng (9 cột)
-    source_ip Nullable(IPv4) CODEC(ZSTD(1)),
-    destination_ip Nullable(IPv4) CODEC(ZSTD(1)),
+    -- Mạng (13 cột)
+    source_ip Nullable(IPv6) CODEC(ZSTD(1)),
+    destination_ip Nullable(IPv6) CODEC(ZSTD(1)),
+    source_address String DEFAULT '' CODEC(ZSTD(1)),
+    destination_address String DEFAULT '' CODEC(ZSTD(1)),
     source_port Nullable(UInt16) CODEC(T64, ZSTD(1)),
     destination_port Nullable(UInt16) CODEC(T64, ZSTD(1)),
     network_transport LowCardinality(String) DEFAULT '',
@@ -37,6 +39,8 @@ CREATE TABLE IF NOT EXISTS soc.soc_unified_events
     network_direction LowCardinality(String) DEFAULT '',
     network_connection_state LowCardinality(String) DEFAULT '',
     network_duration Nullable(Float32) CODEC(Gorilla, ZSTD(1)),
+    dns_question_name String DEFAULT '' CODEC(ZSTD(1)),
+    tls_server_name String DEFAULT '' CODEC(ZSTD(1)),
 
     -- Lưu lượng (4 cột)
     source_bytes Nullable(UInt64) CODEC(T64, ZSTD(1)),
@@ -44,15 +48,16 @@ CREATE TABLE IF NOT EXISTS soc.soc_unified_events
     source_packets Nullable(UInt32) CODEC(T64, ZSTD(1)),
     destination_packets Nullable(UInt32) CODEC(T64, ZSTD(1)),
 
-    -- Danh tính và xác thực (6 cột)
+    -- Danh tính và xác thực (7 cột)
     host_name LowCardinality(String) DEFAULT '',
     user_name LowCardinality(String) DEFAULT '',
     user_domain LowCardinality(String) DEFAULT '',
+    user_target_name LowCardinality(String) DEFAULT '',
     logon_type LowCardinality(String) DEFAULT '',
     auth_failure_reason LowCardinality(String) DEFAULT '',
     auth_package LowCardinality(String) DEFAULT '',
 
-    -- Tiến trình và file (7 cột)
+    -- Tiến trình và file (8 cột)
     process_name String DEFAULT '' CODEC(ZSTD(1)),
     process_command_line String DEFAULT '' CODEC(ZSTD(1)),
     process_pid Nullable(UInt32) CODEC(T64, ZSTD(1)),
@@ -60,6 +65,7 @@ CREATE TABLE IF NOT EXISTS soc.soc_unified_events
     process_parent_pid Nullable(UInt32) CODEC(T64, ZSTD(1)),
     file_path String DEFAULT '' CODEC(ZSTD(1)),
     file_hash_sha256 String DEFAULT '' CODEC(ZSTD(1)),
+    registry_path String DEFAULT '' CODEC(ZSTD(1)),
 
     -- Web (6 cột)
     http_method LowCardinality(String) DEFAULT '',
@@ -73,6 +79,10 @@ CREATE TABLE IF NOT EXISTS soc.soc_unified_events
     rule_name LowCardinality(String) DEFAULT '',
     rule_severity LowCardinality(String) DEFAULT '',
     enrich_geo_country_iso LowCardinality(String) DEFAULT '',
+
+    -- Đám mây (2 cột)
+    cloud_account_id LowCardinality(String) DEFAULT '',
+    cloud_region LowCardinality(String) DEFAULT '',
 
     -- Mở rộng và xuất xứ (6 cột)
     message String DEFAULT '' CODEC(ZSTD(3)),

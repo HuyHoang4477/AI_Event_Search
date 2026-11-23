@@ -1,0 +1,78 @@
+# Microsoft IIS — W3C Extended Log File Format (u_exYYMMDD.log), kể cả Exchange.
+#
+# Kiểm trên log thật của bộ test elastic/integrations (iis/access).
+#
+# Cột bật / tắt tuỳ cấu hình từng máy chủ, NHƯNG IIS luôn ghi theo THỨ TỰ CHUẨN
+# W3C. Nên MỘT regex với các nhóm tuỳ chọn đúng thứ tự phủ được mọi bố cục:
+#   date time [s-sitename] [s-computername] [s-ip] cs-method cs-uri-stem
+#   cs-uri-query s-port cs-username c-ip [cs-version] cs(User-Agent)
+#   [cs(Cookie)] cs(Referer) [cs-host] sc-status sc-substatus sc-win32-status
+#   [sc-bytes cs-bytes] time-taken [cột thêm: X-Forwarded-For...]
+# Dòng "#Software / #Fields:" (ghi lại mỗi lần dịch vụ khởi động) được bỏ qua.
+#
+# Giờ IIS ghi theo UTC (mặc định của W3C). Dấu "+" trong User-Agent là dấu cách.
+
+id: iis_w3c
+version: 1
+display_name: "Microsoft IIS / Exchange (W3C)"
+
+observer:
+  vendor: Microsoft
+  product: IIS
+  type: webserver
+
+parse:
+  format: text
+  skip_prefix: "#"
+  patterns:
+    - name: w3c
+      regex: '^(?P<date>\d{4}-\d{2}-\d{2})\s(?P<time>\d{2}:\d{2}:\d{2})(?:\s(?P<site>W3SVC\d+))?(?:\s(?P<computer>(?![0-9a-fA-F:.]+(?:%\d+)?\s)[^\s]+))?(?:\s(?P<s_ip>[0-9a-fA-F:.]+(?:%\d+)?))?\s(?P<method>[A-Z]+)\s(?P<uri_stem>\S+)\s(?P<uri_query>\S+)\s(?P<s_port>\d+)\s(?P<username>\S+)\s(?P<c_ip>[0-9a-fA-F:.]+(?:%\d+)?)(?:\s(?P<version>HTTP/\d\.\d))?\s(?P<ua>\S+)(?:\s(?P<cookie>\S+))?\s(?P<referer>\S+)(?:\s(?P<host>\S+))?\s(?P<status>\d{3})\s(?P<substatus>\d+)\s(?P<win32_status>\d+)(?:\s(?P<sc_bytes>\d+)\s(?P<cs_bytes>\d+))?\s(?P<time_taken>\d+)(?:\s(?P<extra>.*))?$'
+  on_no_match: keep_unparsed
+
+derive:
+  # Cột thêm thường gặp: X-Forwarded-For (IP thật của máy khách sau proxy).
+  - {from: extra, regex: '^(?P<xff>[0-9a-fA-F:.]+)(?:,\S*)?(?:\s(?P<xff_port>\d+))?$'}
+  # cs-username "EXAMPLE\user01" -> miền EXAMPLE
+  - {from: username, regex: '^(?P<user_dom>[^\\]+)\\'}
+
+map:
+  timestamp: {concat: [date, "' '", time], parse: "%Y-%m-%d %H:%M:%S", timezone: UTC}
+
+  # Máy chủ web vừa ghi log vừa là nơi sự kiện xảy ra -> host.name (như Elastic).
+  host_name: {from: computer, transform: [lower]}
+  destination_ip:   {from: s_ip}
+  destination_port: {from: s_port}
+  source_ip:        {from: c_ip}
+
+  http_method: {from: method}
+  url_path: {from: uri_stem}
+  url_query: {from: uri_query, transform: [null_dash]}
+  url_domain: {from: host, transform: [null_dash, lower]}
+  user_agent: {from: ua, transform: [null_dash, plus_to_space]}   # IIS ghi dấu cách thành "+"
+  user_name: {from: username, transform: [null_dash, strip_domain, lower]}
+  user_domain: {from: user_dom}
+  http_response_status_code: {from: status}
+  source_bytes: {from: cs_bytes}
+  destination_bytes: {from: sc_bytes}
+
+  event_kind: {const: event}
+  event_category: {const: web}
+  event_action: {const: access}
+  event_outcome:
+    rules:
+      - {when: "status startswith 1", then: success}
+      - {when: "status startswith 2", then: success}
+      - {when: "status startswith 3", then: success}
+      - {when: "status startswith 4", then: failure}
+      - {when: "status startswith 5", then: failure}
+      - {else: ""}
+  message: {from: _raw}
+
+extra_fields: {mode: rest, prefix: "iis."}
+
+event_id:
+  strategy: hash
+  fields: [timestamp, host_name, source_ip, url_path, http_response_status_code, message]
+
+quality:
+  - {check: parse_rate, threshold: 0.95, severity: error}

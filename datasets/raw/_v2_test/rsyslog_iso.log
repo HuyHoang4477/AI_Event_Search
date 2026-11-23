@@ -1,0 +1,26 @@
+2026-11-21T08:00:00+07:00 web-01 sshd[4100]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=185.220.101.1 user=oracle
+2026-11-21T08:01:01+07:00 web-01 sshd[4101]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=185.220.101.2 user=root
+2026-11-21T08:02:02+07:00 web-01 sshd[4102]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=185.220.101.3 user=root
+2026-11-21T08:03:03+07:00 web-01 sshd[4103]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=185.220.101.4 user=ubuntu
+2026-11-21T08:04:04+07:00 web-01 sshd[4104]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=185.220.101.1 user=oracle
+2026-11-21T08:05:05+07:00 web-01 sshd[4105]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=185.220.101.2 user=root
+2026-11-21T08:06:06+07:00 web-01 sshd[4106]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=185.220.101.3 user=root
+2026-11-21T08:07:07+07:00 web-01 sshd[4107]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=185.220.101.4 user=ubuntu
+2026-11-21T08:08:08+07:00 web-01 sshd[4108]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=185.220.101.1 user=oracle
+2026-11-21T08:09:09+07:00 web-01 sshd[4109]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=185.220.101.2 user=ubuntu
+2026-11-21T08:10:00+07:00 web-01 sshd[4110]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=185.220.101.3 user=oracle
+2026-11-21T08:11:01+07:00 web-01 sshd[4111]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=185.220.101.4 user=ubuntu
+2026-11-21T08:12:02+07:00 web-01 sshd[4112]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=185.220.101.1 user=root
+2026-11-21T08:13:03+07:00 web-01 sshd[4113]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=185.220.101.2 user=oracle
+2026-11-21T08:14:04+07:00 web-01 sshd[4114]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=185.220.101.3 user=ubuntu
+2026-11-21T08:15:05+07:00 web-01 sshd[4115]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=185.220.101.4 user=admin
+2026-11-21T08:16:06+07:00 web-01 sshd[4116]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=185.220.101.1 user=root
+2026-11-21T08:17:07+07:00 web-01 sshd[4117]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=185.220.101.2 user=oracle
+2026-11-21T08:18:08+07:00 web-01 sshd[4118]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=185.220.101.3 user=root
+2026-11-21T08:19:09+07:00 web-01 sshd[4119]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=185.220.101.4 user=admin
+2026-11-21T08:20:00+07:00 web-01 sshd[4120]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=185.220.101.1 user=ubuntu
+2026-11-21T08:21:01+07:00 web-01 sshd[4121]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=185.220.101.2 user=admin
+2026-11-21T08:22:02+07:00 web-01 sshd[4122]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=185.220.101.3 user=admin
+2026-11-21T08:23:03+07:00 web-01 sshd[4123]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=185.220.101.4 user=oracle
+2026-11-21T08:24:04+07:00 web-01 sshd[4124]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=185.220.101.1 user=oracle
+2026-11-21T08:30:00+07:00 web-01 sshd[4200]: pam_unix(sshd:session): session opened for user deploy uid=1001 by (uid=0)

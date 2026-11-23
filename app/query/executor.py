@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+import ipaddress
 import logging
 import time
 from functools import lru_cache
@@ -94,6 +95,18 @@ def _run(sql: str, user: str, password: str, host: str | None, port: int | None)
     return res, elapsed
 
 
+def _cell(v):
+    """B12: cột IP là IPv6 nên IPv4 đọc ra thành ::ffff:10.0.0.5. Quy về IPv4
+    như trước, để giao diện / drilldown / AI thấy "10.0.0.5"."""
+    if isinstance(v, ipaddress.IPv6Address) and v.ipv4_mapped:
+        return v.ipv4_mapped
+    return v
+
+
+def _rows(res) -> list[list]:
+    return [[_cell(v) for v in r] for r in res.result_rows]
+
+
 def run_aggregate(sql: str, tenant: str, *,
                   verified: bool,
                   window: tuple[dt.datetime, dt.datetime] | None = None,
@@ -107,7 +120,7 @@ def run_aggregate(sql: str, tenant: str, *,
     """
     user, password = settings.clickhouse_ai_credentials(tenant)
     res, ms = _run(sql, user, password, host, port)
-    rows = [list(r) for r in res.result_rows]
+    rows = _rows(res)
     return AggregateResult(
         columns=list(res.column_names),
         rows=rows,
@@ -131,7 +144,7 @@ def run_rows(sql: str, tenant: str, *,
     """
     user, password = settings.clickhouse_explorer_credentials(tenant)
     res, _ = _run(sql, user, password, host, port)
-    rows = [list(r) for r in res.result_rows]
+    rows = _rows(res)
     return RowResult(
         columns=list(res.column_names),
         rows=rows,

@@ -17,22 +17,65 @@ import { useMemo, useState } from "react";
  * bắt buộc phải ánh xạ hết.
  */
 
+// Giá trị đặc biệt của hộp chọn: người dùng gõ chuỗi strptime riêng.
+const TU_NHAP = "__strptime";
+
 const DINH_DANG_GIO = [
   ["", "(không phải thời gian)"],
   ["iso8601", "ISO 8601 — 2026-03-07T03:20:11Z"],
   ["syslog_bsd", "syslog BSD — Mar  7 03:20:11"],
   ["epoch", "epoch giây — 1772000411"],
   ["epoch_ms", "epoch mili giây"],
-  ["apache_clf", "Apache CLF — 07/Mar/2026:03:20:11 +0000"]
+  ["apache_clf", "Apache CLF — 07/Mar/2026:03:20:11 +0000"],
+  ["auto", "Tự đoán — Cisco, FortiGate, IIS, log4j…"],
+  [TU_NHAP, "Tự nhập strptime…"]
 ];
+
+const TEN_GIO = new Set(DINH_DANG_GIO.map(([v]) => v).filter((v) => v && v !== TU_NHAP));
+
+const MUI_GIO_GOI_Y = ["UTC", "+07:00", "Asia/Ho_Chi_Minh", "Asia/Singapore", "Europe/London"];
 
 const BIEN_DOI = [
   ["lower", "chữ thường"],
   ["upper", "CHỮ HOA"],
   ["trim", "cắt khoảng trắng"],
   ["strip_domain", "bỏ tên miền (CORP\\alice → alice)"],
-  ["basename", "lấy tên tệp cuối đường dẫn"]
+  ["basename", "lấy tên tệp cuối đường dẫn"],
+  ["null_dash", "coi \"-\" là rỗng"],
+  ["plus_to_space", "\"+\" thành dấu cách (IIS)"]
 ];
+
+/** Chọn một DANH SÁCH trường có thứ tự (ghép trường, nguồn dự phòng). */
+function ChonNhieuTruong({ label, help, value, options, onChange }) {
+  const ds = value ?? [];
+  return (
+    <div className="flex items-start gap-2 text-[11px]">
+      <span className="w-28 shrink-0 pt-1 text-slate-600">{label}</span>
+      <div className="flex-1 space-y-1">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {ds.map((x, i) => (
+            <span key={x} className="inline-flex items-center gap-1 rounded bg-white px-1.5 py-0.5 font-mono text-[10.5px] ring-1 ring-slate-200">
+              {i > 0 && <span className="text-slate-400">→</span>}{x}
+              <button type="button" onClick={() => onChange(ds.filter((y) => y !== x))}
+                      className="text-slate-400 hover:text-rose-600">×</button>
+            </span>
+          ))}
+          <select
+            value=""
+            onChange={(e) => e.target.value && onChange([...ds, e.target.value])}
+            className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[11px]"
+          >
+            <option value="">+ thêm trường</option>
+            {options.filter((o) => !ds.includes(o)).map((o) => (
+              <option key={o} value={o}>{o}</option>
+            ))}
+          </select>
+        </div>
+        <p className="text-[10px] text-slate-500">{help}</p>
+      </div>
+    </div>
+  );
+}
 
 function ChipDoTinCay({ muc, nguon }) {
   if (!muc) return null;
@@ -117,8 +160,9 @@ export function MappingTable({ fields, mapping, onChange, columns, deXuat }) {
                           // Chọn cột thời gian -> gợi ý luôn định dạng, vì
                           // thiếu `parse` là lỗi im lặng làm mất tính
                           // idempotent khi nạp lại.
+                          // Định dạng đoán từ giá trị mẫu đi trước iso8601.
                           parse: t === "timestamp" || t === "event_end"
-                            ? (m.parse || "iso8601") : undefined
+                            ? (m.parse || f.time_format || "auto") : undefined
                         });
                       }}
                       className="flex-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[12px] text-slate-800 outline-none focus:border-teal-500"
@@ -160,7 +204,7 @@ export function MappingTable({ fields, mapping, onChange, columns, deXuat }) {
                           dat(f.name, {
                             target: dx.target_column,
                             parse: dx.target_column === "timestamp"
-                              ? "iso8601" : undefined
+                              ? (f.time_format || "auto") : undefined
                           })
                         }
                         className="rounded bg-teal-50 px-1.5 py-0.5 text-[10px] text-teal-700 hover:bg-teal-100"
@@ -181,22 +225,67 @@ export function MappingTable({ fields, mapping, onChange, columns, deXuat }) {
               {/* Nâng cao */}
               {mo === f.name && m.target && (
                 <div className="mt-2.5 space-y-2 rounded-lg bg-slate-50 p-3">
-                  {laGio && (
-                    <label className="flex items-center gap-2 text-[11px]">
-                      <span className="w-28 shrink-0 text-slate-600">
-                        Định dạng giờ
-                      </span>
-                      <select
-                        value={m.parse ?? ""}
-                        onChange={(e) => dat(f.name, { parse: e.target.value || undefined })}
-                        className="flex-1 rounded border border-slate-200 bg-white px-2 py-1 text-[11px]"
-                      >
-                        {DINH_DANG_GIO.map(([v, t]) => (
-                          <option key={v} value={v}>{t}</option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
+                  {laGio && (() => {
+                    const tuNhap = m.parse && !TEN_GIO.has(m.parse);
+                    return (
+                      <>
+                        <label className="flex items-center gap-2 text-[11px]">
+                          <span className="w-28 shrink-0 text-slate-600">
+                            Định dạng giờ
+                          </span>
+                          <select
+                            value={tuNhap ? TU_NHAP : (m.parse ?? "")}
+                            onChange={(e) => {
+                              const v = e.target.value;
+                              dat(f.name, {
+                                parse: v === TU_NHAP ? "%Y-%m-%d %H:%M:%S" : (v || undefined)
+                              });
+                            }}
+                            className="flex-1 rounded border border-slate-200 bg-white px-2 py-1 text-[11px]"
+                          >
+                            {DINH_DANG_GIO.map(([v, t]) => (
+                              <option key={v} value={v}>{t}</option>
+                            ))}
+                          </select>
+                        </label>
+                        {tuNhap && (
+                          <label className="flex items-start gap-2 text-[11px]">
+                            <span className="w-28 shrink-0 pt-1 text-slate-600">strptime</span>
+                            <div className="flex-1">
+                              <input
+                                value={m.parse}
+                                onChange={(e) => dat(f.name, { parse: e.target.value })}
+                                className="w-full rounded border border-slate-200 bg-white px-2 py-1 font-mono text-[11px] outline-none focus:border-teal-500"
+                              />
+                              <p className="mt-0.5 text-[10px] text-slate-500">
+                                %Y năm · %m tháng · %d ngày · %H giờ · %M phút · %S giây ·
+                                %b tên tháng (Nov) · %p AM/PM · %z múi giờ (+0700)
+                              </p>
+                            </div>
+                          </label>
+                        )}
+                        <label className="flex items-start gap-2 text-[11px]">
+                          <span className="w-28 shrink-0 pt-1 text-slate-600">Múi giờ</span>
+                          <div className="flex-1">
+                            <input
+                              list="mui-gio-goi-y"
+                              value={m.timezone ?? ""}
+                              onChange={(e) => dat(f.name, { timezone: e.target.value || undefined })}
+                              placeholder="UTC"
+                              className="w-full rounded border border-slate-200 bg-white px-2 py-1 font-mono text-[11px] outline-none focus:border-teal-500"
+                            />
+                            <datalist id="mui-gio-goi-y">
+                              {MUI_GIO_GOI_Y.map((z) => <option key={z} value={z} />)}
+                            </datalist>
+                            <p className="mt-0.5 text-[10px] text-slate-500">
+                              Chỉ áp cho giờ KHÔNG kèm múi. Máy đặt giờ Việt Nam
+                              mà để UTC thì sự kiện lệch 7 tiếng.
+                            </p>
+                          </div>
+                        </label>
+                      </>
+                    );
+                  })()}
 
                   <div className="flex items-start gap-2 text-[11px]">
                     <span className="w-28 shrink-0 pt-1 text-slate-600">
@@ -229,6 +318,21 @@ export function MappingTable({ fields, mapping, onChange, columns, deXuat }) {
                       })}
                     </div>
                   </div>
+
+                  <ChonNhieuTruong
+                    label="Ghép thêm trường"
+                    help={`Nối giá trị bằng dấu cách theo thứ tự — vd ${f.name} + time cho FortiGate (date và time tách rời). Định dạng giờ áp lên chuỗi đã ghép.`}
+                    value={m.concat_with}
+                    options={fields.map((x) => x.name).filter((x) => x !== f.name)}
+                    onChange={(v) => dat(f.name, { concat_with: v })}
+                  />
+                  <ChonNhieuTruong
+                    label="Trống thì lấy từ"
+                    help="Trường này rỗng hoặc không đọc được thì thử lần lượt các trường sau (dùng cùng biến đổi / định dạng giờ). Vd eventtime → date."
+                    value={m.fallback}
+                    options={fields.map((x) => x.name).filter((x) => x !== f.name)}
+                    onChange={(v) => dat(f.name, { fallback: v })}
+                  />
 
                   <label className="flex items-start gap-2 text-[11px]">
                     <span className="w-28 shrink-0 pt-1 text-slate-600">
@@ -274,6 +378,9 @@ export function toBuildFields(mapping) {
         target_column: v.target,
         transform: v.transform ?? [],
         parse: v.parse || null,
+        timezone: v.timezone || null,
+        concat_with: v.concat_with ?? [],
+        fallback: v.fallback ?? [],
         lookup,
         default: Object.keys(lookup).length ? "unknown" : null
       };

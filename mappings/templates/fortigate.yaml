@@ -1,0 +1,145 @@
+# Fortinet FortiGate — syslog dạng key=value (FortiOS 5.x → 7.x).
+#
+# Kiểm trên log thật của bộ test elastic/integrations (fortinet_fortigate):
+# traffic, utm (ips, webfilter, app-ctrl, dns, ssl), event (system, vpn, user).
+#
+# Ba điều về FortiGate mà mẫu này xử lý sẵn:
+#   1. Thời gian: bản mới có `eventtime` (epoch NANO giây, 19 chữ số — múi giờ
+#      không quan trọng); bản cũ chỉ có `date` + `time` (+ `tz` nếu bật).
+#      Nên `timestamp` thử lần lượt ba cách (xem `fallback`).
+#   2. Tường lửa GHI LẠI kết nối của máy khác: tên thiết bị (`devname`) vào
+#      `observer_host`, KHÔNG vào `host_name`.
+#   3. Dòng có thể có tiền tố syslog `<189>` hoặc RFC 5424 `<165>1 ... - - - -`.
+#
+# ĐỔI `timezone` ở tầng cuối nếu FortiGate của bạn không bật `tz` và không có
+# `eventtime` (FortiOS cũ) — ví dụ "Asia/Ho_Chi_Minh".
+
+id: fortigate
+version: 1
+display_name: "Fortinet FortiGate (syslog key=value)"
+
+observer:
+  vendor: Fortinet
+  product: FortiGate
+  type: firewall
+
+parse:
+  format: text
+  patterns:
+    - name: fortigate_kv
+      regex: '^(?:<\d{1,3}>\s*)?(?:1\s+\S+\s+(?P<syslog_host>\S+)\s+\S+\s+\S+\s+\S+\s+\S+\s+)?(?:\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2}\s+(?P<relay_host>\S+)\s+)?(?P<kv>[A-Za-z_][\w.\-]*=.*)$'
+  kv_fields: [kv]
+  kv_sep: quoted          # giá trị có dấu cách nằm trong ngoặc kép: devname="FGT 60F"
+  on_no_match: keep_unparsed
+
+map:
+  timestamp:
+    from: eventtime
+    parse: epoch          # tự nhận giây / nano giây theo số chữ số
+    fallback:
+      concat: [date, "'T'", time, tz]       # 2020-04-23T12:17:48-0500
+      parse: iso8601
+      fallback:
+        concat: [date, "' '", time]
+        parse: "%Y-%m-%d %H:%M:%S"
+        timezone: UTC                       # [ĐỔI] múi giờ của thiết bị
+
+  observer_host: {from: devname, fallback: {from: syslog_host, fallback: {from: relay_host}}}
+  # FortiGate biết tên máy nguồn khi bật device detection (`srcname`).
+  host_name: {from: srcname, transform: [lower]}
+
+  event_code: {from: logid, fallback: {from: log_id}}
+  event_kind:
+    rules:
+      - {when: "type == traffic", then: flow}
+      - {when: "type == utm", then: alert}
+      - {else: event}
+  event_category:
+    rules:
+      - {when: "logdesc contains login", then: authentication}
+      - {when: "logdesc contains Login", then: authentication}
+      - {when: "logdesc contains logon", then: authentication}
+      - {when: "desc contains login", then: authentication}
+      - {when: "subtype == user", then: authentication}
+      - {when: "action startswith ssl-login", then: authentication}
+      - {when: "type == traffic", then: network}
+      - {when: "subtype == ips", then: intrusion_detection}
+      - {when: "subtype == anomaly", then: intrusion_detection}
+      # Lọc web / diệt virus trên TƯỜNG LỬA không phải "web" (ECS: log máy chủ
+      # web) hay "file" — là kiểm soát an ninh trên lưu lượng mạng (đo B9).
+      - {when: "type == utm", then: network}
+      - {when: "logdesc contains changed", then: configuration}
+      - {when: "logdesc contains configured", then: configuration}
+      - {else: ""}
+  event_action: {from: action, transform: [lower], fallback: {from: eventtype}}
+  event_outcome:
+    rules:
+      - {when: "action in [deny, blocked, block, dropped, ssl-login-fail, login-failed]", then: failure}
+      - {when: "logdesc contains failed", then: failure}
+      - {when: "status == failed", then: failure}
+      - {when: "status == failure", then: failure}
+      - {when: "action in [accept, allow, allowed, pass, passthrough, close, timeout, client-rst, server-rst, ssl-login-success, tunnel-up, login]", then: success}
+      - {when: "status == success", then: success}
+      - {else: ""}
+
+  user_name: {from: user, transform: [null_dash, strip_domain, lower]}   # null_dash: "n/a" = rỗng
+  # `group` là NHÓM người dùng, không phải miền (đo B9) — để ở extra_fields.
+
+  source_ip:        {from: srcip, fallback: {from: remip}}
+  source_port:      {from: srcport, fallback: {from: remport}}
+  destination_ip:   {from: dstip, fallback: {from: locip}}
+  destination_port: {from: dstport, fallback: {from: locport}}
+  network_transport:
+    from: proto
+    lookup: {"6": tcp, "17": udp, "1": icmp, "58": icmp}
+    default: ""
+  network_protocol: {from: service, transform: [lower], fallback: {from: app, transform: [lower]}}
+  # Chiều kết nối suy từ VAI TRÒ hai interface (lan/wan/dmz) như Elastic;
+  # không có thì dùng cột direction của log UTM.
+  network_direction:
+    concat: [srcintfrole, "'/'", dstintfrole]
+    lookup: {"lan/wan": outbound, "dmz/wan": outbound, "wan/lan": inbound, "wan/dmz": inbound,
+             "lan/lan": internal, "lan/dmz": internal, "dmz/lan": internal, "dmz/dmz": internal,
+             "wan/wan": external}
+    default: ""
+    fallback:
+      from: direction
+      lookup: {incoming: inbound, outgoing: outbound, inbound: inbound, outbound: outbound}
+      default: ""
+  network_duration:    {from: duration}
+  source_bytes:        {from: sentbyte}
+  destination_bytes:   {from: rcvdbyte}
+  source_packets:      {from: sentpkt}
+  destination_packets: {from: rcvdpkt}
+
+  url_domain: {from: hostname}
+  # B12: log DNS (qname) và kiểm tra SSL (sni) có cột riêng.
+  dns_question_name: {from: qname}
+  tls_server_name: {from: sni}
+  url_path:   {from: url}
+
+  # IPS: tên chữ ký; webfilter: tên danh mục; traffic: tên chính sách.
+  rule_name: {from: attack, fallback: {from: catdesc, fallback: {from: policyname}}}
+  rule_severity:
+    from: severity
+    lookup: {critical: critical, high: high, medium: medium, low: low, info: informational}
+    default: ""
+    fallback:
+      from: level
+      lookup: {emergency: critical, alert: critical, critical: critical, error: high,
+               warning: medium, notice: low, information: informational, debug: informational}
+      default: ""
+
+  message: {from: msg, fallback: {from: logdesc, fallback: {from: desc, fallback: {from: _raw}}}}
+
+extra_fields: {mode: rest, prefix: "fgt."}
+
+event_id:
+  strategy: hash
+  fields: [timestamp, observer_host, event_code, source_ip, source_port,
+           destination_ip, destination_port, message]
+
+quality:
+  - {check: parse_rate, threshold: 0.90, severity: error}
+  - {check: fill_rate, column: observer_host, threshold: 0.80, severity: warn}
+  - {check: enum_closed, column: event_outcome, values: [success, failure, ""], severity: error}

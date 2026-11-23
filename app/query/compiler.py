@@ -91,11 +91,22 @@ def _lit(value) -> exp.Expression:
     return exp.Literal.string(str(value))
 
 
+def _is_ip(col: CatalogColumn | None) -> bool:
+    return bool(col) and ("IPv4" in col.ch_type or "IPv6" in col.ch_type)
+
+
+def _ip_str(e: exp.Expression) -> exp.Expression:
+    """IP (kiểu IPv6) ra chữ; IPv4 bỏ tiền tố ::ffff: — khớp schema.ip_sql()."""
+    return exp.Anonymous(this="replaceRegexpOne", expressions=[
+        exp.Anonymous(this="toString", expressions=[e]),
+        exp.Literal.string("^::ffff:"), exp.Literal.string("")])
+
+
 def _col_expr(col: CatalogColumn, name: str) -> exp.Expression:
-    """Biểu thức đọc cột. IPv4 đổi sang chuỗi để JSON và biểu đồ dùng được."""
+    """Biểu thức đọc cột. IP đổi sang chuỗi để JSON và biểu đồ dùng được."""
     e = exp.column(name)
-    if col and "IPv4" in col.ch_type:
-        return exp.Anonymous(this="IPv4NumToString", expressions=[e])
+    if _is_ip(col):
+        return _ip_str(e)
     return e
 
 
@@ -132,7 +143,7 @@ def _filter_expr(f: Filter, cat: SchemaCatalog, table: str) -> exp.Expression:
             f"cột '{f.field}' (vai trò {col.role}) không dùng được phép lọc "
             f"'{f.op}'; chỉ nhận: {list(col.filter_ops)}")
 
-    is_ip = "IPv4" in col.ch_type
+    is_ip = _is_ip(col)
     left = exp.column(f.field)
 
     if f.op == "is_empty":
@@ -143,15 +154,15 @@ def _filter_expr(f: Filter, cat: SchemaCatalog, table: str) -> exp.Expression:
                 else exp.NEQ(this=left, expression=exp.Literal.string("")))
 
     if f.op == "cidr":
-        # isIPAddressInRange nhận chuỗi, nên phải đổi IPv4 sang chuỗi trước.
+        # isIPAddressInRange nhận chuỗi; IPv4 phải bỏ ::ffff: thì mới khớp
+        # dải 10.0.0.0/8.
         return exp.Anonymous(this="isIPAddressInRange", expressions=[
-            exp.Anonymous(this="IPv4NumToString", expressions=[left]),
-            exp.Literal.string(str(f.value))])
+            _ip_str(left), exp.Literal.string(str(f.value))])
 
     if f.op in {"in", "not_in"}:
         items = [_lit(_coerce(col, v)) for v in f.value]
         if is_ip:
-            items = [exp.Anonymous(this="toIPv4", expressions=[i]) for i in items]
+            items = [exp.Anonymous(this="toIPv6", expressions=[i]) for i in items]
         node = exp.In(this=left, expressions=items)
         return exp.Not(this=node) if f.op == "not_in" else node
 
@@ -168,7 +179,7 @@ def _filter_expr(f: Filter, cat: SchemaCatalog, table: str) -> exp.Expression:
 
     right = _lit(_coerce(col, f.value))
     if is_ip:
-        right = exp.Anonymous(this="toIPv4", expressions=[right])
+        right = exp.Anonymous(this="toIPv6", expressions=[right])
     cmp = {"eq": exp.EQ, "neq": exp.NEQ, "gt": exp.GT,
            "gte": exp.GTE, "lt": exp.LT, "lte": exp.LTE}[f.op]
     return cmp(this=left, expression=right)

@@ -1,0 +1,96 @@
+# Suricata EVE JSON (eve.json) — alert, dns, http, tls, flow, fileinfo, ssh.
+#
+# Kiểm trên log thật của bộ test elastic/integrations (suricata/eve).
+#
+# Một file eve.json trộn nhiều loại bản ghi (`event_type`). Mẫu này đưa mọi
+# loại về cùng bộ cột: IP/cổng ở cấp ngoài cùng; phần riêng (alert.*, dns.*,
+# http.*, tls.*) vào cột tương ứng hoặc extra_fields.
+#
+# Suricata severity: 1 = cao, 2 = vừa, 3 = thấp (NGƯỢC chiều với syslog).
+
+id: suricata_eve
+version: 1
+display_name: "Suricata EVE JSON"
+
+observer:
+  vendor: OISF
+  product: Suricata
+  type: ids
+
+parse:
+  format: jsonl
+
+derive:
+  # SNI có thể kết thúc bằng dấu chấm của FQDN ("icloud.com.") — bỏ như Elastic.
+  - {from: tls.sni, regex: '^(?P<sni_name>.*?)\.?$'}
+
+map:
+  timestamp: {from: timestamp, parse: iso8601}     # 2018-10-03T14:42:44.836744+0000
+  observer_host: {from: host, fallback: {from: in_iface}}
+
+  event_kind:
+    rules:
+      - {when: "event_type == alert", then: alert}
+      - {when: "event_type == flow", then: flow}
+      - {else: event}
+  event_category:
+    from: event_type
+    lookup: {alert: intrusion_detection, anomaly: intrusion_detection, drop: intrusion_detection,
+             dns: network, flow: network, netflow: network, tls: network, ssh: network,
+             smb: network, rdp: network, dhcp: network, http: web, fileinfo: file}
+    default: ""
+  event_action: {from: event_type}
+  event_code: {from: alert.signature_id}
+  event_outcome:
+    from: alert.action
+    lookup: {allowed: success, blocked: failure}
+    default: ""
+
+  rule_name: {from: alert.signature}
+  rule_severity:
+    from: alert.severity
+    lookup: {"1": high, "2": medium, "3": low, "4": informational}
+    default: ""
+
+  source_ip:        {from: src_ip}
+  source_port:      {from: src_port}
+  destination_ip:   {from: dest_ip}
+  destination_port: {from: dest_port}
+  network_transport:
+    from: proto
+    lookup: {TCP: tcp, UDP: udp, ICMP: icmp, IPv6-ICMP: icmp, tcp: tcp, udp: udp, icmp: icmp}
+    default: ""
+  network_protocol: {from: app_proto, transform: [lower], fallback: {from: event_type}}
+  network_connection_state: {from: flow.state}
+  source_bytes:        {from: flow.bytes_toserver}
+  destination_bytes:   {from: flow.bytes_toclient}
+  source_packets:      {from: flow.pkts_toserver}
+  destination_packets: {from: flow.pkts_toclient}
+
+  http_method: {from: http.http_method, transform: [upper]}
+  http_response_status_code: {from: http.status}
+  url_path: {from: http.url}
+  user_agent: {from: http.http_user_agent}
+  # B12: tên miền HTTP, SNI và tên DNS mỗi thứ một cột (trước đây chung url_domain).
+  url_domain: {from: http.hostname}
+  tls_server_name: {from: sni_name, transform: [lower]}
+  dns_question_name:
+    from: dns.rrname
+    fallback: {from: dns.queries.0.rrname}     # EVE dns v3: mảng queries
+
+  file_path: {from: fileinfo.filename}
+  file_hash_sha256: {from: fileinfo.sha256}
+
+  message: {from: alert.signature, fallback: {from: _raw}}
+
+extra_fields: {mode: rest, prefix: "suricata."}
+
+event_id:
+  strategy: hash
+  fields: [timestamp, event_action, source_ip, source_port, destination_ip,
+           destination_port, event_code, message]
+
+quality:
+  - {check: parse_rate, threshold: 0.95, severity: error}
+  - {check: enum_closed, column: rule_severity,
+     values: [high, medium, low, informational, ""], severity: error}

@@ -27,6 +27,7 @@ dependencies = [
     "pyotp>=2.9,<3",
     "cryptography>=44",
     "qrcode>=8",
+    "python-evtx>=0.8.1",
 ]
 
 [dependency-groups]

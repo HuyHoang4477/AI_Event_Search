@@ -2,8 +2,8 @@
 
     uv run python -m app.data.seed_templates
 
-Bốn nguồn đang chạy trong hệ thống được đưa thẳng vào thư viện mẫu, cộng một
-mẫu TRỐNG có chú thích đầy đủ.
+Bốn nguồn đang chạy trong hệ thống (mappings/sources/), mười lăm mẫu thiết bị /
+dịch vụ phổ biến (mappings/templates/), cộng một mẫu TRỐNG có chú thích đầy đủ.
 
 Vì sao cần: một màn hình trống kèm ô nhập YAML thì không ai biết bắt đầu từ
 đâu. Nhưng một mẫu **đang chạy thật** thì vừa là tài liệu vừa là bằng chứng —
@@ -33,6 +33,57 @@ MO_TA = {
                      "Nguồn JSONL — không cần regex vì trường đã có sẵn tên. "
                      "Ví dụ tốt nhất để xem cách dùng `lookup` đổi mã sự kiện "
                      "thành kết quả (4625 -> failure, 4624 -> success)."),
+    # ── Thiết bị phổ biến (mappings/templates/) — kiểm trên log thật của
+    #    bộ test elastic/integrations ─────────────────────────────────────
+    "fortigate": ("Fortinet FortiGate",
+                  "Syslog key=value, FortiOS 5→7. Tự đọc eventtime (nano giây) "
+                  "hoặc date+time+tz. Traffic, UTM (IPS, webfilter), VPN, đăng "
+                  "nhập quản trị. Bóc được 98,6% log thật."),
+    "cisco_asa": ("Cisco ASA / FTD",
+                  "Syslog %ASA-x-xxxxxx. Bóc IP/cổng cho các mã chặn, kết nối, "
+                  "AAA, đăng nhập, URL — đúng CHIỀU kết nối outbound. Bóc được "
+                  "99,2% log thật."),
+    "sysmon": ("Microsoft Sysmon (JSON)",
+               "Winlogbeat hoặc NXLog. Tiến trình, kết nối mạng (cả IPv6), DNS, "
+               "file, registry; tách SHA256 từ Hashes. Bóc được 100% log thật."),
+    "aws_cloudtrail": ("AWS CloudTrail",
+                       "JSON từ S3 ({\"Records\": [...]}) hoặc JSONL. Đăng nhập "
+                       "console, AssumeRole, tạo user/khoá, StopLogging."),
+    "windows_security": ("Windows Security (JSON / XML / .evtx)",
+                         "Một mẫu cho Winlogbeat, NXLog, Event Viewer XML và file "
+                         ".evtx. Đăng nhập 4624/4625 (kèm lý do hỏng), Kerberos, "
+                         "khoá tài khoản, thêm vào nhóm admin, tạo tiến trình, "
+                         "tác vụ lịch, xoá nhật ký 1102. Bóc 97,4% log thật."),
+    "suricata_eve": ("Suricata EVE JSON",
+                     "alert, dns, http, tls, flow, fileinfo trong cùng eve.json. "
+                     "Severity 1 = cao. Bóc 100% log thật."),
+    "zeek_json": ("Zeek JSON (conn / dns / http)",
+                  "Tự nhận loại log khi file không có _path. conn_state S0/REJ "
+                  "để phát hiện quét cổng. Bóc 100% log thật."),
+    "paloalto": ("Palo Alto PAN-OS (syslog CSV)",
+                 "TRAFFIC, THREAT, GLOBALPROTECT, AUTHENTICATION, CONFIG, audit "
+                 "Panorama — mỗi loại một bố cục cột. Bóc 100% log thật."),
+    "linux_auditd": ("Linux auditd (audit.log)",
+                     "Đăng nhập, PAM, tạo user/nhóm, SYSCALL/EXECVE, đổi cấu hình "
+                     "audit. Đọc cả bản enriched. Đúng 100% so với Elastic."),
+    "iis_w3c": ("Microsoft IIS / Exchange (W3C)",
+                "Một regex phủ mọi bố cục cột (IIS luôn ghi theo thứ tự W3C); bỏ "
+                "dòng #Fields. Đúng 100% so với Elastic."),
+    "nginx_access": ("Nginx access log",
+                     "combined + X-Forwarded-For; source.ip là IP công cộng đầu "
+                     "tiên trong chuỗi proxy. Đúng 100% so với Elastic."),
+    "entra_signin": ("Microsoft Entra ID (Azure AD) sign-in",
+                     "Event Hub hoặc Graph API. Mã AADSTS -> lý do hỏng "
+                     "(50126 sai mật khẩu, 50034 không có user). Đúng 100%."),
+    "o365_audit": ("Microsoft 365 Unified Audit Log",
+                   "Azure AD, Exchange, SharePoint/OneDrive. ClientIP kèm cổng, "
+                   "User-Agent trong ExtendedProperties. Đúng 99,8%."),
+    "okta_system": ("Okta System Log",
+                    "Phiên, xác thực, MFA, thay đổi user/nhóm/chính sách. "
+                    "Đúng 100% so với Elastic."),
+    "k8s_audit": ("Kubernetes audit log",
+                  "kube-apiserver, AKS (properties.log), GKE (protoPayload). "
+                  "exec vào pod, đọc secret, tạo ClusterRoleBinding."),
     "pfsense_fw": ("Tường lửa pfSense (syslog + key=value)",
                    "Nguồn do KHÁCH HÀNG tự nạp, hệ thống chưa từng thấy trước "
                    "đó. Ánh xạ được 11/14 trường mà không sửa dòng Python "
@@ -130,7 +181,9 @@ def main() -> int:
             "Bắt đầu từ đây nếu nguồn của bạn chưa giống mẫu nào. Mọi bước "
             "đều có chú thích.", MAU_TRONG)]
 
-    for f in sorted(MAPPINGS.glob("*.yaml")):
+    from app.data.mapping.templates import template_files
+
+    for f in template_files():
         ten, mo_ta = MO_TA.get(f.stem, (f.stem, "Quy tắc đang chạy thật."))
         mau.append((f.stem, ten, mo_ta, f.read_text(encoding="utf-8")))
 

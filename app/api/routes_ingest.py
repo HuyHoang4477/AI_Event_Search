@@ -38,6 +38,7 @@ KẾ quy tắc, không tham gia vào giai đoạn THỰC THI.
 
 from __future__ import annotations
 
+from app.data.mapping.engine import split_lines
 import re
 import hashlib
 import pathlib
@@ -75,23 +76,32 @@ def _doc_sample(text: str) -> str:
                 break
             start = pos
             value, pos = decoder.raw_decode(source, pos)
-            if isinstance(value, list):
-                values = [
-                    json.dumps(item, ensure_ascii=False, separators=(",", ":"))
-                    for item in value if isinstance(item, dict)
-                ]
-            elif isinstance(value, dict):
+            # ĐÃ VẤP: vỏ bọc `{"Records": [...]}` (CloudTrail từ S3) hay
+            # `{"events": [...]}` từng bị giữ nguyên thành MỘT bản ghi khổng lồ,
+            # vượt giới hạn -> bị bỏ -> rơi xuống nhánh cắt 500 dòng đầu ->
+            # JSON gãy giữa chừng. Bóc vỏ, rồi thêm TỪNG bản ghi tới giới hạn.
+            from app.data.mapping.engine import unwrap_records
+            items = unwrap_records(value)
+            if len(items) == 1 and items[0] is value and isinstance(value, dict):
                 values = [source[start:pos]]
             else:
-                values = []
-            if sum(len(x) + 1 for x in records + values) > MAX_SAMPLE_CHARS:
+                values = [json.dumps(item, ensure_ascii=False, separators=(",", ":"))
+                          for item in items if isinstance(item, dict)]
+            size = sum(len(x) + 1 for x in records)
+            full = False
+            for v in values:
+                if size + len(v) + 1 > MAX_SAMPLE_CHARS and records:
+                    full = True
+                    break
+                records.append(v)
+                size += len(v) + 1
+            if full:
                 break
-            records.extend(values)
         if records:
             return "\n".join(records)
     except json.JSONDecodeError:
         pass
-    return "\n".join(text.splitlines()[:MAX_PREVIEW_LINES])
+    return "\n".join(split_lines(text)[:MAX_PREVIEW_LINES])
 
 
 def _load_rule(yaml_text: str) -> spec.MappingRule:
@@ -156,6 +166,16 @@ def _text_from_upload(file: UploadFile) -> str:
 # BƯỚC 1 — phân tích file mẫu, soạn quy tắc nháp
 # ══════════════════════════════════════════════════════════════════════
 
+def _match_templates(sample: str) -> list[dict]:
+    """Gợi ý mẫu dựng sẵn — lỗi ở đây KHÔNG được làm hỏng bước phân tích."""
+    try:
+        from app.data.mapping import templates
+        return templates.match(sample)
+    except Exception as e:  # noqa: BLE001
+        log.warning("mapping.template_match.failed error=%s", e)
+        return []
+
+
 @router.post("/analyze")
 async def analyze(file: UploadFile = File(...),
                   source_key: str = Form("nguon_moi"),
@@ -166,8 +186,8 @@ async def analyze(file: UploadFile = File(...),
     sample = _doc_sample(text)
     log.info("mapping.analyze.start tenant=%s filename=%s total_lines=%d "
              "sample_lines=%d sample_bytes=%d", user.tenant_id,
-             file.filename or "(không tên)", len(text.splitlines()),
-             len(sample.splitlines()), len(sample.encode("utf-8")))
+             file.filename or "(không tên)", len(split_lines(text)),
+             len(split_lines(sample)), len(sample.encode("utf-8")))
     det = detect.detect(sample)
     log.info("mapping.analyze.result tenant=%s filename=%s format=%s pattern=%s "
              "match_rate=%.4f fields=%d mapped=%d unmapped=%d fields_names=%s",
@@ -176,29 +196,22 @@ async def analyze(file: UploadFile = File(...),
              len(det.mapped), len(det.unmapped),
              [f.name for f in det.fields])
 
+    sample = _doc_sample(text)
     return {
         "file_name": file.filename,
         "encoding": decoded.encoding,
         "compression": decoded.compression,
         "inner_name": decoded.inner_name,
         "notes": decoded.notes or [],
-        "format": det.format,
-        "pattern_name": det.pattern_name,
-        "match_rate": round(det.match_rate, 4),
-        "line_count": det.line_count,
-        "fields": [
-            {"name": f.name, "type": f.inferred_type,
-             "fill_rate": round(f.fill_rate, 3),
-             "distinct": f.distinct_count,
-             "samples": f.samples[:3],
-             "suggested_column": f.suggested_column}
-            for f in det.fields],
-        "mapped_count": len(det.mapped),
-        "unmapped_count": len(det.unmapped),
+        # Kết quả dò: DÙNG CHUNG với /api/mapping/infer-pattern (detect.py).
+        **detect.detection_payload(det),
         # Quy tắc NHÁP — người dùng sửa rồi mới nạp. Đây là chỗ tiết kiệm công
         # nhất: không ai phải viết YAML từ số không.
         "draft_yaml": detect.draft_yaml(det, source_key),
-        "sample_text": _doc_sample(text),
+        "sample_text": sample,
+        # Mẫu dựng sẵn khớp với file này (FortiGate, Cisco ASA, Sysmon...).
+        # Chạy trên đoạn mẫu đã giới hạn, không chạy trên cả file 20 MB.
+        "template_matches": _match_templates(sample),
     }
 
 
@@ -225,7 +238,7 @@ def dry_run(req: DryRunRequest,
     """
     rule = _load_rule(req.yaml)
     _check_key(rule)
-    lines = req.sample_text.splitlines()
+    lines = split_lines(req.sample_text)
     log.info("mapping.dry_run.start tenant=%s source=%s format=%s lines=%d "
              "year_hint=%s", user.tenant_id, rule.id, rule.parse.format,
              len(lines), req.year_hint)
@@ -245,6 +258,9 @@ def dry_run(req: DryRunRequest,
         "rows_unparsed": r.rows_unparsed,
         "parse_rate": round(r.parse_rate, 4),
         "pattern_hits": r.pattern_hits,
+        "cast_failures": r.cast_failures,
+        # B14: lệch so với mức bình thường của nguồn này (nếu đã có lịch sử)
+        "drift": r.drift,
         "unparsed_samples": r.unparsed_samples,
         "quality": r.quality, "blocking": r.blocking,
         "preview": r.preview, "error": r.error,
@@ -323,7 +339,7 @@ async def impact(file: UploadFile = File(...), yaml: str = Form(...),
     _check_key(rule)
     text = _text_from_upload(file)
     rows, _unparsed, _st = pipeline.map_rows(
-        rule, text.splitlines(), user.tenant_id, year_hint)
+        rule, split_lines(text), user.tenant_id, year_hint)
     try:
         client = pipeline.admin_client()
         months = pipeline.month_impact(rows, user.tenant_id, rule.id, client)
@@ -357,14 +373,14 @@ async def commit(file: UploadFile = File(...), yaml: str = Form(...),
     text = _text_from_upload(file)
     log.info("mapping.commit.start tenant=%s filename=%s source=%s format=%s "
              "lines=%d year_hint=%s", user.tenant_id, file.filename or "(không tên)",
-             rule.id, rule.parse.format, len(text.splitlines()), year_hint)
+             rule.id, rule.parse.format, len(split_lines(text)), year_hint)
 
     try:
         client = pipeline.admin_client()
     except Exception as e:  # noqa: BLE001
         raise HTTPException(503, f"Không kết nối được ClickHouse: {str(e)[:200]}") from None
 
-    r = pipeline.ingest(rule=rule, data=text.splitlines(),
+    r = pipeline.ingest(rule=rule, data=split_lines(text),
                         tenant=user.tenant_id, client=client,
                         year_hint=year_hint, input_label=file.filename or "",
                         replace_partitions=(mode == "replace"),
@@ -389,7 +405,7 @@ async def commit(file: UploadFile = File(...), yaml: str = Form(...),
             "rows_skipped_duplicate": r.rows_skipped_duplicate,
             "parse_rate": round(r.parse_rate, 4),
             "partitions_replaced": r.partitions if mode == "replace" else [],
-            "quality": r.quality, "job_id": r.job_id}
+            "quality": r.quality, "job_id": r.job_id, "drift": r.drift}
 
 
 # ══════════════════════════════════════════════════════════════════════

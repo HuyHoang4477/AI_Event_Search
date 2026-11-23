@@ -105,8 +105,8 @@ def drilldown(run_id: str, req: DrilldownRequest,
         if col is None:
             continue
         v = req.row[dim]
-        if "IPv4" in col.ch_type:
-            conds.append(f"IPv4NumToString({dim}) = {_quote(v)}")
+        if "IPv4" in col.ch_type or "IPv6" in col.ch_type:
+            conds.append(f"{dim} = toIPv6({_quote(v)})")
         else:
             conds.append(f"{dim} = {_quote(v)}")
 

@@ -170,6 +170,12 @@ export async function listSessions(limit = 30) {
 
 /* ─── Nguon du lieu ────────────────────────────────────────────────── */
 
+/** Sức khoẻ nguồn (B14): tỉ lệ bóc tụt, cột rỗng dần, agent sống mà hết sự kiện. */
+export async function sourcesHealth() {
+  const { data } = await apiClient.get("/api/sources/health");
+  return data.items ?? [];
+}
+
 export async function listSources() {
   const { data } = await apiClient.get("/api/sources");
   return data.items ?? [];
@@ -325,6 +331,20 @@ export async function commitIngest(file, yaml, mode = "replace") {
 
 export async function mappingColumns() {
   const { data } = await apiClient.get("/api/mapping/columns");
+  return data;
+}
+
+/** Log text chưa có mẫu: suy ra regex bóc trường (useAi: AI đặt tên, đã kiểm trên mẫu). */
+export async function inferPattern(sampleText, useAi) {
+  const { data } = await apiClient.post("/api/mapping/infer-pattern", {
+    sample_text: sampleText, use_ai: !!useAi
+  });
+  return data;
+}
+
+/** Trường bộ máy nạp sẽ thấy sau khi đổi cách bóc (derive, multiline). */
+export async function previewFields(payload) {
+  const { data } = await apiClient.post("/api/mapping/preview-fields", payload);
   return data;
 }
 

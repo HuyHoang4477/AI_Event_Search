@@ -1,0 +1,72 @@
+# Nginx access log — định dạng `combined` (mặc định) và các biến thể hay gặp.
+#
+# Kiểm trên log thật của bộ test elastic/integrations (nginx/access).
+#
+# Biến thể:
+#   - địa chỉ là DANH SÁCH "10.0.0.2, 10.0.0.1, 67.43.156.14" (module real_ip /
+#     X-Forwarded-For) -> source.ip = IP CÔNG CỘNG đầu tiên (máy khách gốc)
+#   - "$http_x_forwarded_for" trong ngoặc kép ĐẦU dòng (CloudFront / ELB)
+#   - thêm "$http_x_forwarded_for" ở CUỐI dòng
+#   - địa chỉ IPv6, "unix:" (socket), request rỗng "" (máy quét)
+# Câu hỏi điều tra: IP nào quét đường dẫn (nhiều 404), ai gọi /wp-login.php,
+# /.env, /phpmyadmin; User-Agent của công cụ quét (sqlmap, nikto, WPScan).
+
+id: nginx_access
+version: 1
+display_name: "Nginx access log (combined)"
+
+observer:
+  vendor: Nginx
+  product: nginx
+  type: webserver
+
+parse:
+  format: text
+  patterns:
+    - name: combined
+      regex: '^(?:"(?P<xff_head>[^"]*)"\s+)?(?P<addr>[^\s,]+(?:,\s*[^\s,]+)*)\s+(?P<ident>\S+)\s+(?P<remote_user>\S+)\s+\[(?P<ts>[^\]]+)\]\s+"(?P<request>(?:[^"\\]|\\.)*)"\s+(?P<status>\d{3})\s+(?P<bytes>\d+|-)(?:\s+"(?P<referer>(?:[^"\\]|\\.)*)"\s+"(?P<ua>(?:[^"\\]|\\.)*)")?(?:\s+"(?P<xff_tail>[^"]*)")?(?:\s+(?P<extra>.*))?$'
+  on_no_match: keep_unparsed
+
+derive:
+  # "GET /path?q=1 HTTP/1.1"
+  - {from: request, regex: '^(?P<method>[A-Z]+)\s+(?P<url>\S+)(?:\s+HTTP/(?P<http_version>[\d.]+))?$'}
+  - {from: url, regex: '^(?P<url_path>[^?#]*)(?:\?(?P<url_q>[^#]*))?'}
+
+map:
+  timestamp: {from: ts, parse: apache_clf}
+
+  # Danh sách địa chỉ: IP CÔNG CỘNG đầu tiên là máy khách gốc (IP nội bộ phía
+  # trước là proxy / cân bằng tải) — như Elastic.
+  source_ip:
+    from: xff_head
+    transform: [first_public_ip]
+    fallback: {from: addr, transform: [first_public_ip]}
+  user_name: {from: remote_user, transform: [null_dash]}
+  http_method: {from: method}
+  url_path: {from: url_path}
+  url_query: {from: url_q}
+  http_response_status_code: {from: status}
+  destination_bytes: {from: bytes}
+  user_agent: {from: ua, transform: [null_dash]}
+
+  event_kind: {const: event}
+  event_category: {const: web}
+  event_action: {const: access}
+  event_outcome:
+    rules:
+      - {when: "status startswith 1", then: success}
+      - {when: "status startswith 2", then: success}
+      - {when: "status startswith 3", then: success}
+      - {when: "status startswith 4", then: failure}
+      - {when: "status startswith 5", then: failure}
+      - {else: ""}
+  message: {from: _raw}
+
+extra_fields: {mode: rest, prefix: "nginx."}
+
+event_id:
+  strategy: hash
+  fields: [timestamp, source_ip, url_path, http_response_status_code, message]
+
+quality:
+  - {check: parse_rate, threshold: 0.95, severity: error}

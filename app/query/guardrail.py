@@ -205,6 +205,8 @@ ALLOWED_FUNCS = {
     "tostartofhour", "tostartofday", "tostartofinterval", "toyyyymm",
     "datediff", "greatest", "least", "ifnull", "coalesce", "if", "multiif",
     "ipv4numtostring", "toipv4", "isipaddressinrange",
+    # B12: cột IP là IPv6 — đọc ra chữ bằng replaceRegexpOne(toString(ip), ...)
+    "toipv6", "ipv6numtostring", "replaceregexpone", "regexpreplace",
     "tostring", "todatetime", "todatetime64", "touint16", "touint32", "touint64",
     "positioncaseinsensitive", "startswith", "lower", "upper", "trim",
     "arraydistinct", "arrayflatten",

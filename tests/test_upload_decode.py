@@ -66,4 +66,11 @@ def test_zip_hong_va_nhi_phan():
     with pytest.raises(UploadError):
         read_upload(b"PK\x03\x04garbage")
     with pytest.raises(UploadError, match="nhị phân"):
-        read_upload(b"ElfFile\x00\x00\x00\x00binary\x00\x00data")
+        read_upload(b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR\x00\x00binary\x00\x00")
+    # .evtx không còn bị từ chối là "nhị phân": nó được chuyển sang XML. Chưa cài
+    # python-evtx thì báo cách xử lý (xem tests/test_templates.py).
+    try:
+        import Evtx  # noqa: F401
+    except ImportError:
+        with pytest.raises(UploadError, match="python-evtx"):
+            read_upload(b"ElfFile\x00\x00\x00\x00binary\x00\x00data")

@@ -1,0 +1,7 @@
+2026-11-21 09:00:00,001 INFO  [http-nio-8080-exec-1] c.a.web.LoginController - login ok user=alice ip=10.0.0.5
+2026-11-21 09:00:05,442 ERROR [http-nio-8080-exec-3] c.a.web.LoginController - login failed user=admin ip=185.220.101.3
+java.lang.IllegalStateException: account locked
+	at com.acme.auth.LockService.check(LockService.java:88)
+	at com.acme.web.LoginController.login(LoginController.java:41)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+2026-11-21 09:00:09,010 WARN  [http-nio-8080-exec-4] c.a.web.LoginController - login failed user=admin ip=185.220.101.3

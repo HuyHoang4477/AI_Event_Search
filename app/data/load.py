@@ -23,6 +23,7 @@ Tính idempotent: nạp lại = XOÁ PHÂN VÙNG rồi ghi lại, không cộng 
 
 from __future__ import annotations
 
+from app.data.mapping.engine import split_lines
 import argparse
 import datetime as dt
 import json
@@ -65,11 +66,11 @@ DEFAULT_SOURCES = [
 def read_input(path: pathlib.Path, fmt: str) -> Iterable:
     text = path.read_text(encoding="utf-8", errors="replace")
     if fmt == "jsonl":
-        for line in text.splitlines():
+        for line in split_lines(text):
             if line.strip():
                 yield json.loads(line)
     else:
-        yield from text.splitlines()
+        yield from split_lines(text)
 
 
 # Bốn thứ dưới đây TỪNG được định nghĩa lại ở đây. Nay dùng chung với

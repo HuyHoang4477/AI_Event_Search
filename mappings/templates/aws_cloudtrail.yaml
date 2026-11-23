@@ -1,0 +1,109 @@
+# AWS CloudTrail — JSON.
+#
+# Nhận cả file tải thẳng từ S3 (`{"Records": [...]}` — hệ thống tự bóc vỏ) lẫn
+# JSONL từ CloudWatch Logs / Firehose (mỗi dòng một sự kiện).
+#
+# Kiểm trên log thật của bộ test elastic/integrations (aws/cloudtrail):
+# ConsoleLogin thành công/thất bại, AssumeRole, CreateUser, CreateAccessKey,
+# GetSecretValue, RunInstances, StopLogging.
+#
+# Ba câu hỏi điều tra mà mẫu này phục vụ:
+#   - Ai đăng nhập console thất bại nhiều? (authentication + failure)
+#   - Ai tạo user / access key mới?          (iam)
+#   - Ai tắt ghi log?                        (StopLogging — T1562.008)
+#
+# `userIdentity` có ba dạng: IAMUser (có userName), AssumedRole (tên nằm trong
+# sessionContext.sessionIssuer), Root / dịch vụ AWS (chỉ có arn). `user_name`
+# thử lần lượt cả ba.
+
+id: aws_cloudtrail
+version: 1
+display_name: "AWS CloudTrail (JSON)"
+
+observer:
+  vendor: AWS
+  product: CloudTrail
+  type: cloud
+
+parse:
+  format: jsonl
+
+map:
+  timestamp: {from: eventTime, parse: iso8601}
+
+  # Dịch vụ AWS ghi nhận sự kiện: signin, iam, sts, ec2, s3...
+  observer_host: {from: eventSource}
+  event_code: {from: eventType}             # AwsApiCall | AwsConsoleSignIn | ...
+  event_action: {from: eventName}
+  event_kind: {const: event}
+  event_category:
+    rules:
+      - {when: "eventName == ConsoleLogin", then: authentication}
+      - {when: "eventSource == signin.amazonaws.com", then: authentication}
+      - {when: "eventSource == sts.amazonaws.com", then: authentication}
+      - {when: "eventSource == iam.amazonaws.com", then: iam}
+      - {when: "eventSource == sso.amazonaws.com", then: iam}
+      - {when: "eventName startswith Create", then: configuration}
+      - {when: "eventName startswith Delete", then: configuration}
+      - {when: "eventName startswith Put", then: configuration}
+      - {when: "eventName startswith Update", then: configuration}
+      - {when: "eventName startswith Modify", then: configuration}
+      - {when: "eventName startswith Attach", then: configuration}
+      - {when: "eventName startswith Detach", then: configuration}
+      - {when: "eventName startswith Authorize", then: configuration}
+      - {when: "eventName startswith Revoke", then: configuration}
+      - {when: "eventName startswith Stop", then: configuration}
+      - {when: "eventName startswith Start", then: configuration}
+      - {when: "eventName startswith Run", then: configuration}
+      - {when: "eventName startswith Terminate", then: configuration}
+      - {else: ""}
+  event_outcome:
+    rules:
+      - {when: "errorCode != ''", then: failure}
+      - {when: "responseElements.ConsoleLogin == Failure", then: failure}
+      - {else: success}
+  auth_failure_reason:
+    from: errorMessage
+    lookup: {"Failed authentication": bad_password, "No username found in supplied account": unknown_user}
+    default: ""
+
+  user_name:
+    from: userIdentity.userName
+    fallback:
+      from: userIdentity.sessionContext.sessionIssuer.userName
+      fallback: {from: userIdentity.arn, transform: [basename]}
+  user_domain: {from: userIdentity.accountId, fallback: {from: recipientAccountId}}
+  logon_type: {from: userIdentity.type}       # IAMUser | AssumedRole | Root | AWSService
+  auth_package:
+    from: additionalEventData.MFAUsed
+    lookup: {"Yes": mfa, "No": password}
+    default: ""
+
+  # sourceIPAddress có thể là IP (v4/v6) hoặc tên dịch vụ ("ec2.amazonaws.com")
+  # khi chính AWS gọi thay — khi đó source_ip để trống, tên nằm ở extra_fields.
+  source_ip: {from: sourceIPAddress}
+  user_agent: {from: userAgent}
+  url_domain: {from: eventSource}
+  # B12: SNI của lời gọi API (ec2.us-east-1.amazonaws.com).
+  tls_server_name: {from: tlsDetails.clientProvidedHostHeader}
+  # Tài khoản BỊ tác động: CreateUser / CreateAccessKey / AttachUserPolicy
+  # "Alice tạo khoá truy cập cho Bob" — bám trụ bằng khoá mới (T1098.001).
+  user_target_name: {from: requestParameters.userName}
+  # Tài khoản AWS NHẬN sự kiện (khác userIdentity.accountId khi gọi chéo tài khoản).
+  cloud_account_id: {from: recipientAccountId, fallback: {from: userIdentity.accountId}}
+  cloud_region: {from: awsRegion}
+
+  message:
+    from: errorMessage
+    fallback: {concat: [eventSource, "' '", eventName]}
+
+extra_fields: {mode: rest, prefix: "aws."}
+
+event_id:
+  strategy: hash
+  fields: [timestamp, event_action, user_name, user_domain, source_ip, message]
+
+quality:
+  - {check: parse_rate, threshold: 0.95, severity: error}
+  - {check: fill_rate, column: user_name, threshold: 0.80, severity: warn}
+  - {check: enum_closed, column: event_outcome, values: [success, failure], severity: error}

@@ -235,7 +235,7 @@ def main() -> int:
     # bảng đếm sẵn với 0.0.0.0, và nó sẽ thành "IP tấn công nhiều nhất".
     for table in ("soc.gold_auth_1m", "soc.gold_scan_1m", "soc.gold_session_1m"):
         ok, msg = c.query(
-            f"SELECT countIf(source_ip = toIPv4('0.0.0.0')) FROM {table}", *admin)
+            f"SELECT countIf(source_ip = toIPv6('0.0.0.0')) FROM {table}", *admin)
         clean = ok and msg == "0"
         r.check(f"không có IP giả 0.0.0.0 trong {table.split('.')[-1]}", clean,
                 "" if clean else f"-> {msg[:40]} dòng")

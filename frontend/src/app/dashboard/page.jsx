@@ -243,6 +243,26 @@ function CanChuY({ muc, tenNguon, tinHieu, nhanKy }) {
         ),
         link: { href: "/collectors", nhan: "Xem collector" }
       });
+    } else if (m.kind === "events_stopped" || m.kind === "parse_drop" || m.kind === "field_drop") {
+      // B14 — lỗi IM LẶNG của nguồn log. events_stopped (agent sống mà hết sự
+      // kiện) là dấu hiệu che dấu vết T1562 -> tô đỏ.
+      const tieuDe = {
+        events_stopped: "ngừng gửi sự kiện",
+        parse_drop: "tỉ lệ bóc tụt",
+        field_drop: `cột ${m.column ?? ""} rỗng dần`
+      }[m.kind];
+      dong.push({
+        key: `h-${m.kind}-${m.source_key}-${m.collector ?? m.column ?? ""}`,
+        bad: m.severity === "critical",
+        text: (
+          <>
+            Nguồn <b>{m.display_name || m.source_key}</b>: <b>{tieuDe}</b> — {m.detail}
+          </>
+        ),
+        link: m.kind === "events_stopped"
+          ? { href: "/collectors", nhan: "Xem collector" }
+          : { href: "/ingest", nhan: "Xem nguồn" }
+      });
     } else if (m.kind === "collector_error") {
       dong.push({
         key: `e-${m.collector}`,

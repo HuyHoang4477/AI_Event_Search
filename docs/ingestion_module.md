@@ -3,7 +3,7 @@
 > Tài liệu này viết cho người chưa đọc code. Thuật ngữ được giải thích ngay chỗ
 > dùng lần đầu.
 >
-> Cập nhật: 20/09/2026
+> Cập nhật: 23/11/2026 (v2, B0–B14 — xem [plan_ingestion_v2.md](plan_ingestion_v2.md))
 >
 > Vai trò từng file: [architecture.md](architecture.md) mục 6.
 > Phần AI và điều tra: [ai_module.md](ai_module.md).
@@ -25,9 +25,34 @@ Nếu để nguyên như vậy thì mỗi câu hỏi phải viết ba lần, và
 dò mật khẩu nhiều nhất"* không trả lời được vì không có khái niệm chung nào để
 gom nhóm.
 
-**Module này đưa cả ba về cùng một bộ 57 cột.** Sau đó một câu SQL chạy được
+**Module này đưa cả ba về cùng một bộ 65 cột.** Sau đó một câu SQL chạy được
 trên cả ba, và toàn bộ phần AI ở [ai_module.md](ai_module.md) mới có nền để
 đứng.
+
+### Tóm tắt: giờ làm được gì
+
+| Việc | Làm được | Ở đâu |
+|---|---|---|
+| Đường vào | tải file (text, JSON/JSONL, CSV/TSV, XML, `.evtx`), kéo từ CSDL có sẵn, collector gửi liên tục | `upload.py`, `routes_ingest.py`, [collector_module.md](collector_module.md) |
+| Tự nhận dạng định dạng | syslog BSD / RFC 5424 / ISO, CEF, LEEF, `k=v`, Apache/Nginx, JSON lồng 8 tầng + vỏ bọc `{"Records": [...]}`, XML, CSV có/không tiêu đề, log nhiều dòng | `mapping/detect.py` |
+| Đọc giờ | ISO, epoch tự đoán đơn vị (s/ms/µs/ns), syslog không ghi năm, strptime tuỳ ý, múi giờ | `mapping/timeparse.py` |
+| Mẫu dựng sẵn | 15 mẫu (mục 7) chọn tự động theo điểm khớp trên chính file tải lên | `mappings/templates/`, `mapping/templates.py` |
+| Log chưa có mẫu | suy ra regex tất định từ các dòng log; AI chỉ đề xuất, đề xuất bị kiểm | `mapping/infer.py`, `POST /api/mapping/infer-pattern` |
+| Ánh xạ trên giao diện | gợi ý theo 210 tên trường; `derive` (k=v, regex, JSON, bỏ tiền tố, CSV), ghép trường, `fallback`, điều kiện `when`; xem trước bằng chính bộ máy nạp | `ingest/page.jsx`, `derive-editor.jsx`, `mapping-table.jsx` |
+| Chạy thử | tỉ lệ bóc, lỗi ép kiểu kèm ví dụ, 5 phép kiểm chất lượng, lệch so với các lần nạp trước | `pipeline.ingest(dry_run=True)` |
+| Bộ cột | 65 cột, IP kiểu IPv6 (cả IPv4 lẫn IPv6), người bị tác động, DNS, SNI, registry, đám mây | `schema.py` |
+| Truy vấn tên ECS | view `soc.ecs_events` (66 trường ECS), giữ row policy | `ecs.py`, `07_ecs_view.sql` |
+| Đo độ đúng | so với đầu ra ECS của Elastic: bóc 99,5% · phủ 96,8% · đúng 97,2% (1.341 bản ghi) | `coverage.py`, `scripts/ecs_accuracy.py` |
+| Sức khoẻ nguồn | tỉ lệ bóc tụt, cột rỗng dần, agent sống mà hết sự kiện | `health.py`, dashboard |
+
+Giới hạn hiện tại:
+
+- File > 20 MB chưa nạp theo luồng; collector chưa tự chọn mẫu.
+- Chưa có mẫu CrowdStrike / Defender; tên nhóm (4732) vẫn ở `extra_fields`.
+- Log **chưa có mẫu**: YAML nháp tự sinh chỉ đổi tên trường, chưa chuẩn hoá giá trị —
+  ví dụ CEF ra `network_transport = TCP` (phải là `tcp`), mức nghiêm trọng dạng số `3`,
+  `observer_type = endpoint` cho tường lửa, `event_category` / `event_outcome` trống. Người
+  dùng sửa ở bảng ánh xạ (phép `lower`, bảng tra), rồi lưu thành mẫu để lần sau khỏi sửa.
 
 ---
 
@@ -167,18 +192,115 @@ quality:
      values: ["success", "failure", ""], severity: error}
 ```
 
-### Tám phép biến đổi — đủ cho mọi nguồn thực tế
+### Tám phép biến đổi trên một cột
 
 | Phép | Làm gì | Ví dụ |
 |---|---|---|
-| `from` | lấy thẳng | `user_name: {from: TargetUserName}` |
+| `from` | lấy thẳng (JSON lồng nhau dùng tên có dấu chấm) | `rule_name: {from: alert.signature}` |
 | `const` | giá trị cố định | `event_category: {const: authentication}` |
 | `lookup` | tra bảng đổi giá trị | `4625 → failure`, `4624 → success` |
 | `rules` | if/else nhiều nhánh | xác định lý do đăng nhập hỏng |
-| `transform` | `lower` · `upper` · `trim` · `strip_domain` · `basename` | `transform: [lower]` |
-| `parse` | đổi chuỗi sang ngày giờ | `parse: syslog_bsd` |
+| `transform` | `lower` · `upper` · `trim` · `strip_domain` · `basename` · `null_dash` | `transform: [lower]` |
+| `parse` + `timezone` | đổi chuỗi sang ngày giờ (xem dưới) | `parse: "%Y-%m-%d %H:%M:%S", timezone: "+07:00"` |
 | `type` | ép kiểu, lỗi thì để trống | `type: uint16` |
-| `concat` | ghép nhiều trường | `url_domain: {concat: [host, ':', port]}` |
+| `concat` | ghép nhiều trường | `timestamp: {concat: [date, "' '", time], parse: auto}` |
+
+### Truy vấn bằng tên ECS — view `soc.ecs_events` (B8)
+
+```sql
+SELECT `source.ip`, count() FROM soc.ecs_events
+WHERE `event.category` = 'authentication' AND `event.outcome` = 'failure'
+GROUP BY `source.ip` ORDER BY count() DESC
+```
+
+Bảng tra sinh từ `app/data/ecs.py` (`GET /api/mapping/ecs`). Khái niệm không có trong ECS
+nằm dưới `soc.*`. View là INVOKER: row policy từng khách hàng vẫn áp dụng.
+
+### Đo độ đúng ECS (B9) — M1…M4
+
+`scripts/ecs_accuracy.py` so với đầu ra ECS của Elastic trên 1.090 bản ghi test:
+**phủ 96,7% · đúng 97,1%** (15 mẫu). Chi tiết từng mẫu và các khác biệt cố ý: plan v2 mục 9, 11.
+
+### Log text chưa có mẫu (B10)
+
+Không khớp mẫu nào → `app/data/mapping/infer.py` tự suy ra regex (giờ, mức log, [thread],
+logger, chương_trình[pid]…), tự phát hiện log nhiều dòng. Nút "AI đặt tên trường có nghĩa
+hơn" — kết quả AI chỉ được nhận khi chạy đúng trên chính mẫu.
+
+### Làm trên giao diện (B11)
+
+Bước 2 có mục "Bóc thêm trường · log nhiều dòng": thêm bước `derive`, đặt `multiline`,
+bấm "Áp dụng" để thấy trường mới (máy chủ chạy chính bộ máy nạp trên mẫu —
+`/api/mapping/preview-fields`). Trong ⚙ của mỗi cột: "Ghép thêm trường" (`concat`) và
+"Trống thì lấy từ" (`fallback`). Không còn phải sửa YAML cho các việc này.
+
+### `fallback` — một cột, nhiều cách lấy
+
+```yaml
+timestamp:
+  from: eventtime            # FortiGate mới: epoch nano giây
+  parse: epoch
+  fallback:                  # FortiGate cũ: date + time + tz
+    concat: [date, "'T'", time, tz]
+    parse: iso8601
+```
+
+Nguồn chính rỗng hoặc không đọc/ép được thì thử `fallback`, lồng nhau tuỳ ý.
+
+### Đọc giờ (v2) — `app/data/mapping/timeparse.py`
+
+- `parse:` nhận tên có sẵn (`iso8601`, `syslog_bsd`, `epoch`, `epoch_ms`,
+  `apache_clf`), **`auto`** (thử các dạng phổ biến: Cisco ASA, FortiGate, IIS,
+  log4j, ctime…), hoặc **chuỗi strptime bất kỳ** (`"%Y/%m/%d %H:%M:%S"`).
+- `auto` **cố ý không đoán** dạng `01/02/2026 10:00` (1/2 hay 2/1?) — gặp dạng đó
+  phải khai strptime rõ ràng.
+- `timezone:` (`UTC`, `+07:00`, `Asia/Ho_Chi_Minh`) chỉ áp cho giờ **không kèm múi**.
+- Định dạng không có năm: ra tương lai quá 1 ngày thì lùi một năm (log tháng 12
+  nạp vào tháng 1).
+- `epoch` tự nhận đơn vị theo số chữ số: 10 giây · 13 ms · 16 µs · 19 ns.
+- Bản ghi **không đọc được giờ** không nạp được (khoá phân vùng) — nó vào danh
+  sách "không bóc được" kèm lý do, và ngưỡng `parse_rate` quyết định có nạp phần
+  còn lại hay không. Một dòng rác không còn chặn cả file.
+- Bước dò và bộ máy nạp dùng **chung** module này — định dạng được đề xuất chắc
+  chắn đọc được lúc nạp.
+
+### Bước `derive` (v2) — trích trường từ trường
+
+Chạy sau khi bóc, trước `map`. Trường sinh ra không đè trường đã có.
+
+```yaml
+derive:
+  - {from: Hashes, kv: {pair_sep: ","}, prefix: "hash."}     # Sysmon -> hash.SHA256
+  - {from: msg, regex: 'rhost=(?P<rhost>\S+)'}               # nhóm có tên -> trường
+  - {from: requestParameters, json: true, prefix: "req."}   # chuỗi JSON -> trường
+  - {from: "winlog.event_data.", unprefix: true}            # bỏ tiền tố: một tên cho mọi nguồn
+  - from: csv                                                # CSV theo vị trí (PAN-OS)
+    when: "log_type == TRAFFIC"                              # chỉ chạy khi điều kiện đúng
+    csv: {names: [_, receive_time, serial, type, ...]}       # "_" = bỏ cột
+```
+
+### Bóc dòng text (v2)
+
+| Mẫu tự dò | Ví dụ |
+|---|---|
+| `cef`, `leef` | ArcSight, QRadar |
+| `syslog_rfc5424` | `<34>1 2026-11-21T10:00:00Z host app 123 ID47 [sd] msg` |
+| `syslog_bsd` (có/không `<PRI>`) | `<38>Nov 21 10:00:00 host sshd[1]: …` |
+| `syslog_iso` | rsyslog: `2026-11-21T10:00:00+07:00 host sshd[1]: …` |
+| `kv_line` | FortiGate: `date=… time=… devname="FGT 60F" srcip=…` |
+| `apache_combined`, `apache_common`, `iso_kv` | |
+
+- `kv_sep: quoted` — giá trị có dấu cách nằm trong ngoặc kép.
+- Phần `msg` có `k=v` (PAM, nhiều daemon) → bản nháp tự thêm `derive: kv`.
+- Log nhiều dòng (stack trace): `parse.multiline: {start: '^\d{4}-\d{2}-\d{2}'}`.
+
+### IP (v2)
+
+- `::ffff:10.0.0.5` được quy về IPv4 `10.0.0.5`.
+- Từ B12 `source_ip`/`destination_ip` là kiểu **IPv6** — chứa cả IPv4 (lưu dạng
+  `::ffff:a.b.c.d`) lẫn IPv6. Đọc ra chữ luôn qua `schema.ip_sql()` để IPv4 hiện `10.0.0.5`;
+  so sánh bằng `toIPv6('10.0.0.5')`. `source_address`/`destination_address` (chuỗi) vẫn được
+  điền như trước.
 
 ### Năm phép kiểm chất lượng
 
@@ -248,7 +370,7 @@ kéo-thả gần như không dùng được.
 
 **Trường không ánh xạ thì không mất.** Nó tự rơi vào `extra_fields`, vẫn truy
 vấn được, chỉ chậm hơn cột thật. Bảng nói rõ điều đó để người dùng không thấy
-bắt buộc phải ánh xạ hết — và thực tế không nguồn nào lấp quá một nửa 57 cột.
+bắt buộc phải ánh xạ hết — và thực tế không nguồn nào lấp quá một nửa 65 cột.
 
 Nút ⚙ mở phần nâng cao: định dạng giờ, biến đổi, đổi giá trị.
 
@@ -328,17 +450,38 @@ mọi máy Linux; chỉ khác nội dung. Thêm máy thứ 51 là thêm một d�
 một loại log là O(1).** Một hệ thống dùng parser viết cứng bằng code không có
 tính chất đó.
 
-### Năm mẫu dựng sẵn
+### Hai mươi mẫu dựng sẵn
 
-`app/data/seed_templates.py` nạp:
+`app/data/seed_templates.py` nạp (`mappings/sources/` + `mappings/templates/`):
 
-| Mẫu | Dùng để |
-|---|---|
-| **Mẫu trắng có chú thích** | học cú pháp — mỗi mục có một dòng giải thích |
-| `sshd_auth` | log đăng nhập Linux |
-| `winsec_logon` | Windows Security 4624/4625 |
-| `apache_access` | log truy cập web |
-| `pfsense_fw` | log tường lửa |
+| Mẫu | Dùng để | Kiểm trên log thật |
+|---|---|---|
+| **Mẫu trắng có chú thích** | học cú pháp — mỗi mục có một dòng giải thích | |
+| `sshd_auth` | log đăng nhập Linux | dữ liệu demo |
+| `winsec_logon` | Windows Security 4624/4625 | dữ liệu demo |
+| `apache_access` | log truy cập web | dữ liệu demo |
+| `pfsense_fw` | log tường lửa | dữ liệu demo |
+| `fortigate` | Fortinet FortiGate (FortiOS 5→7) | 98,6% |
+| `cisco_asa` | Cisco ASA / FTD | 99,2% |
+| `sysmon` | Sysmon qua Winlogbeat / NXLog | 100% |
+| `aws_cloudtrail` | AWS CloudTrail (S3 / JSONL) | 100% |
+| `windows_security` | Windows Security — Winlogbeat / NXLog / XML / **.evtx** | 97,4% |
+| `suricata_eve` | Suricata EVE JSON | 100% |
+| `zeek_json` | Zeek conn / dns / http JSON | 100% |
+| `paloalto` | Palo Alto PAN-OS syslog CSV | 100% |
+| `linux_auditd` | Linux auditd (thô / enriched) | đúng ECS 100% |
+| `iis_w3c` | IIS / Exchange W3C, mọi bố cục cột | đúng ECS 100% |
+| `nginx_access` | Nginx combined + X-Forwarded-For | đúng ECS 100% |
+| `entra_signin` | Microsoft Entra ID sign-in (Event Hub / Graph) | đúng ECS 100% |
+| `o365_audit` | Microsoft 365 Unified Audit Log | đúng ECS 99,8% |
+| `okta_system` | Okta System Log | đúng ECS 100% |
+| `k8s_audit` | Kubernetes audit (gốc / AKS / GKE) | đúng ECS 100% |
+
+Kiểm lại trên log thật: `bash scripts/fetch_vendor_samples.sh && uv run python scripts/eval_templates.py`.
+
+**Tự nhận diện:** `/api/ingest/analyze` chạy từng mẫu trên đoạn mẫu của file
+(`app/data/mapping/templates.py`, tất định, không gọi AI) và trả `template_matches`.
+Giao diện hiện "File này khớp mẫu dựng sẵn" — bấm là nạp YAML của mẫu.
 
 Bốn mẫu sau **là quy tắc đang chạy thật**, không phải ví dụ dựng riêng. Ví dụ
 viết riêng cho tài liệu thì hay lệch khỏi code; ví dụ lấy từ hệ thống đang chạy
@@ -423,6 +566,25 @@ Nay `load.py::run_one` chỉ còn lo phần dòng lệnh (đọc file, in tiến
 chạy thì nguy hiểm hơn một tính năng hỏng hẳn.* Cả ba chỉ lộ ra khi đếm dòng
 trong ClickHouse và thấy con số không khớp.
 
+### Bẫy 4 — bước dò và bước nạp bóc dữ liệu khác nhau (sửa ở v2)
+
+Cùng một họ lỗi với bẫy 3, tìm ra khi rà soát v2. Bước dò cho người dùng
+**thấy** một trường, người dùng ánh xạ nó, nhưng lúc nạp trường đó không tồn tại
+→ cột ra rỗng, không lỗi nào được báo:
+
+| Chỗ lệch | Bước dò | Bước nạp (trước v2) |
+|---|---|---|
+| JSON lồng nhau (`alert.signature`) | trải phẳng | **không** trải phẳng; `extra_fields` chứa repr Python |
+| `k=v` trong `msg` của syslog | bóc | **không** bóc |
+| CEF/LEEF qua web (`build-yaml`) | bung `src`, `dst`… | YAML **không** có `kv_fields` |
+| CSV/TSV/XML qua web | nhận đúng định dạng | giao diện gửi `"text"` → dựng YAML hỏng |
+
+**Cách sửa:** bước dò và bước nạp gọi **cùng một hàm** (`engine.flatten`,
+`engine.split_kv`, `timeparse`); `/api/ingest/analyze` trả đủ mọi thứ bước dò đã
+dùng (`pattern_regex`, `delimiter`, `kv_fields`, `kv_sep`, `derive_kv_from`) để
+`build-yaml` dựng lại đúng. Test `tests/test_ingest_v2.py` chạy đường web từ đầu
+đến cuối cho CEF, CSV, XML, FortiGate.
+
 ---
 
 ## 10. Nhật ký: mỗi lần nạp đều ghi lại
@@ -453,7 +615,7 @@ Xem qua API: `GET /api/sources`, `/api/ingest/jobs`,
 
 ---
 
-## 11. Bộ 57 cột — và vì sao chỉ 57
+## 11. Bộ 65 cột — và vì sao chỉ chừng đó
 
 Bộ cột khai báo **một lần** trong `app/data/schema.py`, rồi *sinh ra* mọi thứ
 khác: DDL ClickHouse, danh mục cột cho AI, bảng độ phủ. Danh sách đầy đủ xem
@@ -464,7 +626,7 @@ khác: DDL ClickHouse, danh mục cột cho AI, bảng độ phủ. Danh sách �
 | ECS (Elastic) đầy đủ | ~2.000, nhưng hệ thống thật chỉ dùng 50–100 |
 | Splunk CIM | mỗi mô hình 20–50 |
 | OCSF | ~40 bắt buộc + phần mở rộng |
-| **Của chúng ta** | **57 có kiểu** + phần mở rộng không giới hạn |
+| **Của chúng ta** | **59 có kiểu** + phần mở rộng không giới hạn |
 
 Mỗi cột thêm vào là một cột AI phải đọc trong danh mục, phải giải thích trong
 prompt, và có thể chọn nhầm. Mà 90% sẽ trống với hầu hết nguồn.
@@ -472,7 +634,7 @@ prompt, và có thể chọn nhầm. Mà 90% sẽ trống với hầu hết ngu�
 **Nhưng không trường nào bị mất** — ba tầng:
 
 ```
-Tầng 1 — CỘT CÓ KIỂU (57)      Truy vấn nhanh. AI dùng được 44. Có chỉ mục.
+Tầng 1 — CỘT CÓ KIỂU (59)      Truy vấn nhanh. AI dùng được 44. Có chỉ mục.
    ↑ đề bạt khi dùng nhiều
 Tầng 2 — extra_fields (Map)    Truy vấn được, chậm hơn. AI KHÔNG thấy.
 Tầng 3 — event_raw (bảng riêng) Nguyên bản. soc_ai không được cấp quyền đọc.
@@ -516,13 +678,23 @@ uv run python -m app.data.load --source sshd_auth
 # Chạy thử, không ghi gì
 uv run python -m app.data.load --source sshd_auth --dry-run
 
-# Nạp mẫu quy tắc dựng sẵn (một lần)
+# Nạp mẫu quy tắc dựng sẵn (một lần; chạy lại để cập nhật)
 uv run python -m app.data.seed_templates
+
+# CSDL tạo trước B12: đổi cột IP sang IPv6, dựng lại bảng gold (chạy lại vô hại)
+uv run python scripts/migrate_b12.py
+
+# Đo độ đúng ECS so với Elastic (tải log test của Elastic về datasets/raw/_vendor/, không commit)
+bash scripts/fetch_vendor_samples.sh
+uv run python scripts/ecs_accuracy.py              # tất cả mẫu
+uv run python scripts/ecs_accuracy.py sysmon       # một mẫu, kèm từng trường
 
 # Kiểm chứng
 uv run python scripts/verify_clickhouse.py    # 30/30
 uv run python scripts/verify_postgres.py      #   8/8
-uv run pytest tests/test_mapping.py tests/test_ingest_api.py -q
+uv run pytest tests/test_mapping.py tests/test_ingest_api.py tests/test_ingest_v2.py \
+  tests/test_templates.py tests/test_templates_b13.py tests/test_infer.py tests/test_ui_b11.py \
+  tests/test_ecs.py tests/test_health.py tests/test_b12.py -q
 ```
 
 Qua web: `http://localhost:3000` → **Nạp dữ liệu**.
@@ -538,10 +710,19 @@ Qua web: `http://localhost:3000` → **Nạp dữ liệu**.
 | Tải file lên qua web, ba bước | ✅ chạy thật |
 | Nối CSDL có sẵn (PostgreSQL, ClickHouse) | ✅ chạy thật |
 | AI gợi ý ánh xạ | ✅ chạy thật |
-| Thư viện mẫu dùng lại | ✅ 5 mẫu dựng sẵn |
+| Thư viện mẫu dùng lại | ✅ 15 mẫu dựng sẵn (+ 4 nguồn demo), tự chọn theo điểm khớp |
+| Log chưa có mẫu: suy ra regex, AI đề xuất có kiểm | ✅ `mapping/infer.py` (plan v2 mục 9) |
+| Giao diện `derive` / multiline / `fallback` / ghép trường | ✅ (plan v2 mục 10) |
+| Truy vấn bằng tên ECS (`soc.ecs_events`) | ✅ (plan v2 mục 9) |
 | Nhật ký nạp + chất lượng | ✅ ghi vào PostgreSQL |
-| Đo độ phủ M1…M4 (`coverage.py`) | ❌ chưa có |
-| Trang theo dõi sức khoẻ nguồn log | ❌ chưa có |
+| Đo độ phủ M1…M4 (`coverage.py`) | ✅ so với Elastic, 15 mẫu · 1.341 bản ghi: bóc 99,5% · phủ 96,8% · đúng 97,2% |
+| Sức khoẻ nguồn log (tỉ lệ bóc tụt, cột rỗng dần, agent sống mà hết sự kiện) | ✅ `app/data/health.py`, dashboard + trang nạp (plan v2 mục 12) |
+| v2: JSON lồng sâu, IPv6, strptime + múi giờ, `derive`, RFC 5424 / kv_line / multiline | ✅ `tests/test_ingest_v2.py` |
+| Đọc `.evtx` trực tiếp | ✅ `python-evtx`; kiểm trên 6 file .evtx tấn công thật (plan v2 mục 7) |
+| Cột IP kiểu IPv6; cột `user_target_name`, `dns_question_name`, `tls_server_name`, `registry_path`, `cloud_account_id`, `cloud_region` | ✅ B12 (plan v2 mục 13); nâng CSDL đang chạy: `scripts/migrate_b12.py` |
 
-Bằng chứng mạnh nhất cho tính tổng quát: **pfSense và Suricata được ánh xạ tay
-với tỉ lệ 11/14 và 16/18 trường, không sửa một dòng Python nào.**
+Bằng chứng cho tính tổng quát: **pfSense và Suricata được ánh xạ tay với tỉ lệ
+11/14 và 16/18 trường, không sửa một dòng Python nào.** Lưu ý: trước v2, các
+trường lồng nhau của Suricata thực tế ra rỗng lúc nạp (bẫy 4) — con số này cần đo lại.
+Thử thật qua giao diện (23/11/2026): file CEF tường lửa 12 dòng → bóc 12/12, nạp vào nguồn
+`firewall_cef`, gợi ý câu hỏi trên nguồn mới hiện ngay.

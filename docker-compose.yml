@@ -39,6 +39,8 @@ services:
       - ./collector:/app/collector
       - ./database:/app/database
       - ./prompts:/app/prompts
+      # Quy tắc ánh xạ + mẫu dựng sẵn: sửa YAML là có hiệu lực, không phải build lại.
+      - ./mappings:/app/mappings
       - ./pyproject.toml:/app/pyproject.toml
       - ./uv.lock:/app/uv.lock
     command: >-

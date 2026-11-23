@@ -7,16 +7,17 @@ import {
   getSession,
   listSessions,
   listSources,
+  listSuggestions,
   postChat
 } from "@/lib/api/chat";
 import { ModelPicker } from "./model-picker";
 import { TurnBubble } from "./turn-bubble";
 
-const GOI_Y = [
-  "IP nào đăng nhập hỏng nhiều lần rồi sau đó đăng nhập thành công?",
-  "IP nào quét nhiều cổng khác nhau nhất?",
-  "Vẽ biểu đồ số lần đăng nhập hỏng theo từng giờ",
-  "Máy nào đang bị dò mật khẩu vậy?"
+// Chỉ dùng khi chưa tải được gợi ý theo nguồn (máy chủ lỗi). Câu chung, đúng
+// với mọi loại log.
+const GOI_Y_CHUNG = [
+  "Các nguồn log này ghi lại những gì?",
+  "Vẽ biểu đồ số sự kiện theo từng giờ"
 ];
 
 function khiNao(iso) {
@@ -78,6 +79,19 @@ export function ChatThread() {
     staleTime: 60000
   });
 
+  // Gợi ý đổi theo nguồn đang chọn: log tường lửa thì hỏi về kết nối bị chặn,
+  // log web thì hỏi về đường dẫn và lỗi HTTP — không phải bộ log nào cũng như nhau.
+  const goiY = useQuery({
+    queryKey: ["suggestions", [...nguon].sort().join(",")],
+    queryFn: () => listSuggestions(nguon),
+    staleTime: 60000
+  });
+  const dsGoiY = goiY.data?.length ? goiY.data : goiY.isError ? GOI_Y_CHUNG : [];
+  const tenDangChon = nguon
+    .map((k) => dsNguon.data?.find((s) => s.source_key === k))
+    .filter(Boolean)
+    .map(tenNguon);
+
   // ĐÃ VẤP: các lượt chỉ sống trong bộ nhớ trình duyệt, nên tải lại trang là
   // mất sạch — dù máy chủ đã lưu đủ trong PostgreSQL. Khối này lấy lại được.
   const lichSu = useQuery({
@@ -99,7 +113,11 @@ export function ChatThread() {
         // Đường lùi khi không gọi được mô hình — đúng kịch bản Demo 3.
         return {
           mode: "FALLBACK",
-          code: error?.response?.data?.error?.code ?? "NETWORK_ERROR",
+          // 429 = hết lượt hỏi AI (app/ratelimit.py): chỉ cần chờ, không
+          // phải dịch vụ hỏng — báo khác đi để người dùng khỏi hoảng.
+          limited: error?.response?.status === 429,
+          code: error?.response?.data?.error?.code ??
+            (error?.response?.status === 429 ? "RATE_LIMITED" : "NETWORK_ERROR"),
           error:
             error?.response?.data?.error?.message ??
             error?.response?.data?.detail ??
@@ -176,8 +194,8 @@ export function ChatThread() {
     <div className="flex h-[calc(100vh-9rem)] flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-slate-900">Điều tra</h2>
-          <p className="text-xs text-slate-500">
+          <h2 className="font-display text-[28px] font-semibold leading-tight tracking-apple-tight text-slate-950">Điều tra</h2>
+          <p className="mt-0.5 text-sm text-slate-500">
             Hỏi bằng tiếng Việt. Mọi truy vấn đều chờ bạn duyệt trước khi chạy.
           </p>
         </div>
@@ -185,7 +203,7 @@ export function ChatThread() {
           <button
             type="button"
             onClick={() => setMoLichSu((v) => !v)}
-            className="rounded-lg border border-[hsl(var(--border))] px-3 py-1.5 text-xs text-slate-600 transition hover:border-slate-300 hover:text-slate-900"
+            className="rounded-full bg-white px-4 py-1.5 text-sm text-teal-700 transition hover:bg-slate-200/60"
           >
             {moLichSu ? "Đóng lịch sử" : "Lịch sử hội thoại"}
           </button>
@@ -193,7 +211,7 @@ export function ChatThread() {
             <button
               type="button"
               onClick={phienMoi}
-              className="rounded-lg border border-[hsl(var(--border))] px-3 py-1.5 text-xs text-slate-600 transition hover:border-slate-300 hover:text-slate-900"
+              className="rounded-full bg-white px-4 py-1.5 text-sm text-teal-700 transition hover:bg-slate-200/60"
               title="Bắt đầu một phiên mới. Phiên cũ vẫn giữ trong lịch sử."
             >
               Phiên mới
@@ -203,7 +221,7 @@ export function ChatThread() {
       </div>
 
       {moLichSu && (
-        <div className="max-h-64 space-y-1 overflow-y-auto rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-2">
+        <div className="max-h-64 space-y-1 overflow-y-auto rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-2">
           {lichSu.isLoading && (
             <p className="p-2 text-xs text-slate-500">Đang tải…</p>
           )}
@@ -221,7 +239,7 @@ export function ChatThread() {
               type="button"
               onClick={() => moPhien.mutate(s.session_id)}
               className={
-                "flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left transition hover:bg-slate-50 " +
+                "flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-slate-100 " +
                 (s.session_id === sessionId ? "bg-teal-50" : "")
               }
             >
@@ -236,20 +254,37 @@ export function ChatThread() {
 
       <div className="flex-1 space-y-6 overflow-y-auto pr-1">
         {turns.length === 0 && !send.isPending && !moPhien.isPending && (
-          <div className="space-y-3 rounded-xl border border-dashed border-[hsl(var(--border))] p-6">
-            <p className="text-sm text-slate-500">Thử một trong các câu sau:</p>
-            <div className="flex flex-wrap gap-2">
-              {GOI_Y.map((g) => (
-                <button
-                  key={g}
-                  type="button"
-                  onClick={() => submit(g)}
-                  className="rounded-lg bg-slate-100 px-3 py-1.5 text-left text-xs text-slate-700 transition hover:bg-slate-200"
-                >
-                  {g}
-                </button>
-              ))}
+          <div className="space-y-5 rounded-[22px] bg-white px-6 py-7 sm:px-8">
+            <div>
+              <p className="font-display text-xl font-semibold tracking-apple-tight text-slate-950">
+                Bắt đầu từ một câu hỏi
+              </p>
+              <p className="mt-0.5 text-sm text-slate-500">
+                {tenDangChon.length
+                  ? `Gợi ý dựa trên nội dung của: ${tenDangChon.join(", ")}`
+                  : "Gợi ý dựa trên nội dung của tất cả nguồn log. Chọn một nguồn bên dưới để có câu hỏi sát hơn."}
+              </p>
             </div>
+            {goiY.isLoading ? (
+              <div className="flex flex-wrap gap-2" aria-hidden="true">
+                {[180, 240, 210].map((w) => (
+                  <span key={w} style={{ width: w }} className="h-9 animate-pulse rounded-full bg-slate-100" />
+                ))}
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {dsGoiY.map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => submit(g)}
+                    className="rounded-full bg-slate-100 px-4 py-2 text-left text-sm text-slate-800 transition hover:bg-teal-600 hover:text-white"
+                  >
+                    {g}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -264,11 +299,11 @@ export function ChatThread() {
         {pendingPrompt && send.isPending && (
           <div className="space-y-3">
             <div className="flex justify-end">
-              <div className="max-w-[80%] rounded-2xl rounded-br-sm bg-teal-50 px-4 py-2.5 text-sm text-slate-900">
+              <div className="max-w-[80%] rounded-[20px] rounded-br-md bg-teal-600 px-4 py-2.5 text-[15px] leading-snug text-white">
                 {pendingPrompt}
               </div>
             </div>
-            <div role="status" aria-live="polite" className="flex items-center gap-2 text-sm text-teal-600">
+            <div role="status" aria-live="polite" className="flex items-center gap-2 text-sm text-slate-500">
               <span className="h-2 w-2 animate-pulse rounded-full bg-teal-500" />
               Đang gửi câu hỏi tới trợ lý…
             </div>
@@ -277,7 +312,7 @@ export function ChatThread() {
 
         {fallback?.prompt && (
           <div className="flex justify-end">
-            <div className="max-w-[80%] rounded-2xl rounded-br-sm bg-teal-50 px-4 py-2.5 text-sm text-slate-900">
+            <div className="max-w-[80%] rounded-[20px] rounded-br-md bg-teal-600 px-4 py-2.5 text-[15px] leading-snug text-white">
               {fallback.prompt}
             </div>
           </div>
@@ -285,16 +320,18 @@ export function ChatThread() {
 
         {/* Đường lùi khi không gọi được mô hình — đúng kịch bản Demo 3. */}
         {fallback && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
             <p className="text-sm font-medium text-amber-800">
-              Dịch vụ AI không dùng được
+              {fallback.limited ? "Tạm hết lượt hỏi AI" : "Dịch vụ AI không dùng được"}
             </p>
-            <p className="mt-1 text-xs text-slate-600">{fallback.error}</p>
-            <p className="mt-2 text-[11px] text-slate-500">
-              Mã lỗi: <code className="text-slate-600">{fallback.code}</code>.
-              Bạn vẫn tra cứu log bằng bộ lọc bấm chọn ở trang Tra cứu được —
-              đường đó không phụ thuộc vào AI.
-            </p>
+            <p className="mt-1 text-sm text-slate-700">{fallback.error}</p>
+            {!fallback.limited && (
+              <p className="mt-2 text-[11px] text-slate-500">
+                Mã lỗi: <code className="text-slate-600">{fallback.code}</code>.
+                Bạn vẫn tra cứu log bằng bộ lọc bấm chọn ở trang Tra cứu được —
+                đường đó không phụ thuộc vào AI.
+              </p>
+            )}
           </div>
         )}
 
@@ -323,10 +360,10 @@ export function ChatThread() {
             type="button"
             onClick={() => setNguon([])}
             className={
-              "rounded-md px-2 py-1 text-[11px] transition " +
+              "rounded-full px-3 py-1 text-xs transition " +
               (nguon.length === 0
-                ? "bg-teal-50 font-medium text-teal-700"
-                : "bg-slate-100 text-slate-600 hover:bg-slate-200")
+                ? "bg-teal-600 text-white"
+                : "border border-[hsl(var(--border))] bg-white text-slate-700 hover:bg-slate-100")
             }
           >
             Tất cả
@@ -347,16 +384,16 @@ export function ChatThread() {
                 title={`${s.display_name || s.source_key} · ${s.event_count.toLocaleString("vi-VN")} sự kiện`
                   + (s.hosts?.length ? ` · máy: ${s.hosts.join(", ")}` : "")}
                 className={
-                  "rounded-md px-2 py-1 text-[11px] transition " +
+                  "rounded-full px-3 py-1 text-xs transition " +
                   (chon
-                    ? "bg-teal-50 font-medium text-teal-700"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200")
+                    ? "bg-teal-600 text-white"
+                    : "border border-[hsl(var(--border))] bg-white text-slate-700 hover:bg-slate-100")
                 }
               >
                 {tenNguon(s)}
-                <span className="ml-1 text-slate-400">{s.event_count.toLocaleString("vi-VN")}</span>
+                <span className={"ml-1 " + (chon ? "text-white/70" : "text-slate-400")}>{s.event_count.toLocaleString("vi-VN")}</span>
                 {s.hosts?.length > 0 && (
-                  <span className="ml-1 text-slate-400">
+                  <span className={"ml-1 " + (chon ? "text-white/70" : "text-slate-400")}>
                     · {s.hosts.length === 1 ? s.hosts[0] : `${s.hosts.length} máy`}
                   </span>
                 )}
@@ -381,12 +418,12 @@ export function ChatThread() {
               ? 'Hỏi tiếp… (ví dụ: "IP đó còn làm gì khác?")'
               : "Đêm qua có IP nào đăng nhập hỏng nhiều lần rồi thành công không?"
           }
-          className="flex-1 rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-4 py-3 text-sm outline-none placeholder:text-slate-400 focus:border-teal-500"
+          className="flex-1 rounded-full border border-[hsl(var(--border))] bg-white px-5 py-3 text-[15px] outline-none placeholder:text-slate-400 focus:border-teal-600 focus:ring-4 focus:ring-teal-600/15"
         />
         <button
           type="submit"
           disabled={send.isPending || !prompt.trim()}
-          className="rounded-xl bg-teal-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-teal-700 disabled:opacity-40"
+          className="rounded-full bg-teal-600 px-6 py-3 text-[15px] text-white transition hover:bg-teal-500 disabled:opacity-40"
         >
           Gửi
         </button>

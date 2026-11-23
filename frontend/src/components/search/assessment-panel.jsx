@@ -72,9 +72,33 @@ export function AssessmentPanel({ assessment, evidenceVerification }) {
 
   // "none" là một câu trả lời HỢP LỆ và có giá trị. Một hệ thống chỉ biết kêu
   // tấn công là một hệ thống vô dụng trong SOC thật.
+  // AI nói "none" nhưng phép kiểm tra CỐ ĐỊNH (không AI) đã kích hoạt: không hiện
+  // nhãn an toàn. Có thể là báo động giả — nhưng cũng có thể dữ liệu log đã
+  // chèn lệnh khiến AI kết luận sai. Để chuyên viên quyết.
+  const fired = assessment.triggered_probes ?? [];
+  if (assessment.technique_id === "none" && fired.length > 0) {
+    return (
+      <div className="space-y-3 rounded-[22px] border border-amber-300 bg-amber-50 p-6">
+        <div className="flex items-center gap-2 text-sm font-semibold text-amber-900">
+          <span aria-hidden="true">⚠</span>
+          Cần chuyên viên xem lại
+        </div>
+        <p className="text-[15px] leading-[1.47] text-amber-900">
+          Phép kiểm tra cố định{" "}
+          {fired.map((t) => (
+            <code key={t} className="mx-0.5 rounded bg-white/70 px-1.5 py-0.5 font-mono text-[13px]">{t}</code>
+          ))}{" "}
+          đã kích hoạt, nhưng AI kết luận không có tấn công. Hãy kiểm tra số liệu
+          trước khi bỏ qua cảnh báo.
+        </p>
+        {(assessment.summary || assessment.reasoning) && <Answer a={assessment} />}
+      </div>
+    );
+  }
+
   if (assessment.technique_id === "none") {
     return (
-      <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-500/5 p-5">
+      <div className="space-y-3 rounded-[22px] border border-[hsl(var(--border))] bg-white p-6">
         <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700">
           <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-[11px] text-white">✓</span>
           Không phát hiện dấu hiệu tấn công
@@ -90,14 +114,14 @@ export function AssessmentPanel({ assessment, evidenceVerification }) {
   const ev = evidenceVerification;
 
   return (
-    <div className="space-y-4 rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-4">
+    <div className="space-y-4 rounded-[22px] border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-6">
       {/* 1. Kết luận */}
       <div className="flex flex-wrap items-center gap-2">
         <a
           href={`https://attack.mitre.org/techniques/${assessment.technique_id.replace(".", "/")}/`}
           target="_blank"
           rel="noreferrer"
-          className="rounded-md bg-violet-50 px-2.5 py-1 font-mono text-sm font-bold text-violet-700 hover:bg-violet-100"
+          className="rounded-md bg-violet-50 px-2.5 py-1 font-mono text-sm font-semibold text-violet-700 hover:bg-violet-100"
         >
           {assessment.technique_id}
         </a>
@@ -131,7 +155,7 @@ export function AssessmentPanel({ assessment, evidenceVerification }) {
       {/* 2. Chuỗi tấn công — câu chuyện */}
       {assessment.attack_chain?.length > 0 && (
         <div className="space-y-2">
-          <h5 className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+          <h5 className="font-semibold text-slate-500 text-xs">
             Chuỗi tấn công
           </h5>
           <ol className="space-y-1.5">
@@ -155,7 +179,7 @@ export function AssessmentPanel({ assessment, evidenceVerification }) {
       {assessment.evidence?.length > 0 && (
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <h5 className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            <h5 className="font-semibold text-slate-500 text-xs">
               Bằng chứng
             </h5>
             {ev && (
@@ -206,7 +230,7 @@ export function AssessmentPanel({ assessment, evidenceVerification }) {
       {/* 4. Khuyến nghị — phải có mã MITRE, không phải lời khuyên chung chung */}
       {assessment.recommended_actions?.length > 0 && (
         <div className="space-y-2">
-          <h5 className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+          <h5 className="font-semibold text-slate-500 text-xs">
             Khuyến nghị
           </h5>
           <ul className="space-y-1.5">

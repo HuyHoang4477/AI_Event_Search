@@ -72,15 +72,18 @@ class _EmulatedChoice:
 def _invoke_llm(provider: LLMProvider, messages: list[Message],
                 registry: ToolRegistry) -> tuple[ToolInvocation | None, str]:
     """Xin tác tử một lượt gọi công cụ. Che đi khác biệt giữa hai chế độ."""
+    # 8192 chứ không để mặc định 2048: mô hình suy luận (deepseek-flash...) tính
+    # cả phần "nghĩ" vào max_tokens. Kết luận an ninh dài + phần nghĩ từng chạm
+    # trần (kể cả 4096, khi phải tra log Windows), và lượt gọi trả về rỗng.
     if getattr(provider, "tool_mode", ToolMode.JSON_EMULATED) is ToolMode.NATIVE_TOOLS:
-        res = provider.call_with_tools(messages, registry.specs())
+        res = provider.call_with_tools(messages, registry.specs(), max_tokens=8192)
         return res.invocation, res.text
 
     # Chế độ giả lập: dùng lại chính structured(). Model nhỏ không cần biết cơ
     # chế gọi công cụ của nhà cung cấp là gì — nó chỉ điền một JSON. Đúng lập
     # luận đã dùng cho phiếu truy vấn, áp lại một tầng cao hơn.
     schema = _EmulatedChoice.build(registry.names())
-    res = provider.structured(messages, schema, max_attempts=2)
+    res = provider.structured(messages, schema, max_tokens=8192, max_attempts=2)
     choice = res.parsed
     return ToolInvocation(name=choice.tool, args=choice.args or {}), res.text
 
@@ -98,6 +101,7 @@ def run_agent_loop(provider: LLMProvider, registry: ToolRegistry,
     calls: list[ToolCallLog] = []
     llm_calls = 0
     terminal = registry.terminal_names()
+    nudged = False
 
     for turn in range(1, max_tool_calls + 1):
         try:
@@ -108,8 +112,19 @@ def run_agent_loop(provider: LLMProvider, registry: ToolRegistry,
                                calls=calls, messages=convo, llm_calls=llm_calls)
 
         if inv is None:
-            log.info("investigation.agent_text turn=%d chars=%d", turn,
-                     len(raw_text))
+            log.info("investigation.agent_text turn=%d chars=%d nudged=%s",
+                     turn, len(raw_text), nudged)
+            # ĐÃ VẤP: sau vài lượt tra cứu, DeepSeek hay "kết luận bằng lời"
+            # thay vì gọi submit_assessment — cả lượt phân tích bị vứt đi dù
+            # nội dung đã có. Nhắc MỘT lần, kèm chính câu chữ nó vừa viết.
+            if not nudged:
+                nudged = True
+                convo += [assistant(raw_text[:2000] or "(trống)"),
+                          user("Bạn phải trả lời bằng cách GỌI CÔNG CỤ, không "
+                               "viết chữ tự do. Nếu đã đủ thông tin, gọi ngay "
+                               f"một công cụ kết thúc: {sorted(terminal)}, "
+                               "đưa nội dung vừa viết vào tham số của nó.")]
+                continue
             return LoopOutcome(status="text", text=raw_text, calls=calls,
                                messages=convo, llm_calls=llm_calls)
 

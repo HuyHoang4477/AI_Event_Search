@@ -18,6 +18,7 @@ Hai chế độ ép JSON, thử theo thứ tự:
 
 from __future__ import annotations
 
+import logging
 import time
 from typing import Any
 
@@ -29,6 +30,7 @@ from app.llm.base import (BaseProvider, LLMResult, LLMUnavailable, Message,
 from app.llm.json_schema import (inject_schema_into_system, to_plain_schema,
                                  to_strict_schema)
 
+log = logging.getLogger("aes.llm")
 
 class OpenAICompatProvider(BaseProvider):
     name = "openai_compat"
@@ -84,6 +86,11 @@ class OpenAICompatProvider(BaseProvider):
     def _result(self, r: Any, ms: int, mode: StructuredMode | None,
                 text: str | None = None) -> LLMResult:
         u = getattr(r, "usage", None)
+        if getattr(r.choices[0], "finish_reason", None) == "length":
+            # Câu trả lời bị CẮT vì chạm max_tokens. Với mô hình suy luận, phần
+            # "nghĩ" cũng tính vào trần — JSON cụt trông y như mô hình sai mẫu.
+            log.warning("llm.truncated provider=%s model=%s completion_tokens=%s",
+                        self.name, self.model, getattr(u, "completion_tokens", None))
         return LLMResult(
             text=text if text is not None else (r.choices[0].message.content or ""),
             model=self.model, provider=self.name, structured_mode=mode,

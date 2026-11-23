@@ -6,6 +6,7 @@ import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { getProvider, me } from "@/lib/api/chat";
+import { BrandLockup } from "@/components/brand";
 
 const NAV = [
   {
@@ -70,18 +71,8 @@ const NAV = [
 /* ─── Sidebar Branding ───────────────────────────────────────────── */
 function SidebarBrand() {
   return (
-    <div className="px-2 pb-6 pt-2">
-      {/* Logo mark */}
-      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-teal-50 to-violet-50 border border-teal-200">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="hsl(173, 80%, 36%)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-        </svg>
-      </div>
-      <div className="text-[10px] font-semibold uppercase tracking-[0.25em] text-teal-700">Nền tảng SOC</div>
-      <div className="mt-1 text-lg font-bold gradient-text">AI Event Search</div>
-      <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">
-        Hỏi log bằng tiếng Việt · sinh SQL ClickHouse · ánh xạ MITRE ATT&amp;CK
-      </p>
+    <div className="px-2 pb-4 pt-1">
+      <BrandLockup />
     </div>
   );
 }
@@ -102,28 +93,19 @@ function AIStatus() {
       ? "AI đang sẵn sàng"
       : "Chưa cấu hình mô hình";
 
+  // Một dòng, không hộp: trạng thái là thông tin phụ, không tranh chỗ với
+  // điều hướng. Chấm xanh lá chỉ để báo "đang chạy" — không nhấp nháy.
   return (
-    <div className="mx-2 mt-auto rounded-xl border border-slate-200 bg-slate-50 p-3">
-      <div className="flex items-center gap-2">
-        <span className="relative flex h-2 w-2">
-          {online && (
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60" />
-          )}
-          <span
-            className={
-              "relative inline-flex h-2 w-2 rounded-full " +
-              (online ? "bg-emerald-500" : "bg-slate-500")
-            }
-          />
-        </span>
-        <span className="text-[11px] font-medium text-slate-700">
-          {nhan}
-        </span>
+    <div className="mx-2 mt-auto px-3 py-2" title={data?.provider ?? undefined}>
+      <div className="flex items-center gap-2 text-xs text-slate-700">
+        <span
+          aria-hidden="true"
+          className={"h-1.5 w-1.5 rounded-full " + (online ? "bg-[#248A3D]" : "bg-slate-300")}
+        />
+        {nhan}
       </div>
-      <div className="mt-2 flex items-center gap-2 text-[10px] text-slate-500">
-        <span>{data?.model ?? "—"}</span>
-        <span>·</span>
-        <span>{data?.provider ?? "chưa rõ"}</span>
+      <div className="mt-0.5 truncate pl-3.5 text-xs text-slate-400">
+        {data?.model ?? "—"}
       </div>
     </div>
   );
@@ -143,23 +125,17 @@ function UserAccount({ account }) {
 
   return (
     <Link href="/login" aria-label="Thông tin tài khoản và đăng xuất"
-      className="mt-3 flex min-w-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-500 transition hover:bg-slate-100 hover:text-slate-900">
-      <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-teal-50 to-violet-50 text-xs font-bold text-teal-700">
+      className="mt-2 flex min-w-0 items-center gap-3 rounded-2xl border-t border-slate-200 px-3 py-3 text-sm text-slate-500 transition hover:bg-slate-100 hover:text-slate-900">
+      <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-400 text-[13px] font-semibold text-white">
         {account ? initials : "?"}
       </div>
       <div className="min-w-0 flex-1">
         {account ? <>
-          <div title={name} className="truncate text-[12px] font-medium text-slate-700">{name}</div>
-          <div title={account.email} className="truncate text-[10px] text-slate-500">{account.email}</div>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px]">
-            <span title={account.role} className="rounded bg-teal-50 px-1.5 py-0.5 font-medium text-teal-700">
-              {ROLE_LABELS[account.role] ?? account.role}
-            </span>
-            <span title={account.tenant_name ?? account.tenant_id} className="max-w-full truncate">
-              {account.tenant_name ?? account.tenant_id}
-            </span>
+          <div title={name} className="truncate text-sm font-semibold text-slate-950">{name}</div>
+          <div title={`${account.email} · ${account.tenant_name ?? account.tenant_id}`} className="truncate text-xs text-slate-500">
+            {ROLE_LABELS[account.role] ?? account.role} · {account.tenant_name ?? account.tenant_id}
           </div>
-        </> : <div className="text-[12px] text-slate-600">
+        </> : <div className="text-sm text-slate-600">
           {isLogin ? "Đăng nhập tài khoản" : "Không tải được tài khoản"}
         </div>}
       </div>
@@ -171,8 +147,8 @@ function AdminNavigation({ role, onNavigate }) {
   const pathname = usePathname();
   if (role !== "admin") return null;
   return <Link href="/users" onClick={(event) => onNavigate(event, "/users")} className={
-    "mt-1 flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition " +
-    (pathname?.startsWith("/users") ? "nav-active" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900")
+    "mt-1 flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition " +
+    (pathname?.startsWith("/users") ? "nav-active" : "text-slate-700 hover:bg-slate-100 hover:text-slate-950")
   }><span aria-hidden="true" className="inline-flex w-[18px] justify-center">♙</span>Quản lý người dùng</Link>;
 }
 
@@ -180,9 +156,9 @@ function AdminNavigation({ role, onNavigate }) {
 function HamburgerButton({ open, onClick }) {
   return (
     <button onClick={onClick} className="lg:hidden flex flex-col gap-1.5 p-2 rounded-lg hover:bg-slate-100 transition" aria-label="Toggle menu">
-      <span className={`block h-0.5 w-5 bg-slate-300 transition-transform ${open ? "translate-y-2 rotate-45" : ""}`} />
-      <span className={`block h-0.5 w-5 bg-slate-300 transition-opacity ${open ? "opacity-0" : ""}`} />
-      <span className={`block h-0.5 w-5 bg-slate-300 transition-transform ${open ? "-translate-y-2 -rotate-45" : ""}`} />
+      <span className={`block h-0.5 w-5 bg-slate-700 transition-transform ${open ? "translate-y-2 rotate-45" : ""}`} />
+      <span className={`block h-0.5 w-5 bg-slate-700 transition-opacity ${open ? "opacity-0" : ""}`} />
+      <span className={`block h-0.5 w-5 bg-slate-700 transition-transform ${open ? "-translate-y-2 -rotate-45" : ""}`} />
     </button>
   );
 }
@@ -211,6 +187,39 @@ export function AppShell({ children }) {
   useEffect(() => {
     if (pendingHref && pathname === pendingHref) setPendingHref(null);
   }, [pathname, pendingHref]);
+
+  // Tải trước MỌI module ngay khi vào app. ĐO ĐƯỢC: ở bản dev, lần đầu mở
+  // /audit mất 4,4s và /users 1,9s chỉ để biên dịch trang; prefetch làm việc đó
+  // ở nền, nên lúc bấm trang đã sẵn. Ở bản production nó tải trước dữ liệu RSC.
+  useEffect(() => {
+    if (pathname?.startsWith("/login")) return;
+    const hrefs = [...NAV.map((n) => n.href), "/users"].filter((h) => h !== pathname);
+    const run = async () => {
+      if (process.env.NODE_ENV === "production") {
+        hrefs.forEach((h) => router.prefetch(h));
+        return;
+      }
+      // Bản dev TẮT router.prefetch. Gọi thẳng từng trang, LẦN LƯỢT (không
+      // song song — tránh dồn việc biên dịch làm chậm trang đang xem), để dev
+      // server biên dịch sẵn trước khi người dùng bấm.
+      for (const h of hrefs) {
+        try {
+          await fetch(h, { credentials: "include", headers: { "x-warmup": "1" } });
+        } catch {
+          /* làm nóng hỏng thì thôi — trang vẫn mở bình thường khi bấm */
+        }
+      }
+    };
+    const id = typeof window !== "undefined" && "requestIdleCallback" in window
+      ? window.requestIdleCallback(run, { timeout: 2000 })
+      : setTimeout(run, 300);
+    return () => {
+      if (typeof window !== "undefined" && "cancelIdleCallback" in window) window.cancelIdleCallback(id);
+      else clearTimeout(id);
+    };
+    // Chỉ chạy một lần mỗi phiên — prefetch lặp lại không cần thiết.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function navigate(event, href, closeMobile = false) {
     if (closeMobile) setMobileOpen(false);
@@ -273,12 +282,13 @@ export function AppShell({ children }) {
   // 4. ĐÃ XÁC THỰC THÀNH CÔNG: Mới hiển thị Sidebar, Header và nội dung hệ thống
   return (
     <div className="min-h-screen text-slate-900 grid-bg">
+      {/* Thanh tiến trình mảnh ở đỉnh, KHÔNG chặn màn hình. Trước đây là một
+          lớp phủ trắng toàn màn hình + vòng xoay: kể cả trang mở trong 100ms
+          cũng tạo cảm giác "đứng". Giờ trang cũ vẫn dùng được trong lúc chờ. */}
       {pendingHref && (
-        <div role="status" aria-live="polite" aria-busy="true" className="fixed inset-0 z-[100] flex items-center justify-center bg-white/80 backdrop-blur-sm">
-          <div className="flex flex-col items-center gap-3 rounded-2xl border border-slate-200 bg-white px-8 py-6 shadow-lg">
-            <span className="h-10 w-10 animate-spin rounded-full border-[3px] border-teal-600 border-t-transparent" />
-            <span className="text-sm font-medium text-slate-700">Đang mở {getPageTitle(pendingHref)}…</span>
-          </div>
+        <div role="status" aria-live="polite" aria-label={`Đang mở ${getPageTitle(pendingHref)}`}
+          className="pointer-events-none fixed inset-x-0 top-0 z-[100] h-0.5 overflow-hidden bg-teal-600/15">
+          <div className="h-full w-1/3 animate-nav-progress rounded-full bg-teal-600" />
         </div>
       )}
       {/* ── Desktop Sidebar ─────────────────────────────────────── */}
@@ -286,21 +296,21 @@ export function AppShell({ children }) {
         <div className="flex flex-1 flex-col gap-2 overflow-y-auto px-3 py-5">
           <SidebarBrand />
 
-          <div className="px-2 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+          <div className="px-3 pb-1 pt-3 text-xs font-semibold text-slate-500">
             Navigation
           </div>
           <nav className="flex flex-col gap-1">
             {NAV.map((item) => {
-              const active = pathname?.startsWith(item.href);
+              const active = (pendingHref ?? pathname)?.startsWith(item.href);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   onClick={(event) => navigate(event, item.href)}
                   aria-busy={pendingHref === item.href}
-                  className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all duration-200 ${active
+                  className={`group flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition-all duration-200 ${active
                     ? "nav-active"
-                    : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                    : "text-slate-700 hover:bg-slate-100 hover:text-slate-950"
                     }`}
                 >
                   <span className={`transition-colors ${active ? "text-teal-600" : "text-slate-500 group-hover:text-slate-700"}`}>
@@ -330,14 +340,14 @@ export function AppShell({ children }) {
               <SidebarBrand />
               <nav className="flex flex-col gap-1 mt-4">
                 {NAV.map((item) => {
-                  const active = pathname?.startsWith(item.href);
+                  const active = (pendingHref ?? pathname)?.startsWith(item.href);
                   return (
                     <Link
                       key={item.href}
                       href={item.href}
                       onClick={(event) => navigate(event, item.href, true)}
                       aria-busy={pendingHref === item.href}
-                      className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all ${active ? "nav-active" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                      className={`group flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition-all ${active ? "nav-active" : "text-slate-700 hover:bg-slate-100 hover:text-slate-950"
                         }`}
                     >
                       <span className={active ? "text-teal-600" : "text-slate-500"}>{item.icon}</span>
@@ -364,10 +374,8 @@ export function AppShell({ children }) {
             <div className="flex items-center gap-3">
               <HamburgerButton open={mobileOpen} onClick={() => setMobileOpen(!mobileOpen)} />
               <div>
-                <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-teal-700/60">
-                  AI Event Search
-                </div>
-                <h1 className="text-base font-semibold text-slate-900 sm:text-lg">{pageTitle}</h1>
+                <div className="text-xs text-slate-500">AI Event Search</div>
+                <h1 className="font-display text-[17px] font-semibold tracking-apple-tight text-slate-950 sm:text-lg">{pageTitle}</h1>
               </div>
             </div>
 

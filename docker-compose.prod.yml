@@ -1,0 +1,53 @@
+# Chồng lên docker-compose.yml cho PRODUCTION:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Khác bản dev:
+#   - ClickHouse / PostgreSQL KHÔNG mở cổng nào ra máy chủ — chỉ nói chuyện
+#     trong mạng docker. Mật khẩu mặc định chỉ chấp nhận được khi không ai từ
+#     ngoài với tới được CSDL.
+#   - CloudBeaver (giao diện quản trị CSDL) không chạy.
+#   - backend / frontend chỉ nghe ở 127.0.0.1: đặt reverse proxy có HTTPS
+#     (nginx, Caddy...) phía trước, trỏ tới 127.0.0.1:5173 và 127.0.0.1:8000.
+#   - backend không tự nạp lại code, chạy 2 worker, tin header X-Forwarded-*
+#     từ proxy (để giới hạn số lần thử MFA đếm đúng IP người dùng).
+#   - frontend là bản build sẵn (frontend/Dockerfile.prod).
+#   - cookie phiên bắt buộc qua HTTPS.
+#
+# Cần đặt trong .env: AUTH_FRONTEND_URL, GOOGLE_REDIRECT_URI,
+# NEXT_PUBLIC_API_GATEWAY_URL (địa chỉ https công khai), AUTH_ENCRYPTION_KEY.
+
+services:
+  backend:
+    environment:
+      APP_ENV: production
+      AUTH_COOKIE_SECURE: "true"
+    # Không gắn mã nguồn từ máy chủ: chạy đúng bản đã đóng gói trong image.
+    volumes: !reset []
+    ports: !override
+      - "127.0.0.1:8000:8000"
+    command: >-
+      sh -c "uv run python -m app.db.migrate &&
+      uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2
+      --proxy-headers --forwarded-allow-ips='*'"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+      args:
+        NEXT_PUBLIC_API_GATEWAY_URL: ${NEXT_PUBLIC_API_GATEWAY_URL:-http://localhost:8000}
+    volumes: !reset []
+    ports: !override
+      - "127.0.0.1:5173:5173"
+    command: !reset null
+
+  postgres:
+    ports: !reset []
+
+  clickhouse:
+    ports: !reset []
+
+  cloudbeaver:
+    # Chỉ chạy khi gọi rõ: --profile dev-tools
+    profiles: ["dev-tools"]

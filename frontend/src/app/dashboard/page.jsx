@@ -49,8 +49,8 @@ const KETQUA = {
   failure: "Thất bại",
   "(trống)": "Không áp dụng (vd. đăng xuất)"
 };
-const MAU_KETQUA = { success: "#059669", failure: "#dc2626", "(trống)": "#94a3b8" };
-const MAU_LOAI = ["#0d9488", "#7c3aed", "#d97706", "#2563eb", "#db2777", "#64748b"];
+const MAU_KETQUA = { success: "#248A3D", failure: "#D70015", "(trống)": "#86868B" };
+const MAU_LOAI = ["#0071E3", "#5E5CE6", "#C93400", "#248A3D", "#AF52DE", "#86868B"];
 
 const TRUONG_TOP = [
   { v: "user_name", nhan: "Tài khoản" },
@@ -75,11 +75,11 @@ function tuongDoi(iso) {
 
 function Khung({ title, extra, loi, ghiChu, children }) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5">
+    <section className="rounded-2xl border border-slate-200 bg-white p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-medium text-slate-900">{title}</h3>
-          {ghiChu && <p className="mt-0.5 text-xs text-slate-400">{ghiChu}</p>}
+          <h3 className="font-display text-[19px] font-semibold leading-tight tracking-apple-tight text-slate-950">{title}</h3>
+          {ghiChu && <p className="mt-1 text-sm text-slate-500">{ghiChu}</p>}
         </div>
         {extra}
       </div>
@@ -127,8 +127,8 @@ function The({ nhan, so, phu, delta, ghiChu, tone }) {
       <div className="text-xs text-slate-500">{nhan}</div>
       <div
         className={
-          "mt-1 text-3xl font-semibold tabular-nums " +
-          (tone === "bad" ? "text-rose-600" : "text-slate-900")
+          "mt-1 font-display text-[32px] font-semibold leading-none tracking-apple-tight tabular-nums " +
+          (tone === "bad" ? "text-rose-600" : "text-slate-950")
         }
       >
         {so?.toLocaleString("vi-VN") ?? "—"}
@@ -302,14 +302,14 @@ function CanChuY({ muc, tenNguon, tinHieu, nhanKy }) {
   return (
     <section
       className={
-        "rounded-xl border-l-4 p-4 " +
-        (nang ? "border-rose-500 bg-rose-50" : "border-amber-500 bg-amber-50")
+        "rounded-2xl p-5 " +
+        (nang ? "bg-rose-50" : "bg-amber-50")
       }
     >
       <div className="mb-3 flex items-center gap-2">
         <span className={"text-lg " + (nang ? "text-rose-600" : "text-amber-600")}>⚠</span>
         <h3
-          className="text-base font-semibold text-slate-900"
+          className="font-display text-[19px] font-semibold tracking-apple-tight text-slate-950"
           title="Rút ra từ dữ liệu bằng quy tắc cố định, không dùng AI."
         >
           Cần chú ý
@@ -327,7 +327,7 @@ function CanChuY({ muc, tenNguon, tinHieu, nhanKy }) {
         {dong.map((d) => (
           <li
             key={d.key}
-            className="flex items-center justify-between gap-3 rounded-lg bg-white px-3 py-2.5 text-sm text-slate-800 shadow-sm"
+            className="flex items-center justify-between gap-3 rounded-2xl bg-white px-3 py-2.5 text-sm text-slate-800"
           >
             <span>{d.text}</span>
             {d.link && (
@@ -416,11 +416,11 @@ function ThongTinTinHieu({ sg, nhanKy, dong }) {
         aria-modal="true"
         aria-label={sg.name}
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
+        className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-lg font-semibold text-slate-900">
+            <h3 className="font-display text-2xl font-semibold tracking-apple-tight text-slate-950">
               {info.viet ?? sg.name}
             </h3>
             <p className="text-xs text-slate-500">
@@ -440,7 +440,7 @@ function ThongTinTinHieu({ sg, nhanKy, dong }) {
         <div className="mt-4 space-y-4 text-sm text-slate-700">
           {info.la && (
             <section>
-              <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">Là gì</h4>
+              <h4 className="mb-1 text-xs font-semibold text-slate-400">Là gì</h4>
               <p>{info.la}</p>
               {info.bienThe?.length > 0 && (
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-slate-600">
@@ -453,13 +453,13 @@ function ThongTinTinHieu({ sg, nhanKy, dong }) {
           )}
 
           <section>
-            <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">Hệ thống tìm gì</h4>
+            <h4 className="mb-1 text-xs font-semibold text-slate-400">Hệ thống tìm gì</h4>
             {info.dauHieu && <p>{info.dauHieu}</p>}
             <p className="mt-1 text-slate-500">Ngưỡng cảnh báo hiện tại: {sg.rule}.</p>
           </section>
 
           <section>
-            <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">
+            <h4 className="mb-1 text-xs font-semibold text-slate-400">
               Hiện tại ({nhanKy})
             </h4>
             {sg.triggered ? (
@@ -491,7 +491,7 @@ function ThongTinTinHieu({ sg, nhanKy, dong }) {
                 Chưa có log phù hợp trong khoảng này nên chưa thể kết luận là an toàn.
               </p>
             ) : (
-              <p className="rounded-lg bg-slate-50 p-3 text-slate-600">
+              <p className="rounded-2xl bg-slate-50 p-3 text-slate-600">
                 Không có nguồn nào vượt ngưỡng. Hệ thống vẫn kiểm tra liên tục khi có dữ liệu mới.
               </p>
             )}
@@ -499,7 +499,7 @@ function ThongTinTinHieu({ sg, nhanKy, dong }) {
 
           {info.nenLam && (
             <section>
-              <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">Nên làm gì khi thấy cảnh báo</h4>
+              <h4 className="mb-1 text-xs font-semibold text-slate-400">Nên làm gì khi thấy cảnh báo</h4>
               <ul className="list-disc space-y-1 pl-5 text-slate-600">
                 {info.nenLam.map((b) => (
                   <li key={b}>{b}</li>
@@ -603,7 +603,7 @@ export default function DashboardPage() {
                 className={
                   "rounded-md px-3 py-1 transition " +
                   (gio === k.h
-                    ? "bg-white font-medium text-slate-900 shadow-sm"
+                    ? "bg-white font-medium text-slate-900"
                     : "text-slate-500 hover:text-slate-700")
                 }
               >
@@ -638,7 +638,7 @@ export default function DashboardPage() {
             type="button"
             onClick={() => ov.refetch()}
             disabled={ov.isFetching}
-            className="rounded-md border border-slate-200 px-2 py-0.5 text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+            className="border border-slate-200 px-2 py-0.5 text-slate-600 hover:bg-slate-50 disabled:opacity-50 rounded-full"
           >
             {ov.isFetching ? "Đang tải…" : "Làm mới"}
           </button>
@@ -646,7 +646,7 @@ export default function DashboardPage() {
       </div>
 
       {ov.isError && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
           Không tải được số liệu. Kiểm tra backend và ClickHouse đang chạy.
         </div>
       )}
@@ -664,7 +664,7 @@ export default function DashboardPage() {
           tongSuKien={tongTatCa}
         />
       ) : d ? (
-        <div className="rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm text-teal-900">
+        <div className="rounded-2xl border border-teal-200 bg-teal-50 p-4 text-sm text-teal-900">
           Chưa có nguồn log nào.{" "}
           <Link href="/ingest" className="font-semibold underline">
             Nạp dữ liệu
@@ -678,7 +678,7 @@ export default function DashboardPage() {
       ) : null}
 
       {trong && nguon.length > 0 && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
           Không có sự kiện nào của <b>{dangXem}</b> trong {nhanKy}. Thử khoảng dài hơn hoặc nguồn khác.
         </div>
       )}
@@ -692,7 +692,7 @@ export default function DashboardPage() {
           Các thẻ số không tải được ({err.summary}).
         </p>
       )}
-      <div className="grid grid-cols-2 divide-x divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white lg:grid-cols-4 lg:divide-y-0">
+      <div className="grid grid-cols-2 divide-x divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white lg:grid-cols-4 lg:divide-y-0">
         <The
           nhan="Sự kiện"
           so={tong?.total_events}
@@ -744,7 +744,7 @@ export default function DashboardPage() {
                 onClick={() => setMoTinHieu(sg.technique_id)}
                 title="Bấm để xem giải thích"
                 className={
-                  "flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-left text-sm transition hover:shadow-sm " +
+                  "flex items-center justify-between gap-3 rounded-2xl border px-3 py-2.5 text-left text-sm transition " +
                   (sg.triggered
                     ? "border-rose-300 bg-rose-50"
                     : "border-slate-200 hover:border-slate-300")
@@ -789,16 +789,16 @@ export default function DashboardPage() {
         ) : (
           <ResponsiveContainer width="100%" height={240}>
             <BarChart data={tl}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#E8E8ED" vertical={false} />
               <XAxis
                 dataKey="ts"
-                stroke="#94a3b8"
+                stroke="#86868B"
                 fontSize={11}
                 tickLine={false}
                 tickFormatter={tickGio}
               />
-              <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} allowDecimals={false} />
-              <Tooltip content={<ChuGiai nhanGio />} cursor={{ fill: "#0f172a08" }} />
+              <YAxis stroke="#86868B" fontSize={11} tickLine={false} allowDecimals={false} />
+              <Tooltip content={<ChuGiai nhanGio />} cursor={{ fill: "#0071E30D" }} />
               <Legend wrapperStyle={{ fontSize: 12 }} />
               <Bar dataKey="success" name="Thành công" stackId="a" fill="#059669" />
               <Bar dataKey="failure" name="Thất bại" stackId="a" fill="#dc2626" />
@@ -806,7 +806,7 @@ export default function DashboardPage() {
                 dataKey="other"
                 name="Khác (vd. đăng xuất)"
                 stackId="a"
-                fill="#94a3b8"
+                fill="#86868B"
                 radius={[4, 4, 0, 0]}
               />
             </BarChart>
@@ -832,13 +832,13 @@ export default function DashboardPage() {
         <Khung title="Theo kết quả" loi={err.by_outcome}>
           <ResponsiveContainer width="100%" height={240}>
             <BarChart data={ketqua}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-              <XAxis dataKey="nhan" stroke="#94a3b8" fontSize={11} tickLine={false} />
-              <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} allowDecimals={false} />
-              <Tooltip content={<ChuGiai />} cursor={{ fill: "#0f172a08" }} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#E8E8ED" vertical={false} />
+              <XAxis dataKey="nhan" stroke="#86868B" fontSize={11} tickLine={false} />
+              <YAxis stroke="#86868B" fontSize={11} tickLine={false} allowDecimals={false} />
+              <Tooltip content={<ChuGiai />} cursor={{ fill: "#0071E30D" }} />
               <Bar dataKey="value" name="số sự kiện" radius={[4, 4, 0, 0]}>
                 {ketqua.map((x) => (
-                  <Cell key={x.name} fill={MAU_KETQUA[x.name] ?? "#0d9488"} />
+                  <Cell key={x.name} fill={MAU_KETQUA[x.name] ?? "#0071E3"} />
                 ))}
               </Bar>
             </BarChart>
@@ -870,7 +870,7 @@ export default function DashboardPage() {
               <div key={x.name} className="space-y-1">
                 <div className="flex items-center justify-between text-xs">
                   <span className="flex items-center gap-2">
-                    <span className="flex h-5 w-5 items-center justify-center rounded-md bg-slate-100 text-[10px] font-bold text-slate-500">
+                    <span className="flex h-5 w-5 items-center justify-center rounded-md bg-slate-100 text-[10px] font-semibold text-slate-500">
                       {i + 1}
                     </span>
                     {cauHoi(truong, x.name, nhanKy) ? (

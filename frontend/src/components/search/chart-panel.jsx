@@ -30,7 +30,8 @@ import {
 // Mau cho NEN SANG. Bang cu la mau neon (#22d3ee, #a78bfa...) — ruc tren nen
 // toi nhung tren nen trang thi nhat va choi mat. Day la bang da ham do sang,
 // van phan biet duoc khi in den trang va voi nguoi mu mau do-xanh.
-const COLORS = ["#0d9488", "#7c3aed", "#db2777", "#d97706", "#059669", "#2563eb"];
+// Màu hệ thống của Apple: xanh trước tiên, rồi các màu dễ phân biệt.
+const COLORS = ["#0071E3", "#5E5CE6", "#C93400", "#248A3D", "#AF52DE", "#86868B"];
 
 function ChartTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
@@ -57,9 +58,9 @@ export function ChartPanel({ chart, onPointClick }) {
   if (!chart?.data?.length) return null;
 
   const { type, xKey, yKeys = [], title, data } = chart;
-  const axis = { stroke: "#94a3b8", fontSize: 11, tickLine: false };
+  const axis = { stroke: "#86868B", fontSize: 11, tickLine: false };
   // Luoi phai RAT nhat: no la thu de doc bieu do, khong phai thu de nhin.
-  const grid = <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />;
+  const grid = <CartesianGrid strokeDasharray="3 3" stroke="#E8E8ED" vertical={false} />;
 
   // Bấm vào một cột/điểm -> mở ngăn đào sâu. Cảnh "bấm cột thấy 87 dòng log
   // thật" là cảnh chứng minh hệ thống dùng được thật, không chỉ đẹp.
@@ -130,7 +131,7 @@ export function ChartPanel({ chart, onPointClick }) {
         {grid}
         <XAxis dataKey={xKey} {...axis} />
         <YAxis {...axis} />
-        <Tooltip content={<ChartTooltip />} cursor={{ fill: "#0f172a08" }} />
+        <Tooltip content={<ChartTooltip />} cursor={{ fill: "#0071E30D" }} />
         {yKeys.map((k, i) => (
           <Bar
             key={k}
@@ -145,9 +146,9 @@ export function ChartPanel({ chart, onPointClick }) {
   }
 
   return (
-    <div className="rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-4">
+    <div className="rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-5">
       <div className="mb-3 flex items-center justify-between">
-        <h4 className="text-sm font-semibold text-slate-900">{title}</h4>
+        <h4 className="font-display text-[17px] font-semibold tracking-apple-tight text-slate-950">{title}</h4>
         {onPointClick && (
           <span className="text-[11px] text-slate-500">
             bấm vào cột để xem log thật

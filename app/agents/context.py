@@ -41,8 +41,11 @@ def _short_rows(result: dict[str, Any], limit: int) -> list[list[Any]]:
 
 
 def _short(v: Any, n: int = 60) -> Any:
-    if isinstance(v, str) and len(v) > n:
-        return v[:n] + "…"
+    # Chuỗi ở đây là giá trị log (tên đăng nhập, URL...) và SẼ vào prompt của
+    # lượt sau — làm sạch như mọi số liệu khác (xem results._safe_text).
+    from app.query.results import _safe_text
+    if isinstance(v, str):
+        return _safe_text(v, n)
     if isinstance(v, list):
         return [_short(x, 30) for x in v[:5]]
     return v

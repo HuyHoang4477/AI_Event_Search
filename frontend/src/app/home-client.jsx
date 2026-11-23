@@ -60,7 +60,7 @@ export default function HomeClient() {
   return (
     <div className="mx-auto max-w-4xl space-y-8 py-4">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">AI Event Search</h1>
+        <h1 className="font-display text-[28px] font-semibold leading-tight tracking-apple-tight text-slate-950">AI Event Search</h1>
         <p className="mt-1 text-sm text-slate-600">
           Hỏi log an ninh bằng tiếng Việt. Mọi truy vấn đều chờ bạn duyệt trước
           khi chạy.
@@ -68,7 +68,7 @@ export default function HomeClient() {
       </div>
 
       {!dangTai && !coDuLieu && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
           <p className="text-sm font-medium text-amber-800">
             Chưa có nguồn dữ liệu nào
           </p>
@@ -129,13 +129,13 @@ export default function HomeClient() {
           <Link
             key={x.ten}
             href={x.href}
-            className="rounded-xl border border-slate-200 bg-white p-4 transition hover:border-slate-300 hover:bg-slate-50"
+            className="rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-slate-300 hover:bg-slate-50"
           >
-            <div className="text-[11px] uppercase tracking-wide text-slate-500">
+            <div className="text-slate-500 text-xs font-semibold">
               {x.ten}
             </div>
             {x.so != null ? (
-              <div className="mt-1 text-xl font-bold tabular-nums text-slate-900">
+              <div className="mt-1 text-xl font-semibold tabular-nums text-slate-900">
                 {x.so.toLocaleString("vi-VN")}{" "}
                 <span className="text-[11px] font-normal text-slate-500">
                   {x.don_vi}

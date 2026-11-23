@@ -262,6 +262,7 @@ def _run_probe(a: RunProbeArgs, ctx: ToolContext) -> ToolResult:
     t1 = ctx.now
     t0 = t1 - dt.timedelta(minutes=a.lookback_minutes)
     p = PROBES[a.technique_id](ctx.tenant, t0, t1,
+                               sources=(ctx.extra or {}).get("source_systems"),
                                host=ctx.ch_host, port=ctx.ch_port)
     if p.error:
         return ToolResult.fail("PROBE_ERROR", p.error[:200])

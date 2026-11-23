@@ -48,6 +48,19 @@ class ProbeResult:
         return self.result.row_count if self.result else 0
 
 
+def _src(sources: list[str] | None) -> str:
+    """Lọc theo nguồn người dùng chọn. Rỗng = mọi nguồn.
+
+    Hỏi về log tường lửa mà phép kiểm tra chạy trên cả log SSH/web thì kết
+    luận an ninh nói về chuyện khác hẳn câu hỏi.
+    """
+    if not sources:
+        return ""
+    lit = ", ".join("'" + s.replace("\\", "\\\\").replace("'", "\\'") + "'"
+                    for s in sorted(set(sources)))
+    return f" AND source_system IN ({lit})"
+
+
 def _win(t0, t1) -> tuple[str, str]:
     return (t0.strftime("%Y-%m-%d %H:%M:%S"), t1.strftime("%Y-%m-%d %H:%M:%S"))
 
@@ -56,7 +69,8 @@ def _win(t0, t1) -> tuple[str, str]:
 # T1046 — rà quét dịch vụ mạng
 # ══════════════════════════════════════════════════════════════════════
 
-def probe_t1046(tenant: str, t0, t1, **kw) -> ProbeResult:
+def probe_t1046(tenant: str, t0, t1, sources: list[str] | None = None,
+                **kw) -> ProbeResult:
     s = signatures()["T1046"]
     lo, hi = _win(t0, t1)
     sql = f"""
@@ -72,7 +86,7 @@ SELECT source_ip,   -- view v_*_1m DA doi sang chuoi, khong goi IPv4NumToString 
        round(avg(avg_src_bytes), 0)                  AS byte_gui_trung_binh,
        min(bucket) AS bat_dau, max(bucket) AS ket_thuc
 FROM soc.v_scan_1m
-WHERE bucket BETWEEN '{lo}' AND '{hi}' AND tenant_id = '{tenant}'
+WHERE bucket BETWEEN '{lo}' AND '{hi}' AND tenant_id = '{tenant}'{_src(sources)}
 GROUP BY source_ip
 HAVING so_su_kien >= {s['min_events']}
    AND (cong_dich_khac_nhau >= {s['min_distinct_dst_ports']}
@@ -91,7 +105,8 @@ LIMIT 20"""
 # T1110 — dò mật khẩu  (và T1110.003 rải mật khẩu)
 # ══════════════════════════════════════════════════════════════════════
 
-def probe_t1110(tenant: str, t0, t1, **kw) -> ProbeResult:
+def probe_t1110(tenant: str, t0, t1, sources: list[str] | None = None,
+                **kw) -> ProbeResult:
     s = signatures()["T1110"]
     lo, hi = _win(t0, t1)
     sql = f"""
@@ -107,7 +122,7 @@ SELECT source_ip,   -- view v_*_1m DA doi sang chuoi
        arrayDistinct(arrayFlatten(groupArray(success_users))) AS tai_khoan_vao_duoc,
        min(bucket) AS bat_dau, max(bucket) AS ket_thuc
 FROM soc.v_auth_1m
-WHERE bucket BETWEEN '{lo}' AND '{hi}' AND tenant_id = '{tenant}'
+WHERE bucket BETWEEN '{lo}' AND '{hi}' AND tenant_id = '{tenant}'{_src(sources)}
 GROUP BY source_ip, may_dich, dich_vu
 -- HAI chữ ký, không phải một. Đây là lỗi đã vấp: ban đầu chỉ có vế thứ nhất,
 -- và nó BỎ SÓT hoàn toàn rải mật khẩu.
@@ -132,7 +147,8 @@ LIMIT 20"""
 # T1078 — tài khoản hợp lệ bị chiếm
 # ══════════════════════════════════════════════════════════════════════
 
-def probe_t1078(tenant: str, t0, t1, **kw) -> ProbeResult:
+def probe_t1078(tenant: str, t0, t1, sources: list[str] | None = None,
+                **kw) -> ProbeResult:
     s = signatures()["T1078"]
     lo, hi = _win(t0, t1)
     # Kết luận đắt giá nhất, và chỉ ra được khi NỐI hai sự kiện lại: thất bại
@@ -148,7 +164,7 @@ SELECT source_ip,   -- view v_*_1m DA doi sang chuoi
        dateDiff('minute', minIf(bucket, failures > 0),
                           maxIf(bucket, successes > 0)) AS phut_tu_hong_den_duoc
 FROM soc.v_auth_1m
-WHERE bucket BETWEEN '{lo}' AND '{hi}' AND tenant_id = '{tenant}'
+WHERE bucket BETWEEN '{lo}' AND '{hi}' AND tenant_id = '{tenant}'{_src(sources)}
 GROUP BY source_ip, may_dich
 HAVING so_lan_hong_truoc_do >= {s['require_preceding_failures']}
    AND so_lan_thanh_cong > 0
@@ -179,6 +195,8 @@ def _run(tid: str, sig: dict, sql: str, tenant: str, signature: str,
 PROBES = {"T1046": probe_t1046, "T1110": probe_t1110, "T1078": probe_t1078}
 
 
-def run_all(tenant: str, t0, t1, *, host=None, port=None) -> list[ProbeResult]:
+def run_all(tenant: str, t0, t1, *, sources: list[str] | None = None,
+            host=None, port=None) -> list[ProbeResult]:
     """Chạy cả ba phép kiểm tra. Ba truy vấn tổng hợp, rẻ."""
-    return [fn(tenant, t0, t1, host=host, port=port) for fn in PROBES.values()]
+    return [fn(tenant, t0, t1, sources=sources, host=host, port=port)
+            for fn in PROBES.values()]

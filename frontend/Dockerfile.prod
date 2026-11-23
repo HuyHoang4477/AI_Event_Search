@@ -1,0 +1,31 @@
+# Frontend cho PRODUCTION: biên dịch sẵn một lần (next build), chạy next start.
+#
+# Khác bản dev (Dockerfile + `pnpm dev`):
+#   - không biên dịch trang lúc chạy (bản dev mất 1–7 giây cho lần mở đầu mỗi trang)
+#   - không lộ mã nguồn / màn hình báo lỗi chi tiết của Next.js
+#   - chạy bằng user `node`, không phải root
+#
+# Dùng qua: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+
+FROM node:22-alpine AS deps
+RUN apk add --no-cache python3 make g++ libc6-compat
+WORKDIR /app
+RUN corepack enable && corepack prepare pnpm@latest --activate
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+RUN pnpm install --frozen-lockfile
+
+FROM deps AS build
+COPY . .
+ARG NEXT_PUBLIC_API_GATEWAY_URL
+ENV NEXT_PUBLIC_API_GATEWAY_URL=$NEXT_PUBLIC_API_GATEWAY_URL \
+    NEXT_TELEMETRY_DISABLED=1
+RUN pnpm build
+
+FROM node:22-alpine AS run
+WORKDIR /app
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1
+COPY --from=build --chown=node:node /app ./
+USER node
+EXPOSE 5173
+CMD ["node_modules/.bin/next", "start", "--hostname", "0.0.0.0", "--port", "5173"]

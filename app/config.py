@@ -108,6 +108,14 @@ class Settings(BaseSettings):
     clickhouse_admin_user: str = "soc_admin"
     clickhouse_admin_password: str = "soc_pass"
 
+    # ── Nạp từ CSDL có sẵn của khách hàng (app/data/db_guard.py) ──────
+    # Dải mạng RIÊNG (10.x, 172.16.x, 192.168.x, fd00::/8) được phép nối tới,
+    # cách nhau bằng dấu phẩy, vd "10.20.0.0/16,192.168.50.10/32". Rỗng = chặn
+    # mọi địa chỉ riêng. Dù có trong danh sách, máy chủ NỘI BỘ của chính hệ
+    # thống (ClickHouse, PostgreSQL...) vẫn luôn bị chặn.
+    ingest_db_allowed_networks: str = ""
+    ingest_db_timeout_s: int = Field(default=30, ge=5, le=600)
+
     # Mẫu tên tài khoản theo khách hàng. Row policy của ClickHouse gắn vào TÀI
     # KHOẢN, nên mỗi khách hàng phải có tài khoản riêng — dùng chung một tài
     # khoản thì policy không phân biệt được ai với ai (mục 2G.4).
@@ -143,6 +151,12 @@ class Settings(BaseSettings):
 
     # ── Chat đa lượt (mục 8B) ───────────────────────────────────────
     # Trần cứng để ngữ cảnh không tích tụ dần thành đường rò rỉ chậm.
+    # Hạn mức gọi AI (app/ratelimit.py). Mỗi lần hỏi và mỗi lần duyệt đều gọi
+    # mô hình trả phí; không có trần thì một tài khoản spam là đốt tiền API.
+    llm_rate_user_per_minute: int = Field(default=10, ge=1)
+    llm_rate_user_per_day: int = Field(default=300, ge=1)
+    llm_rate_tenant_per_day: int = Field(default=3000, ge=1)
+
     chat_max_turns_in_context: int = 5
     chat_max_rows_per_turn: int = 3
     chat_max_entities_per_type: int = 20

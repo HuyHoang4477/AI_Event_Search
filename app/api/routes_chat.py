@@ -28,6 +28,7 @@ from app.agents.graph import GraphContext, approve, reject, run_graph
 from app.agents.state import RunState, RunStatus
 from app.api.deps import CurrentUser, current_user, graph_context
 from app.query.executor import data_max_timestamp
+from app.ratelimit import check_llm_quota
 
 router = APIRouter(prefix="/api", tags=["chat"])
 log = logging.getLogger("aes.investigation")
@@ -112,6 +113,8 @@ def _doi_mo_hinh(kind: str | None, model: str | None) -> GraphContext:
 def chat(req: ChatRequest, user: CurrentUser = Depends(current_user),
          g: GraphContext = Depends(graph_context)) -> dict:
     t0 = time.perf_counter()
+    # Trước MỌI việc tốn kém: lượt này sẽ gọi mô hình trả phí.
+    check_llm_quota(user.user_id, user.tenant_id)
     prompt_hash = hashlib.sha256(req.prompt.encode("utf-8")).hexdigest()[:12]
 
     # Người dùng chọn mô hình trên giao diện thì dựng lại bối cảnh với đúng mô
@@ -186,6 +189,9 @@ def approve_run(run_id: str, req: ApproveRequest, bg: BackgroundTasks,
         raise HTTPException(
             409, f"lượt này đang ở trạng thái '{s.status.value}', "
                  f"không phải đang chờ duyệt")
+    # Duyệt cũng gọi mô hình (diễn giải + phân tích an ninh). Đặt SAU kiểm tra
+    # 404/409 để bấm nhầm một lượt không hợp lệ không bị trừ lượt.
+    check_llm_quota(user.user_id, user.tenant_id)
     log.info("investigation.approve_requested run=%s edited_sql=%s",
              run_id, bool(req.edited_sql))
 
@@ -316,6 +322,21 @@ def _validate_sources(keys: list[str], tenant_id: str) -> list[str]:
     if la:
         raise HTTPException(400, f"không có nguồn dữ liệu: {', '.join(la)}")
     return sorted(hop_le)
+
+
+@router.get("/chat/suggestions")
+def chat_suggestions(sources: str = "",
+                     user: CurrentUser = Depends(current_user)) -> dict:
+    """Câu hỏi gợi ý cho màn hình trống, theo nội dung các nguồn đang chọn.
+
+    `sources` là danh sách mã nguồn cách nhau bởi dấu phẩy; rỗng = mọi nguồn.
+    Luật tất định trên hồ sơ nguồn (app/agents/source_profile.py), không gọi
+    AI — mở màn hình phải nhanh, và câu gợi ý phải luôn trả lời được.
+    """
+    from app.agents.source_profile import build_profile, suggest_questions
+    keys = [s for s in sources.split(",") if s.strip()][:20]
+    valid = _validate_sources(keys, user.tenant_id)
+    return {"items": suggest_questions(build_profile(user.tenant_id, valid or None))}
 
 
 

@@ -6,7 +6,7 @@ import { me } from "@/lib/api/chat";
 
 const ROLES = { analyst: "Chuyên viên SOC", senior_analyst: "Chuyên viên cấp cao", admin: "Quản trị viên" };
 const input = "rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm";
-const button = "rounded-lg bg-teal-700 px-3 py-2 text-sm font-medium text-white disabled:opacity-50";
+const button = "bg-teal-600 px-3 py-2 text-sm text-white disabled:opacity-50 rounded-full";
 function RolePicker({ value, onChange, disabled }) {
   return <select aria-label="Vai trò" className={input} value={value} onChange={e => onChange(e.target.value)} disabled={disabled}>
     {Object.entries(ROLES).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
@@ -18,7 +18,7 @@ function RequestRow({ item, action, busy }) {
     <div className="flex flex-wrap justify-between gap-2"><div><p className="font-medium">{item.display_name || item.email}</p>
       <p className="break-all text-sm text-slate-500">{item.email}</p></div>
       <span className="text-xs text-slate-500">{new Date(item.created_at).toLocaleString("vi-VN")}</span></div>
-    {item.note && <p className="whitespace-pre-wrap break-words rounded-lg bg-slate-50 p-3 text-sm">{item.note}</p>}
+    {item.note && <p className="whitespace-pre-wrap break-words rounded-2xl bg-slate-50 p-3 text-sm">{item.note}</p>}
     {item.status === "pending" ? <div className="flex flex-wrap gap-2">
       <RolePicker value={role} onChange={setRole} disabled={busy} />
       <button className={button} disabled={busy} onClick={() => action(item.id, "approve", role)}>Phê duyệt</button>
@@ -54,27 +54,27 @@ export default function UsersPage() {
     finally { setBusy(false); }
   }
   if (profile.isPending) return <p>Đang tải quyền truy cập…</p>;
-  if (!admin) return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-700">Bạn không có quyền quản lý người dùng.</p>;
+  if (!admin) return <p className="rounded-2xl border border-red-200 bg-red-50 p-4 text-red-700">Bạn không có quyền quản lý người dùng.</p>;
   return <div className="mx-auto max-w-5xl space-y-6">
-    <div><h2 className="text-xl font-semibold">Quản lý người dùng</h2>
+    <div><h2 className="font-display text-[28px] font-semibold leading-tight tracking-apple-tight text-slate-950">Quản lý người dùng</h2>
       <p className="mt-1 text-sm text-slate-500">{profile.data.tenant_name} · Mã tổ chức: <strong className="select-all text-slate-800">{profile.data.tenant_id}</strong></p>
       <p className="mt-2 text-sm text-slate-500">Gửi mã tổ chức cho đồng nghiệp. Họ đăng ký Google và gửi yêu cầu; bạn duyệt tại đây.</p></div>
     {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-700">{error}</p>}
     {message && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-emerald-800">{message}</p>}
-    <section className="rounded-xl border border-slate-200 bg-white p-5"><h3 className="font-semibold">Yêu cầu tham gia</h3>
+    <section className="rounded-2xl border border-slate-200 bg-white p-5"><h3 className="font-semibold">Yêu cầu tham gia</h3>
       {requests.isPending ? <p className="py-4 text-sm text-slate-500">Đang tải…</p> : requests.isError ? <p className="text-red-700">Không tải được yêu cầu.</p> : !requests.data?.length ? <p className="py-4 text-sm text-slate-500">Chưa có yêu cầu tham gia.</p> : requests.data.map(item =>
         <RequestRow key={item.id + item.status} item={item} busy={busy} action={(id, decision, selectedRole) => run(async () => {
           await apiClient.post(`/api/admin/join-requests/${id}/review`, { decision, role: selectedRole });
           setMessage(decision === "approve" ? "Đã phê duyệt. Người dùng đăng nhập lại Google để tiếp tục TOTP." : "Đã từ chối yêu cầu.");
         })} />)}
     </section>
-    <section className="rounded-xl border border-slate-200 bg-white p-5"><h3 className="font-semibold">Người dùng trong tổ chức</h3>
+    <section className="rounded-2xl border border-slate-200 bg-white p-5"><h3 className="font-semibold">Người dùng trong tổ chức</h3>
       {users.isPending ? <p className="py-4 text-sm text-slate-500">Đang tải…</p> : users.isError ? <p className="text-red-700">Không tải được người dùng.</p> : users.data?.map(item =>
         <UserRow key={item.id + item.role} item={item} ownId={profile.data.id} busy={busy} save={(id, selectedRole) => run(async () => {
           await apiClient.patch(`/api/admin/users/${id}/role`, { role: selectedRole }); setMessage("Đã cập nhật vai trò.");
         })} />)}
     </section>
-    <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5"><h3 className="font-semibold">Mời trực tiếp bằng email</h3>
+    <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5"><h3 className="font-semibold">Mời trực tiếp bằng email</h3>
       <p className="text-sm text-slate-500">Tạo liên kết cho đúng email và vai trò để gửi cho người nhận. Hệ thống chưa gửi email tự động.</p>
       <form className="flex flex-wrap gap-2" onSubmit={e => { e.preventDefault(); run(async () => {
         setInvite(""); const { data } = await apiClient.post("/api/auth/invitations", { email, role }); setInvite(data.url);

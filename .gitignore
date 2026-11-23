@@ -22,3 +22,6 @@ PLAN.md
 yarn.lock
 /package-lock.json
 .pnpm-store/
+
+# Log mẫu tải từ elastic/integrations (Elastic License 2.0) — chỉ để kiểm cục bộ, không commit.
+datasets/raw/_vendor/

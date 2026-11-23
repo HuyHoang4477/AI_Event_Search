@@ -1,0 +1,67 @@
+# Okta System Log (API /api/v1/logs) — JSON.
+#
+# Kiểm trên log thật của bộ test elastic/integrations (okta/system).
+#
+# Câu hỏi điều tra: password spray (user.session.start FAILURE,
+# INVALID_CREDENTIALS từ một IP tới nhiều user), MFA fatigue (nhiều lần đẩy
+# Okta Verify bị từ chối), thêm user vào nhóm admin, đổi chính sách.
+
+id: okta_system
+version: 1
+display_name: "Okta System Log"
+
+observer:
+  vendor: Okta
+  product: Okta
+  type: cloud
+
+parse:
+  format: jsonl
+
+map:
+  timestamp: {from: published, parse: iso8601}
+
+  event_kind: {const: event}
+  event_action: {from: eventType}
+  event_code: {from: legacyEventType}
+  event_category:
+    rules:
+      - {when: "eventType startswith user.session", then: session}
+      - {when: "eventType startswith user.authentication", then: authentication}
+      - {when: "eventType startswith user.mfa", then: authentication}
+      - {when: "eventType startswith user.account", then: iam}
+      - {when: "eventType startswith user.lifecycle", then: iam}
+      - {when: "eventType startswith group.", then: iam}
+      - {when: "eventType startswith application.user_membership", then: iam}
+      # policy.evaluate_sign_on = Okta ĐÁNH GIÁ một lần đăng nhập, không phải
+      # đổi chính sách (đo B9 so với Elastic).
+      - {when: "eventType startswith policy.evaluate", then: authentication}
+      - {when: "eventType startswith policy.", then: configuration}
+      - {when: "eventType startswith system.", then: configuration}
+      - {else: ""}
+  event_outcome:
+    from: outcome.result
+    lookup: {SUCCESS: success, ALLOW: success, FAILURE: failure, DENY: failure,
+             SKIPPED: "", UNKNOWN: "", CHALLENGE: ""}
+    default: ""
+  auth_failure_reason:
+    from: outcome.reason
+    lookup: {INVALID_CREDENTIALS: bad_password, "VERIFICATION_ERROR": bad_password,
+             LOCKED_OUT: locked, "User locked out": locked}
+    default: ""
+
+  user_name: {from: actor.alternateId, transform: [lower]}
+  source_ip: {from: client.ipAddress}
+  user_agent: {from: client.userAgent.rawUserAgent}
+  logon_type: {from: authenticationContext.credentialType}   # PASSWORD, OTP…
+
+  message: {from: displayMessage, fallback: {from: _raw}}
+
+extra_fields: {mode: rest, prefix: "okta."}
+
+event_id:
+  strategy: hash
+  fields: [timestamp, event_action, user_name, source_ip, message]
+
+quality:
+  - {check: parse_rate, threshold: 0.95, severity: error}

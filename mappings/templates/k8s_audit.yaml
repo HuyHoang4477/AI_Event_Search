@@ -1,0 +1,78 @@
+# Kubernetes API server audit log (audit.k8s.io/v1).
+#
+# Ba dạng hay gặp:
+#   - kube-apiserver tự ghi (JSON lines, EKS / tự dựng)
+#   - AKS qua Azure Diagnostic: sự kiện gốc nằm trong chuỗi JSON `properties.log`
+#   - GKE qua Cloud Logging: định dạng Google Cloud Audit Log (`protoPayload.*`)
+#
+# Kiểm trên log thật của bộ test elastic/integrations (kubernetes/audit_logs).
+#
+# Câu hỏi điều tra: ai `exec` vào pod (pods/exec), ai đọc secret, ai tạo
+# ClusterRoleBinding (leo thang quyền), service account gọi API từ IP lạ,
+# yêu cầu bị từ chối (403) hàng loạt.
+
+id: k8s_audit
+version: 1
+display_name: "Kubernetes audit log"
+
+observer:
+  vendor: Kubernetes
+  product: kube-apiserver
+  type: cloud
+
+parse:
+  format: jsonl
+
+derive:
+  # AKS: mở chuỗi JSON properties.log -> trường audit.k8s.io gốc
+  - {from: properties.log, json: true}
+  # sourceIPs là mảng ["67.43.156.1", ...] -> IP đầu tiên là máy gọi
+  - {from: sourceIPs, regex: '^\["(?P<src_ip>[^"]+)"'}
+
+map:
+  timestamp:
+    from: requestReceivedTimestamp
+    parse: iso8601
+    fallback:
+      from: stageTimestamp
+      parse: iso8601
+      fallback:
+        from: timestamp                      # GKE
+        parse: iso8601
+        fallback: {from: time, parse: iso8601}   # AKS (bản ghi Azure)
+
+  event_kind: {const: event}
+  event_action: {from: verb, fallback: {from: protoPayload.methodName}}
+  event_code: {from: objectRef.resource}
+  event_category:
+    rules:
+      - {when: "objectRef.resource in [roles, rolebindings, clusterroles, clusterrolebindings, serviceaccounts]", then: iam}
+      - {when: "verb in [create, update, patch, delete, deletecollection]", then: configuration}
+      - {else: ""}
+  event_outcome:
+    rules:
+      - {when: "annotations.authorization.k8s.io/decision == forbid", then: failure}
+      - {when: "responseStatus.code startswith 2", then: success}
+      - {when: "responseStatus.code startswith 3", then: success}
+      - {when: "responseStatus.code startswith 4", then: failure}
+      - {when: "responseStatus.code startswith 5", then: failure}
+      - {else: ""}
+
+  user_name: {from: user.username, fallback: {from: protoPayload.authenticationInfo.principalEmail}}
+  source_ip: {from: src_ip, fallback: {from: protoPayload.requestMetadata.callerIp}}
+  user_agent: {from: userAgent}
+  url_path: {from: requestURI, fallback: {from: protoPayload.resourceName}}
+  http_response_status_code: {from: responseStatus.code}
+  http_method: {from: verb, transform: [upper]}
+  rule_name: {from: annotations.authorization.k8s.io/reason, transform: [null_dash]}
+
+  message: {from: _raw}
+
+extra_fields: {mode: rest, prefix: "k8s."}
+
+event_id:
+  strategy: hash
+  fields: [timestamp, user_name, event_action, url_path, message]
+
+quality:
+  - {check: parse_rate, threshold: 0.95, severity: error}

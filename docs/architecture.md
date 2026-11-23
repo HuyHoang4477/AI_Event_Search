@@ -165,16 +165,23 @@ giao diện hỏi lại là có timeline "tác tử đang suy nghĩ" miễn phí
 
 | File | Dòng | Vai trò |
 |---|---|---|
-| `schema.py` | 578 | **Một nơi khai báo 57 cột.** Sinh ra DDL ClickHouse, danh mục cho AI, bảng độ phủ |
-| `mapping/spec.py` | 382 | Cấu trúc YAML quy tắc ánh xạ. Điều kiện là **đối tượng có cấu trúc**, không phải chuỗi `eval` |
-| `mapping/engine.py` | 361 | Bộ máy áp quy tắc — 8 phép biến đổi |
-| `mapping/detect.py` | 414 | Tự dò định dạng + 169 gợi ý tên cột + soạn YAML nháp |
-| `pipeline.py` | 212 | **Một đường nạp duy nhất** cho cả dòng lệnh, tải file và nối CSDL |
-| `load.py` | 234 | Cửa vào dòng lệnh — chỉ đọc file và in tiến độ, ghi thì gọi `pipeline.ingest()` |
-| `registry.py` | 212 | Ghi nhật ký mỗi lần nạp vào PostgreSQL |
-| `quality.py` | 117 | Phép kiểm chất lượng, đọc từ mục `quality` của YAML |
+| `schema.py` | 640 | **Một nơi khai báo 65 cột.** Sinh ra DDL ClickHouse, danh mục cho AI, bảng độ phủ. `ip_sql()`: đọc cột IP (IPv6) ra chữ |
+| `ecs.py` | 234 | Một nơi khai báo `tên ECS ↔ cột nội bộ` (66 trường); sinh view `soc.ecs_events` |
+| `mapping/spec.py` | 531 | Cấu trúc YAML quy tắc ánh xạ. Điều kiện là **đối tượng có cấu trúc**, không phải chuỗi `eval` |
+| `mapping/engine.py` | 988 | Bộ máy áp quy tắc: bóc dòng, `derive`, `fallback`, ghép trường, 8 phép biến đổi, ép kiểu theo cột đích |
+| `mapping/timeparse.py` | 208 | Đọc giờ: ISO, epoch tự đoán đơn vị, syslog không năm, strptime, múi giờ |
+| `mapping/detect.py` | 741 | Tự dò định dạng + 210 gợi ý tên cột + soạn YAML nháp |
+| `mapping/infer.py` | 286 | Log text chưa có mẫu: suy ra regex tất định từ chính các dòng |
+| `mapping/templates.py` | 105 | Đọc 19 mẫu YAML, chấm điểm khớp trên mẫu log tải lên |
+| `pipeline.py` | 391 | **Một đường nạp duy nhất** cho cả dòng lệnh, tải file, nối CSDL và collector |
+| `upload.py` | 190 | Giải mã file tải lên (bảng mã, nén, `.evtx`) |
+| `load.py` | 208 | Cửa vào dòng lệnh — chỉ đọc file và in tiến độ, ghi thì gọi `pipeline.ingest()` |
+| `registry.py` | 229 | Ghi nhật ký mỗi lần nạp vào PostgreSQL |
+| `quality.py` | 126 | Phép kiểm chất lượng, đọc từ mục `quality` của YAML |
+| `health.py` | 279 | Sức khoẻ nguồn: tỉ lệ bóc tụt, cột rỗng dần, agent sống mà hết sự kiện |
+| `coverage.py` | 276 | Đo M1…M4: so đầu ra của mẫu với đầu ra ECS của Elastic |
 | `migrate.py` | 213 | Chạy các file SQL ClickHouse theo thứ tự |
-| `seed_templates.py` | 160 | Nạp 5 mẫu quy tắc dựng sẵn |
+| `seed_templates.py` | 213 | Nạp 19 mẫu quy tắc dựng sẵn vào thư viện |
 
 **`schema.py` là file đòn bẩy cao nhất.** Khai báo bộ cột một lần rồi *sinh
 ra* mọi thứ khác — nó loại bỏ đúng nguyên nhân đã tạo ra tình trạng ba schema
@@ -230,8 +237,8 @@ Không phải bài toán nào có chữ "RAG" cũng cần vector store.
 | `routes_dashboard.py` | 526 | Dashboard (`/overview` gộp: lọc nguồn, dải nguồn, cần chú ý, MITRE) + nhật ký kiểm toán — xem [dashboard_module.md](dashboard_module.md) |
 | `routes_collectors.py` | 263 | Cấp token, heartbeat, nạp lô, pause/revoke/rotate cho **collector** — xem [collector_module.md](collector_module.md) |
 | `routes_sources.py` | 174 | Danh sách nguồn, lịch sử nạp, chất lượng |
-| `routes_ingest.py` | 332 | Tải file → chạy thử → nạp; nối CSDL có sẵn |
-| `routes_mapping.py` | 529 | Danh mục cột, bảng → YAML, **AI gợi ý**, thư viện mẫu |
+| `routes_ingest.py` | 559 | Tải file → nhận dạng + khớp mẫu → chạy thử → nạp; nối CSDL có sẵn |
+| `routes_mapping.py` | 886 | Danh mục cột, bảng → YAML, **AI gợi ý**, thư viện mẫu, xem trước `derive`, suy regex, bảng tra ECS |
 | `routes_meta.py` | 73 | Danh mục, nhà cung cấp, mốc thời gian, sức khoẻ |
 
 **`/health` báo số điểm cuối** — để phát hiện một bẫy vận hành trên Windows:
@@ -246,7 +253,7 @@ socket**, nên mọi yêu cầu vẫn tới tiến trình cũ. So `endpoints` v�
 | File | Dòng | Vai trò |
 |---|---|---|
 | `app/page.jsx` | 169 | **Trang đầu** — chọn Nạp dữ liệu hay Điều tra |
-| `app/ingest/page.jsx` | 629 | Nạp dữ liệu ba bước, hai đường vào (file / CSDL) |
+| `app/ingest/page.jsx` | 1003 | Nạp dữ liệu ba bước, hai đường vào (file / CSDL), khớp mẫu, sức khoẻ nguồn |
 | `app/search/page.jsx` | 5 | Chỉ gắn `ChatThread` |
 | `app/dashboard/page.jsx` | 929 | Tổng quan — chip nguồn, cần chú ý, MITRE có cửa sổ giải thích; mọi số truy ngược được về SQL |
 | `app/collectors/page.jsx` | 141 | Danh sách collector + cấp token (chưa có nút pause/revoke/rotate) |
@@ -254,7 +261,7 @@ socket**, nên mọi yêu cầu vẫn tới tiến trình cũ. So `endpoints` v�
 | `app/events/[id]/page.jsx` | 185 | Chi tiết sự kiện + bản ghi gốc |
 | `app/login/page.jsx` | 158 | Chọn danh tính (đọc từ API, không ghi cứng) |
 | `components/search/*` | ~1.100 | 9 thành phần của luồng điều tra |
-| `components/ingest/*` | 430 | Bảng ánh xạ hai cột + biểu mẫu nối CSDL |
+| `components/ingest/*` | 686 | Bảng ánh xạ hai cột, trình soạn `derive`, biểu mẫu nối CSDL |
 | `lib/api/chat.js` | 296 | 36 hàm gọi API, tập trung một chỗ |
 | `app/globals.css` | 206 | Hệ màu sáng — ba mức chữ, một màu nhấn |
 
@@ -273,11 +280,14 @@ bắt cuộn tìm và không gõ lọc được.
 
 | File | Nội dung |
 |---|---|
-| `01_schema.sql` | `soc_unified_events` 57 cột (sinh từ `schema.py`) |
+| `01_schema.sql` | `soc_unified_events` 65 cột (sinh từ `schema.py`) |
 | `02_tables.sql` | `event_raw`, `raw_staging`, `eval_ground_truth`, `port_service` |
 | `03_dictionaries.sql` | Từ điển tra cứu cổng → dịch vụ |
 | `04_gold.sql` | 3 bảng đếm sẵn + MV tự cập nhật + view che hàm `-Merge` |
 | `05_grants.sql` | 3 loại tài khoản, **18 row policy** gồm cả chặn mặc định |
+| `06_ingest_v2.sql` | Cột `source_address` / `destination_address` (IP dạng chữ) |
+| `07_ecs_view.sql` | View `soc.ecs_events` tên ECS (sinh từ `ecs.py`) |
+| `08_b12_columns_ipv6.sql` | 6 cột mới, IP sang IPv6. CSDL cũ: chạy `scripts/migrate_b12.py` (dựng lại bảng gold) |
 
 ### PostgreSQL — kho vận hành
 
@@ -296,7 +306,7 @@ Ví dụ cụ thể cho điều ClickHouse **không làm được**: chỉ mục
 
 ---
 
-## 11. `tests/` — 233 test
+## 11. `tests/` — 403 test đạt
 
 | File | Dòng | Canh cái gì |
 |---|---|---|
@@ -308,6 +318,10 @@ Ví dụ cụ thể cho điều ClickHouse **không làm được**: chỉ mục
 | `test_llm.py` | 283 | 4 chế độ ép JSON, vòng sửa lỗi, **trải phẳng `$ref`** |
 | `test_guardrail.py` | 274 | 4 lớp kiểm duyệt, ca `GROUP BY source_ip, message` |
 | `test_mapping.py` | 221 | 8 phép biến đổi, chạy lại ra cùng `event_id` |
+| `test_ingest_v2.py` | 418 | Nạp v2: JSON lồng, IPv6, giờ, `derive`, multiline |
+| `test_templates.py`, `test_templates_b13.py` | 566 | 15 mẫu dựng sẵn trên log viết theo định dạng thật |
+| `test_b12.py` | 197 | Cột mới, IP kiểu IPv6 từ nạp tới truy vấn AI, migration |
+| `test_health.py`, `test_infer.py`, `test_ecs.py`, `test_ui_b11.py` | 523 | Sức khoẻ nguồn, suy regex, view ECS, giao diện derive |
 
 Nguyên tắc rút ra sau nhiều lần vấp: **với mỗi tính năng đi qua nhiều tầng,
 phải có một test kiểm ĐẦU CUỐI** — không chỉ test từng tầng. Ba lỗi nặng nhất

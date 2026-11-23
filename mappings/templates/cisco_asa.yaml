@@ -1,0 +1,315 @@
+# Cisco ASA / Firepower Threat Defense — syslog `%ASA-<mức>-<mã>: <thông điệp>`.
+#
+# Kiểm trên log thật của bộ test elastic/integrations (cisco_asa).
+#
+# Khó của ASA: MỖI MÃ THÔNG ĐIỆP MỘT CÚ PHÁP. Mẫu này làm hai tầng:
+#   1. Regex đầu dòng chung cho mọi biến thể header (có/không `<PRI>`, có/không
+#      năm, có/không tên máy, `CiscoASA[999]:`, `%ASA-session-5-...`).
+#   2. Chuỗi `derive` bóc phần thông điệp cho các mã quan trọng về an ninh.
+#      Bước nào khớp trước thắng (không đè). Mã không có trong danh sách vẫn
+#      nạp được — IP/cổng trống, thông điệp gốc nằm ở `message`.
+#
+# BẪY CHIỀU KẾT NỐI: "Built OUTBOUND ... for outside:A to inside:B" — máy khởi
+# tạo là B (bên trong), không phải A. Regex outbound đặt tên nhóm ngược lại cho
+# đúng nguồn/đích. Ghép sai chiều thì "IP nào quét nhiều nhất" ra máy chủ web
+# của Google.
+#
+# Thêm mã mới: thêm một bước `derive` với nhóm có tên src_ip/dst_ip/...
+# và một dòng trong các bảng `lookup` theo `msgid`.
+
+id: cisco_asa
+version: 1
+display_name: "Cisco ASA / FTD (syslog %ASA-x-xxxxxx)"
+
+observer:
+  vendor: Cisco
+  product: ASA
+  type: firewall
+
+parse:
+  format: text
+  patterns:
+    - name: asa
+      regex: '^(?:<\d{1,3}>\s*)?(?P<head>.*?)\s*%(?P<product>ASA|FTD|FWSM|PIX)-(?:[a-z]+-)?(?P<level>\d)-(?P<msgid>\d{6}):?\s*(?P<msg>.*?)\s*$'
+  on_no_match: keep_unparsed
+
+derive:
+  # ── Header: giờ + tên thiết bị ─────────────────────────────────────
+  - from: head
+    regex: '^(?P<ts>[A-Z][a-z]{2}\s+\d{1,2}(?:\s+\d{4})?\s+\d{2}:\d{2}:\d{2})(?:\s+[A-Z]{3,4}\b)?:?(?:\s+(?P<device>[^\s:\[]+))?'
+  - from: head
+    regex: '^(?P<device>[^\s:\[]+)\s*:?$'
+  # "CiscoASA[999]:" — tiến trình ghi log (đo B9: Elastic có, ta thiếu)
+  - from: head
+    regex: '(?P<program>[A-Za-z][\w\-]*)\[(?P<program_pid>\d+)\]'
+
+  # ── ICMP (302020/302021): faddr = bên ngoài, laddr = bên trong ──────
+  - from: msg
+    regex: '^Built outbound (?P<proto>ICMP) connection for faddr (?P<dst_ip>[^/\s]+)/\d+ gaddr \S+ laddr (?P<src_ip>[^/\s]+)/'
+  - from: msg
+    regex: '^(?:Built inbound|Teardown) (?P<proto>ICMP) connection for faddr (?P<src_ip>[^/\s]+)/\d+ gaddr \S+ laddr (?P<dst_ip>[^/\s]+)/'
+
+  # ── Kết nối TCP/UDP (302013-302016) ────────────────────────────────
+  - from: msg   # OUTBOUND: chiều ngược — xem chú thích đầu file
+    regex: '^Built outbound (?P<proto>\w+) connection \d+ for (?P<dst_if>[^:]+):(?P<dst_ip>[^/\s]+)/(?P<dst_port>\d+).*? to (?P<src_if>[^:]+):(?P<src_ip>[^/\s]+)/(?P<src_port>\d+)'
+  - from: msg
+    regex: '^Built inbound (?P<proto>\w+) connection \d+ for (?P<src_if>[^:]+):(?P<src_ip>[^/\s]+)/(?P<src_port>\d+).*? to (?P<dst_if>[^:]+):(?P<dst_ip>[^/\s]+)/(?P<dst_port>\d+)'
+  - from: msg
+    regex: '^Teardown (?P<proto>\w+) connection \d+ for (?P<src_if>[^:]+):(?P<src_ip>[^/\s]+)/(?P<src_port>\d+) to (?P<dst_if>[^:]+):(?P<dst_ip>[^/\s]+)/(?P<dst_port>\d+)(?: duration (?P<duration_hms>[\d:]+))?(?: bytes (?P<bytes>\d+))?'
+
+  # ── NAT (305011/305012): "translation from inside:A/p to outside:B/p" ─
+  - from: msg
+    regex: '^(?:Built|Teardown) (?:dynamic|static) (?P<proto>\w+) translation from (?P<src_if>[^:]+):(?P<src_ip>[^/\s]+)/(?P<src_port>\d+) to (?P<dst_if>[^:]+):(?P<dst_ip>[^/\s]+)/(?P<dst_port>\d+)'
+
+  # ── Chặn (106001/106006/106007/106015/106023/106100) ───────────────
+  - from: msg
+    regex: '^Deny (?P<proto>\w+) src (?P<src_if>[^:]+):(?P<src_ip>[^/\s]+)/(?P<src_port>\d+) dst (?P<dst_if>[^:]+):(?P<dst_ip>[^/\s]+)/(?P<dst_port>\d+) by access-group "(?P<acl>[^"]+)"'
+  - from: msg
+    regex: '^access-list (?P<acl>\S+) (?P<acl_action>permitted|denied|est-allowed) (?P<proto>\w+) (?P<src_if>[^/]+)/(?P<src_ip>[^(]+)\((?P<src_port>\d+)\)[^>]*-> (?P<dst_if>[^/]+)/(?P<dst_ip>[^(]+)\((?P<dst_port>\d+)\)'
+  - from: msg
+    regex: '^Deny (?:inbound )?(?P<proto>\w+)(?: \(no connection\))? from (?P<src_ip>[^/\s]+)/(?P<src_port>\d+) to (?P<dst_ip>[^/\s]+)/(?P<dst_port>\d+)'
+  - from: msg
+    regex: '^Inbound (?P<proto>\w+) connection denied from (?P<src_ip>[^/\s]+)/(?P<src_port>\d+) to (?P<dst_ip>[^/\s]+)/(?P<dst_port>\d+)'
+  - from: msg   # 313001/313004 ICMP bị chặn
+    regex: '^Denied (?P<proto>ICMP) type=\d+, (?:code=\d+ )?from (?:laddr )?(?P<src_ip>[^\s:]+)'
+  - from: msg   # 338xxx — Botnet Traffic Filter
+    regex: 'traffic from (?P<src_if>[^:]+):(?P<src_ip>[^/\s]+)/(?P<src_port>\d+).*? to (?P<dst_if>[^:]+):(?P<dst_ip>[^/\s]+)/(?P<dst_port>\d+)'
+
+  # ── Web (304001/304002) ────────────────────────────────────────────
+  - from: msg
+    regex: '^(?P<src_ip>\S+) Accessed URL (?P<dst_ip>[^:\s]+):(?P<url>\S+)'
+  - from: msg
+    regex: '^Access denied URL (?P<url>\S+) SRC (?P<src_ip>\S+) DEST (?P<dst_ip>\S+)'
+
+  # ── Xác thực (113004/113005, 605004/605005, 611101-611103, AnyConnect) ─
+  - from: msg
+    regex: '^Login (?P<login_result>permitted|denied) from (?P<src_ip>[^/\s]+)/(?P<src_port>\d+) to (?P<dst_if>[^:]+):(?P<dst_ip>[^/\s]+)/(?P<service>\S+) for user "(?P<user>[^"]*)"'
+  # 113004/113005 (máy chủ AAA) và 113012/113015 (CSDL cục bộ "local database")
+  - from: msg
+    regex: '^AAA user (?:authentication|authorization) (?P<aaa_result>Successful|Rejected)\s*:(?: reason = (?P<reason>[^:]+?) :)?\s*(?:server = (?P<aaa_server>\S+)|local database)\s*: user = (?P<user>[^\s:]+)(?: : user IP = (?P<src_ip>\S+))?'
+  # 113008: AAA transaction status ACCEPT : user = admin
+  - from: msg
+    regex: '^AAA transaction status (?P<aaa_status>ACCEPT|REJECT)\s*: user = (?P<user>\S+)'
+  - from: msg
+    regex: 'Group <(?P<vpn_group>[^>]+)> User <(?P<user>[^>]+)> IP <(?P<src_ip>[^>]+)>'
+  - from: msg
+    regex: 'Uname: (?P<user>\S+)'
+  - from: msg
+    regex: 'IP address: (?P<src_ip>[^,\s]+)'
+  # 734001 DAP: User x, Addr y, Connection AnyConnect: …
+  - from: msg
+    regex: '^DAP: User (?P<user>[^,]+), Addr (?P<src_ip>[^,]+),'
+
+  # ── Truy cập vào CHÍNH ASA bị chặn (710003/710005) ────────────────────
+  - from: msg
+    regex: '^(?P<proto>TCP|UDP|ICMP) (?:access denied by ACL|request discarded) from (?P<src_ip>[^/\s]+)/(?P<src_port>\d+) to (?P<dst_if>[^:]+):(?P<dst_ip>[^/\s]+)/(?P<dst_port>\d+)'
+
+  # ── Lệnh quản trị (111008/111010) — ai gõ lệnh gì trên tường lửa ──────
+  # (khối |- : regex viết nguyên văn, không phải thoát dấu ' hay \)
+  - from: msg
+    regex: |-
+      ^User '(?P<user>[^']+)' executed the '(?P<command>[^']*)' command
+  - from: msg
+    regex: |-
+      ^User '(?P<user>[^']+)', running '(?P<admin_iface>[^']*)' from IP (?P<src_ip>\S+), executed '(?P<command>[^']*)'
+
+  # ── Chữ ký IDS có sẵn của ASA (400000-400050) ─────────────────────────
+  - from: msg
+    regex: '^IDS:(?P<ids_sig>\d+) (?P<ids_name>.+?) from (?P<src_ip>\S+) to (?P<dst_ip>\S+) on interface (?P<src_if>\S+)'
+
+map:
+  # Có năm ("Oct 10 2018 12:34:56") hoặc không ("Feb  8 04:27:11") — `auto`
+  # đọc được cả hai. ĐỔI timezone theo giờ đặt trên ASA (mặc định UTC).
+  timestamp: {from: ts, parse: auto, timezone: UTC}
+
+  observer_host: {from: device, transform: [lower]}
+  process_name: {from: program}
+  process_pid: {from: program_pid}
+  event_code: {from: msgid}
+  rule_severity:
+    from: level
+    lookup: {"0": critical, "1": critical, "2": critical, "3": high,
+             "4": medium, "5": low, "6": informational, "7": informational}
+    default: ""
+
+  source_ip:        {from: src_ip}
+  source_port:      {from: src_port}
+  destination_ip:   {from: dst_ip}
+  destination_port: {from: dst_port}
+  network_transport:
+    from: proto
+    lookup: {tcp: tcp, TCP: tcp, udp: udp, UDP: udp, icmp: icmp, ICMP: icmp}
+    default: ""
+  network_direction:
+    rules:
+      - {when: "msg startswith Built outbound", then: outbound}
+      - {when: "msg startswith Built inbound", then: inbound}
+      - {when: "msg startswith Deny inbound", then: inbound}
+      - {when: "msg startswith Inbound", then: inbound}
+      - {else: ""}
+  url_path: {from: url}
+  rule_name: {from: acl, fallback: {from: ids_name}}
+
+  user_name: {from: user, transform: [null_dash, strip_domain, lower]}
+
+  event_kind: {const: event}
+  process_command_line: {from: command}
+  event_category:
+    # Dải mã theo nhóm trước, rồi tra từng mã.
+    rules:
+      - {when: "msgid startswith 400", then: intrusion_detection}   # IDS:xxxx
+      - {when: "msgid startswith 716", then: authentication}        # WebVPN
+      - {when: "msgid startswith 722", then: authentication}        # AnyConnect
+      - {else: ""}
+    fallback:
+     from: msgid
+     lookup:
+       "302013": network
+       "302014": network
+       "302015": network
+       "302016": network
+       "302017": network
+       "302018": network
+       "302020": network
+       "302021": network
+       "305011": network
+       "305012": network
+       "106001": network
+       "106006": network
+       "106007": network
+       "106015": network
+       "106016": network
+       "106023": network
+       "106100": network
+       "313001": network
+       "313004": network
+       "338002": intrusion_detection
+       "338004": intrusion_detection
+       "338008": intrusion_detection
+       "733100": intrusion_detection
+       "304001": web
+       "304002": web
+       "113004": authentication
+       "113005": authentication
+       "113039": authentication
+       "605004": authentication
+       "605005": authentication
+       "611101": authentication
+       "611102": authentication
+       "611103": authentication
+       "716001": authentication
+       "716002": authentication
+       "722051": authentication
+       "111007": configuration
+       "111008": configuration
+       "111010": configuration
+       "502103": iam
+       "710003": network
+       "710005": network
+       "113008": authentication
+       "113012": authentication
+       "113015": authentication
+       "734001": authentication
+     default: ""
+  event_action:
+    from: msgid
+    lookup:
+      "302013": connection_start
+      "302015": connection_start
+      "302017": connection_start
+      "302020": connection_start
+      "302014": connection_end
+      "302016": connection_end
+      "302018": connection_end
+      "302021": connection_end
+      "305011": nat_start
+      "305012": nat_end
+      "106001": deny
+      "106006": deny
+      "106007": deny
+      "106015": deny
+      "106016": deny
+      "106023": deny
+      "313001": deny
+      "313004": deny
+      "106100": acl_match
+      "304001": http_request
+      "304002": http_request
+      "113004": logon
+      "113005": logon
+      "605004": logon
+      "605005": logon
+      "611101": logon
+      "611102": logon
+      "611103": logoff
+      "722051": logon
+      "111008": command
+      "502103": privilege_change
+      "710003": deny
+      "710005": deny
+      "113008": logon
+      "113012": logon
+      "113015": logon
+      "111010": command
+      "716001": vpn_session_start
+      "716002": vpn_session_end
+      "722022": vpn_session_start
+      "722023": vpn_session_end
+    default: ""
+  # Kết quả phụ thuộc NỘI DUNG với vài mã (106100 permitted/denied, AAA,
+  # 605004/5) — xét các trường đó trước, rồi mới tra theo mã.
+  event_outcome:
+    rules:
+      - {when: "acl_action == denied", then: failure}
+      - {when: "acl_action == permitted", then: success}
+      - {when: "aaa_result == Rejected", then: failure}
+      - {when: "aaa_result == Successful", then: success}
+      - {when: "aaa_status == ACCEPT", then: success}
+      - {when: "aaa_status == REJECT", then: failure}
+      - {when: "login_result == denied", then: failure}
+      - {when: "login_result == permitted", then: success}
+      - {else: ""}
+    fallback:
+      from: msgid
+      lookup:
+        "106001": failure
+        "106006": failure
+        "106007": failure
+        "106015": failure
+        "106016": failure
+        "106023": failure
+        "313001": failure
+        "313004": failure
+        "304002": failure
+        "338008": failure
+        "611102": failure
+        "302013": success
+        "302015": success
+        "302020": success
+        "302014": success
+        "302016": success
+        "302018": success
+        "302021": success
+        "305011": success
+        "305012": success
+        "304001": success
+        "611101": success
+        "722051": success
+        "710003": failure
+        "710005": failure
+        "716001": success
+        "722022": success
+      default: ""
+
+  message: {from: msg}
+
+extra_fields: {mode: rest, prefix: "asa."}
+
+event_id:
+  strategy: hash
+  fields: [timestamp, observer_host, event_code, source_ip, source_port,
+           destination_ip, destination_port, message]
+
+quality:
+  - {check: parse_rate, threshold: 0.90, severity: error}
+  - {check: enum_closed, column: event_outcome, values: [success, failure, ""], severity: error}

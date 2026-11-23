@@ -1,0 +1,173 @@
+# Palo Alto Networks PAN-OS — syslog định dạng CSV.
+#
+# Kiểm trên log thật của bộ test elastic/integrations (panw/panos):
+# TRAFFIC, THREAT, GLOBALPROTECT, AUTHENTICATION, CONFIG, audit (Panorama).
+#
+# CSV theo VỊ TRÍ, mỗi loại log một bố cục. Mẫu làm hai bước:
+#   1. Regex bắt phần CSV và loại log (cột thứ 4: TRAFFIC, THREAT…).
+#   2. Bước `derive: csv` có `when:` — mỗi loại một danh sách tên cột.
+# Tên cột theo tài liệu "PAN-OS Syslog Field Descriptions". "_" = FUTURE_USE.
+#
+# Giờ: cột "Generated Time" theo giờ CỦA TƯỜNG LỬA, không kèm múi —
+# ĐỔI `timezone` cho đúng thiết bị của bạn.
+
+id: paloalto
+version: 1
+display_name: "Palo Alto PAN-OS (syslog CSV)"
+
+observer:
+  vendor: Palo Alto Networks
+  product: PAN-OS
+  type: firewall
+
+parse:
+  format: text
+  patterns:
+    - name: panos
+      regex: '^(?:<\d{1,3}>)?(?:\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2}\s+(?:(?P<syslog_host>[^\s,]+)\s+)?)?(?P<csv>[^,\s]+,\d{4}[-/]\d{2}[-/]\d{2}[ T][^,]*,[^,]*,(?P<log_type>[A-Z_]+),.*)$'
+    - name: panorama_audit
+      regex: '^(?:<\d{1,3}>)?(?:\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2}\s+(?:(?P<syslog_host>[^\s,]+)\s+)?)?(?P<csv>[^,\s]+,\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2},(?P<log_type>audit),.*)$'
+  on_no_match: keep_unparsed
+
+derive:
+  # TRAFFIC và THREAT giống nhau tới cột 30 (Action).
+  - from: csv
+    when: "log_type in [TRAFFIC, THREAT]"
+    csv:
+      names: [_, receive_time, serial, type, subtype, _, generated_time,
+              src, dst, natsrc, natdst, rule, srcuser, dstuser, app, vsys,
+              from_zone, to_zone, inbound_if, outbound_if, logset, _,
+              sessionid, repeatcnt, sport, dport, natsport, natdport, flags,
+              proto, action]
+  - from: csv
+    when: "log_type == TRAFFIC"
+    csv:
+      names: [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _,
+              _, _, _, _, _, _, _, _, _,
+              bytes, bytes_sent, bytes_received, packets, start, elapsed,
+              category, _, seqno, actionflags, srcloc, dstloc, _, pkts_sent,
+              pkts_received, session_end_reason]
+  - from: csv
+    when: "log_type == THREAT"
+    csv:
+      names: [_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _,
+              _, _, _, _, _, _, _, _, _,
+              misc, threatid, category, severity, direction, seqno,
+              actionflags, srcloc, dstloc, _, contenttype, pcap_id, filedigest]
+  - from: csv
+    when: "log_type == GLOBALPROTECT"
+    csv:
+      names: [_, receive_time, serial, type, subtype, _, generated_time, vsys,
+              eventid, stage, auth_method, tunnel_type, srcuser, srcregion,
+              machinename, public_ip, public_ipv6, private_ip, private_ipv6,
+              hostid, client_serial, client_ver, client_os, client_os_ver,
+              repeatcnt, reason, error, description, status, location,
+              login_duration, connect_method, error_code, portal]
+  - from: csv
+    when: "log_type in [AUTHENTICATION, AUTH]"
+    csv:
+      names: [_, receive_time, serial, type, subtype, _, generated_time, vsys,
+              src, srcuser, normalize_user, object, authpolicy, repeatcnt,
+              authid, vendor, logset, serverprofile, description, clienttype,
+              event_type]
+  - from: csv
+    when: "log_type == CONFIG"
+    csv:
+      names: [_, receive_time, serial, type, subtype, _, generated_time, admin_host,
+              vsys, cmd, admin, client, result, path]
+  - from: csv
+    when: "log_type == SYSTEM"
+    csv:
+      names: [_, receive_time, serial, type, subtype, _, generated_time, vsys,
+              eventid, object, _, _, module, severity, description]
+  - from: csv
+    when: "log_type == audit"
+    csv:
+      names: [serial, receive_time, _, _, subtype, admin, cmd, result]
+  # THREAT: "Tên mối đe doạ(12345)" -> tên + mã
+  - from: threatid
+    regex: '^(?P<threat_name>.*?)\s*\((?P<threat_code>\d+)\)$'
+  # THREAT/url: cột misc là URL không có scheme -> tên miền
+  - {from: misc, when: "subtype == url", regex: '^(?:[a-z]+://)?(?P<url_host>[^/:?\s]+)'}
+  # "corp\bob" -> miền CORP
+  - {from: srcuser, regex: '^(?P<user_dom>[^\\]+)\\'}
+
+map:
+  timestamp:
+    from: generated_time
+    parse: auto
+    timezone: UTC                         # [ĐỔI] múi giờ đặt trên tường lửa
+    fallback: {from: receive_time, parse: auto, timezone: UTC}
+
+  # Số serial KHÔNG phải tên máy (đo B9) — serial nằm ở extra_fields.
+  observer_host: {from: syslog_host}
+  event_kind:
+    rules:
+      - {when: "log_type == TRAFFIC", then: flow}
+      - {when: "log_type == THREAT", then: alert}
+      - {else: event}
+  event_category:
+    rules:
+      - {when: "log_type == TRAFFIC", then: network}
+      - {when: "log_type == THREAT", then: intrusion_detection}
+      - {when: "log_type == GLOBALPROTECT", then: authentication}
+      - {when: "log_type == AUTHENTICATION", then: authentication}
+      - {when: "log_type == AUTH", then: authentication}
+      - {when: "log_type == CONFIG", then: configuration}
+      - {when: "log_type == audit", then: configuration}
+      - {else: ""}
+  event_code: {from: threat_code, fallback: {from: eventid}}
+  event_action: {from: action, fallback: {from: cmd, fallback: {from: stage, fallback: {from: subtype}}}}
+  event_outcome:
+    rules:
+      - {when: "action in [allow, alert, continue, override]", then: success}
+      - {when: "action in [deny, drop, reset-client, reset-server, reset-both, block-url, block, drop-all-packets]", then: failure}
+      - {when: "status == success", then: success}
+      - {when: "status == failure", then: failure}
+      - {when: "result == Succeeded", then: success}
+      - {when: "result == Failed", then: failure}
+      - {when: "result == success", then: success}
+      - {else: ""}
+
+  # GlobalProtect: IP nguồn là IP được cấp trong VPN (private_ip); IP công
+  # cộng của máy khách là địa chỉ NAT (extra_fields) — theo cách Elastic.
+  source_ip:        {from: src, fallback: {from: private_ip, fallback: {from: public_ip, fallback: {from: admin_host}}}}
+  source_port:      {from: sport}
+  destination_ip:   {from: dst}
+  destination_port: {from: dport}
+  network_transport: {from: proto, transform: [lower]}
+  # Không ánh xạ network.protocol (cột app là App-ID như "web-browsing",
+  # không phải giao thức) và network.direction (cột direction nói chiều của
+  # MỐI ĐE DOẠ trong phiên, không phải chiều mạng — đo B9: suy từ nó sai 100%).
+  # Cả hai vẫn ở extra_fields.
+  network_duration:    {from: elapsed}
+  source_bytes:        {from: bytes_sent}
+  destination_bytes:   {from: bytes_received}
+  source_packets:      {from: pkts_sent}
+  destination_packets: {from: pkts_received}
+
+  user_name: {from: srcuser, transform: [strip_domain, lower], fallback: {from: admin, transform: [lower]}}
+  user_domain: {from: user_dom}
+  url_domain: {from: url_host}
+  host_name: {from: machinename, transform: [lower]}
+
+  url_path: {from: misc}
+  # rule.name = chính sách bảo mật khớp (như Elastic); tên mối đe doạ vào message.
+  rule_name: {from: rule}
+  rule_severity:
+    from: severity
+    lookup: {critical: critical, high: high, medium: medium, low: low, informational: informational}
+    default: ""
+
+  message: {from: threat_name, fallback: {from: description, fallback: {from: cmd, fallback: {from: _raw}}}}
+
+extra_fields: {mode: rest, prefix: "panos."}
+
+event_id:
+  strategy: hash
+  fields: [timestamp, observer_host, event_action, source_ip, source_port,
+           destination_ip, destination_port, message]
+
+quality:
+  - {check: parse_rate, threshold: 0.90, severity: error}
+  - {check: enum_closed, column: event_outcome, values: [success, failure, ""], severity: error}

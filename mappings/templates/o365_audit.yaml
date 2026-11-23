@@ -1,0 +1,81 @@
+# Microsoft 365 / Office 365 — Unified Audit Log (Management Activity API).
+#
+# Một bản ghi JSON mỗi sự kiện: AzureActiveDirectory (đăng nhập, đổi user),
+# Exchange (hộp thư, quy tắc chuyển tiếp mail), SharePoint / OneDrive (file),
+# Teams…
+#
+# Kiểm trên log thật của bộ test elastic/integrations (o365/audit). Bộ test bọc
+# bản gốc trong chuỗi `event.original` (dạng đã qua Elastic Agent) -> bước
+# `derive: json` mở ra; log lấy thẳng từ API thì trường đã ở cấp ngoài.
+#
+# Câu hỏi điều tra: đăng nhập hỏng hàng loạt (UserLoginFailed), tạo quy tắc
+# chuyển tiếp mail ra ngoài (New-InboxRule / Set-Mailbox ForwardingSmtpAddress
+# — T1114.003), tải hàng loạt file SharePoint (FileDownloaded), thêm quyền admin.
+
+id: o365_audit
+version: 1
+display_name: "Microsoft 365 Unified Audit Log"
+
+observer:
+  vendor: Microsoft
+  product: Office 365
+  type: cloud
+
+parse:
+  format: jsonl
+
+derive:
+  - {from: event.original, json: true}
+  - {from: "o365audit.", unprefix: true}       # dạng bọc của một số bộ thu
+  # ClientIP có thể kèm cổng: "1.2.3.4:5678", "[::1]:443"
+  - {from: ClientIP, regex: '^(?:\[(?P<cip6>[^\]]+)\](?::\d+)?|(?P<cip4>\d{1,3}(?:\.\d{1,3}){3})(?::\d+)?|(?P<cipx>[0-9a-fA-F:]+))$'}
+  - {from: UserId, regex: '@(?P<user_dom>.+)$'}
+  # ExtendedProperties là mảng {Name, Value} -> lấy UserAgent, ResultStatusDetail
+  - {from: ExtendedProperties, regex: '"Name":\s*"UserAgent",\s*"Value":\s*"(?P<ua>[^"]*)"'}
+
+map:
+  timestamp: {from: CreationTime, parse: iso8601, timezone: UTC}
+
+  event_kind: {const: event}
+  event_action: {from: Operation}
+  event_code: {from: RecordType}
+  event_category:
+    rules:
+      - {when: "Operation in [UserLoggedIn, UserLoginFailed]", then: authentication}
+      - {when: "Workload == AzureActiveDirectory", then: iam}
+      - {when: "Workload == Exchange", then: email}
+      - {when: "Workload == SharePoint", then: file}
+      - {when: "Workload == OneDrive", then: file}
+      - {else: ""}
+  event_outcome:
+    from: ResultStatus
+    lookup: {Succeeded: success, Success: success, "True": success, "true": success,
+             PartiallySucceeded: success, Failed: failure, Failure: failure,
+             "False": failure, "false": failure}
+    default: ""
+    fallback:
+      rules:
+        - {when: "Operation == UserLoginFailed", then: failure}
+        - {when: "Operation == UserLoggedIn", then: success}
+        - {else: ""}
+
+  # UPN "asr@tenant.onmicrosoft.com" -> user.name "asr", miền riêng (như Elastic)
+  user_name: {from: UserId, transform: [strip_domain, lower]}
+  user_domain: {from: user_dom, transform: [lower]}
+  source_ip:
+    from: cip4
+    fallback: {from: cip6, fallback: {from: cipx, fallback: {from: ClientIPAddress}}}
+  user_agent: {from: ua}
+  file_path: {from: ObjectId}                 # file / mục bị tác động
+  url_domain: {from: SiteUrl}
+
+  message: {from: _raw}
+
+extra_fields: {mode: rest, prefix: "o365."}
+
+event_id:
+  strategy: hash
+  fields: [timestamp, event_action, user_name, source_ip, message]
+
+quality:
+  - {check: parse_rate, threshold: 0.95, severity: error}

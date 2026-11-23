@@ -38,6 +38,18 @@ def _dem_su_kien(tenant_id: str) -> dict[str, int]:
         return {}
 
 
+@router.get("/sources/health")
+def sources_health(user: CurrentUser = Depends(current_user)) -> dict:
+    """Sức khoẻ từng nguồn (B14): tỉ lệ bóc tụt, cột rỗng dần, agent sống mà
+    hết sự kiện. So với mức bình thường học từ chính nguồn đó — xem
+    app/data/health.py."""
+    from app.data import health
+    items = health.source_health(user.tenant_id)
+    return {"items": items,
+            "summary": {k: sum(1 for i in items if i["status"] == k)
+                        for k in ("critical", "warn", "learning", "ok")}}
+
+
 @router.get("/sources")
 def list_sources(user: CurrentUser = Depends(current_user)) -> dict:
     """Danh sách nguồn của khách hàng, kèm lần nạp gần nhất.

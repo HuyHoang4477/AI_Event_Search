@@ -1,0 +1,106 @@
+# Zeek (Bro) dạng JSON — conn.log, dns.log, http.log (LogAscii::use_json=T).
+#
+# Kiểm trên log thật của bộ test elastic/integrations (zeek: connection, dns, http).
+# Dạng TSV gốc (dòng #fields) đọc được bằng bước dò, không cần mẫu này.
+#
+# File JSON của Zeek thường KHÔNG ghi loại log (`_path`) — mẫu suy ra từ trường
+# đặc trưng: có `query` là dns, có `method` là http, còn lại là conn. Nếu bạn
+# gộp file có `_path`, nó được dùng trước.
+#
+# conn_state là tín hiệu rà quét mạnh nhất: S0 = gửi SYN không ai trả lời,
+# REJ = bị từ chối. Nhiều S0/REJ từ một IP tới nhiều cổng = quét cổng (T1046).
+
+id: zeek_json
+version: 1
+display_name: "Zeek JSON (conn / dns / http)"
+
+observer:
+  vendor: Zeek
+  product: Zeek
+  type: network
+
+parse:
+  format: jsonl
+
+map:
+  timestamp: {from: ts, parse: auto}           # epoch giây có phần lẻ, hoặc ISO
+
+  event_kind:
+    rules:
+      - {when: "conn_state != ''", then: flow}
+      - {else: event}
+  event_category:
+    rules:
+      - {when: "_path == http", then: web}
+      - {when: "method != ''", then: web}
+      - {else: network}
+  event_action:
+    from: _path
+    fallback:
+      rules:
+        - {when: "query != ''", then: dns}
+        - {when: "method != ''", then: http}
+        - {when: "conn_state != ''", then: conn}
+        - {else: ""}
+
+  # DNS: rcode cho biết truy vấn có trả lời được không (NXDOMAIN hàng loạt =
+  # dấu hiệu DGA / DNS tunneling).
+  event_outcome:
+    from: rcode_name
+    lookup: {NOERROR: success, NXDOMAIN: failure, SERVFAIL: failure, REFUSED: failure}
+    default: ""
+
+  source_ip:        {from: id.orig_h}
+  source_port:      {from: id.orig_p}
+  destination_ip:   {from: id.resp_h}
+  destination_port: {from: id.resp_p}
+  network_transport:
+    from: proto
+    transform: [lower]
+    fallback:                     # http.log không ghi proto — HTTP luôn đi trên TCP
+      rules:
+        - {when: "method != ''", then: tcp}
+        - {else: ""}
+  network_protocol:
+    from: service
+    transform: [lower]
+    fallback:
+      rules:
+        - {when: "query != ''", then: dns}
+        - {when: "method != ''", then: http}
+        - {else: ""}
+  network_connection_state: {from: conn_state}
+  # Hai đầu đều nội bộ = internal (đo B9: trước đây ra outbound — sai).
+  network_direction:
+    concat: [local_orig, "'/'", local_resp]
+    lookup: {"True/True": internal, "True/False": outbound,
+             "False/True": inbound, "False/False": external}
+    default: ""
+  network_duration:    {from: duration}
+  # ECS source.bytes = byte tầng IP (orig_ip_bytes), không phải payload.
+  source_bytes:        {from: orig_ip_bytes, fallback: {from: orig_bytes}}
+  destination_bytes:   {from: resp_ip_bytes, fallback: {from: resp_bytes}}
+  source_packets:      {from: orig_pkts}
+  destination_packets: {from: resp_pkts}
+
+  http_method: {from: method, transform: [upper]}
+  http_response_status_code: {from: status_code}
+  url_path: {from: uri}
+  user_agent: {from: user_agent}
+  # B12: tách tên miền HTTP / DNS / SNI (trước đây chung url_domain).
+  url_domain: {from: host}
+  dns_question_name: {from: query}
+  tls_server_name: {from: server_name}          # ssl.log
+  user_name: {from: username, transform: [null_dash]}
+
+  message: {from: _raw}
+
+extra_fields: {mode: rest, prefix: "zeek."}
+
+event_id:
+  strategy: hash
+  fields: [timestamp, source_ip, source_port, destination_ip, destination_port,
+           event_action, message]
+
+quality:
+  - {check: parse_rate, threshold: 0.95, severity: error}

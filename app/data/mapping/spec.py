@@ -32,10 +32,15 @@ from pydantic import (BaseModel, ConfigDict, Field, field_validator,
 
 # ── Các phép biến đổi được phép (mục 3B.2) ────────────────────────────
 Op = Literal["eq", "neq", "contains", "startswith", "empty", "not_empty", "in"]
-Transform = Literal["lower", "upper", "trim", "strip_domain", "basename", "null_dash"]
-TimeFormat = Literal["syslog_bsd", "iso8601", "epoch", "epoch_ms", "apache_clf"]
+Transform = Literal["lower", "upper", "trim", "strip_domain", "basename", "null_dash",
+                    "plus_to_space", "first_public_ip"]
+# Tên định dạng giờ có sẵn. Ngoài ra `parse:` nhận một chuỗi strptime bất kỳ
+# (có chứa `%`), ví dụ "%Y-%m-%d %H:%M:%S" — xem FieldSpec._check_parse.
+TIME_FORMAT_NAMES = ("syslog_bsd", "iso8601", "epoch", "epoch_ms", "apache_clf",
+                     "auto")
+TimeFormat = str
 CastType = Literal["str", "int", "uint16", "uint32", "uint64", "float",
-                   "ipv4", "datetime", "bool"]
+                   "ipv4", "ip", "datetime", "bool"]
 SourceFormat = Literal["text", "jsonl", "csv", "tsv", "xml"]
 
 
@@ -160,7 +165,39 @@ class FieldSpec(BaseModel):
     transform: list[Transform] = Field(default_factory=list)
     parse: TimeFormat | None = None
     year_hint: Literal["from_filename", "current_year", "none"] = "none"
+    # Múi giờ cho giờ KHÔNG kèm múi: "UTC", "+07:00", "Asia/Ho_Chi_Minh".
+    # Giờ đã có múi (ISO có Z/+07:00, Apache CLF, strptime có %z) giữ nguyên.
+    timezone: str | None = None
     type: CastType = "str"
+    # Nguồn dự phòng khi nguồn chính ra rỗng hoặc không đọc/ép được. Lồng
+    # nhau được: fallback của fallback. Kiểu ép là của CỘT, không khai lại.
+    fallback: FieldSpec | None = None
+
+    @field_validator("parse")
+    @classmethod
+    def _check_parse(cls, v):
+        if v is None or v in TIME_FORMAT_NAMES:
+            return v
+        if "%" in v:
+            import datetime as _dt
+            try:   # strptime sai cú pháp thì báo ngay lúc đọc quy tắc
+                _dt.datetime(2026, 1, 2, 3, 4, 5).strftime(v)
+            except ValueError as e:
+                raise ValueError(f"chuỗi strptime không hợp lệ {v!r}: {e}") from None
+            return v
+        raise ValueError(
+            f"định dạng giờ {v!r} không hỗ trợ. Dùng một trong "
+            f"{list(TIME_FORMAT_NAMES)} hoặc chuỗi strptime như "
+            f"\"%Y-%m-%d %H:%M:%S\"")
+
+    @field_validator("timezone")
+    @classmethod
+    def _check_tz(cls, v):
+        if v is None:
+            return v
+        from app.data.mapping.timeparse import resolve_tz
+        resolve_tz(v)     # ném ValueError nếu không hiểu
+        return v
 
     @field_validator("transform", mode="before")
     @classmethod
@@ -182,8 +219,8 @@ class FieldSpec(BaseModel):
                 "'from', 'const', 'rules' hoặc 'concat' "
                 f"(đang có {n})"
             )
-        if self.lookup is not None and self.from_ is None:
-            raise ValueError("'lookup' chỉ dùng được cùng 'from'")
+        if self.lookup is not None and self.from_ is None and self.concat is None:
+            raise ValueError("'lookup' chỉ dùng được cùng 'from' hoặc 'concat'")
 
         # `parse:` chỉ tồn tại để đọc ngày giờ, nên nó LUÔN cho ra datetime.
         #
@@ -275,15 +312,120 @@ class ParseSpec(BaseModel):
     delimiter: str | None = None
     # text: các nhóm regex mà giá trị là chuỗi `khoá=giá trị ...` cần bung thành
     # trường riêng (CEF `ext`, LEEF `attrs`). `kv_sep` rỗng = kiểu CEF (cách
-    # nhau bằng dấu cách, giá trị được chứa dấu cách); "\t" = LEEF 1.0.
+    # nhau bằng dấu cách, giá trị được chứa dấu cách); "\t" = LEEF 1.0;
+    # "quoted" = giá trị có dấu cách phải nằm trong ngoặc kép (FortiGate, kv_line).
     kv_fields: list[str] = Field(default_factory=list)
     kv_sep: str | None = None
+    # text: gộp log nhiều dòng (stack trace) thành một sự kiện.
+    multiline: MultilineSpec | None = None
+    # text: dòng mở đầu bằng chuỗi này là CHÚ THÍCH, bỏ qua — không tính là
+    # dòng hỏng. IIS W3C ghi "#Software/#Fields:" mỗi lần dịch vụ khởi động lại.
+    skip_prefix: str | None = None
 
     @model_validator(mode="after")
     def _text_needs_patterns(self) -> ParseSpec:
         if self.format == "text" and not self.patterns:
             raise ValueError("format 'text' bắt buộc phải có 'patterns'")
         return self
+
+
+class KvSpec(BaseModel):
+    """Tách chuỗi `khoá=giá trị`.
+
+    `pair_sep` rỗng: các cặp cách nhau bằng khoảng trắng, giá trị được đặt
+    trong ngoặc kép để chứa dấu cách (`msg="login failed"` — FortiGate).
+    `pair_sep` có giá trị: tách theo nó (Sysmon `Hashes`: `SHA256=..,MD5=..`).
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    pair_sep: str | None = None
+    kv_sep: str = "="
+
+
+class CsvSpec(BaseModel):
+    """Tách MỘT trường theo luật CSV (ngoặc kép, dấu phẩy trong giá trị) và
+    đặt tên theo VỊ TRÍ. Tên rỗng hoặc "_" = bỏ cột đó (PAN-OS FUTURE_USE)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    delimiter: str = ","
+    names: list[str] = Field(min_length=1, max_length=300)
+
+
+class DeriveSpec(BaseModel):
+    """Một bước trích trường MỚI từ một trường thô đã có (chạy trước `map`).
+
+    Đúng một trong ba phép:
+      regex: nhóm có tên -> trường mới      {from: msg, regex: 'user=(?P<u>\\S+)'}
+      kv:    tách cặp khoá=giá trị           {from: Hashes, kv: {pair_sep: ","}}
+      json:  giải mã chuỗi JSON + trải phẳng {from: detail, json: true}
+
+    Trường sinh ra mang tiền tố `prefix`, KHÔNG đè trường đã có. Không eval,
+    không gọi mạng — vẫn là phép biến đổi tất định.
+    """
+
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    from_: str = Field(alias="from")
+    regex: str | None = None
+    kv: KvSpec | None = None
+    json_: bool = Field(False, alias="json")
+    # `from` là một TIỀN TỐ: mọi trường `<tiền tố>X` có thêm bản tên `X`.
+    # Winlogbeat `winlog.event_data.TargetUserName` = NXLog/XML/EVTX
+    # `TargetUserName` -> một mẫu đọc được cả ba.
+    unprefix: bool = False
+    csv: CsvSpec | None = None
+    prefix: str = ""
+    # Chỉ chạy bước này khi điều kiện đúng — log CSV theo vị trí có bố cục khác
+    # nhau theo loại (PAN-OS TRAFFIC vs THREAT vs SYSTEM).
+    when: Condition | None = None
+
+    @field_validator("when", mode="before")
+    @classmethod
+    def _when_ngan(cls, v):
+        return parse_condition(v) if isinstance(v, str) else v
+
+    @model_validator(mode="after")
+    def _one_op(self) -> DeriveSpec:
+        n = sum([self.regex is not None, self.kv is not None, bool(self.json_),
+                 bool(self.unprefix), self.csv is not None])
+        if n != 1:
+            raise ValueError(
+                f"derive từ '{self.from_}': cần đúng MỘT phép 'regex', 'kv', "
+                f"'json', 'csv' hoặc 'unprefix' (đang có {n})")
+        if self.regex is not None:
+            try:
+                rx = re.compile(self.regex)
+            except re.error as e:
+                raise ValueError(f"derive regex không hợp lệ: {e}") from None
+            if not rx.groupindex:
+                raise ValueError(
+                    "derive regex phải có ít nhất một nhóm có tên (?P<ten>...) — "
+                    "tên nhóm là tên trường được sinh ra")
+        return self
+
+
+class MultilineSpec(BaseModel):
+    """Gộp log nhiều dòng: dòng KHÔNG khớp `start` được nối vào sự kiện trước.
+
+    Ví dụ stack trace Java: `start: '^\\d{4}-\\d{2}-\\d{2}'` — mọi dòng `\\tat ...`
+    thuộc về sự kiện có dấu thời gian ngay trên nó.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    start: str
+    max_lines: int = Field(500, ge=2, le=10_000)
+
+    @field_validator("start")
+    @classmethod
+    def _compile(cls, v):
+        try:
+            re.compile(v)
+        except re.error as e:
+            raise ValueError(f"multiline.start không hợp lệ: {e}") from None
+        return v
 
 
 class ExtraFieldsSpec(BaseModel):
@@ -336,6 +478,8 @@ class MappingRule(BaseModel):
     observer: ObserverSpec = Field(default_factory=ObserverSpec)
 
     parse: ParseSpec
+    # Trích thêm trường từ trường thô, chạy theo thứ tự, trước `map`.
+    derive: list[DeriveSpec] = Field(default_factory=list)
     map: dict[str, FieldSpec]
     extra_fields: ExtraFieldsSpec = Field(default_factory=ExtraFieldsSpec)
     event_id: EventIdSpec

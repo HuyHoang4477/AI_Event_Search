@@ -1,0 +1,82 @@
+# Microsoft Entra ID (Azure AD) — nhật ký đăng nhập (Sign-in logs).
+#
+# Nhận hai đường lấy log:
+#   - Diagnostic settings -> Event Hub / Storage: trường nằm trong `properties.*`
+#     (category SignInLogs, NonInteractiveUserSignInLogs, ServicePrincipalSignInLogs)
+#   - Microsoft Graph API /auditLogs/signIns: trường ở cấp ngoài cùng
+# Bước `unprefix` đưa `properties.X` về `X` -> một mẫu cho cả hai.
+#
+# Kiểm trên log thật của bộ test elastic/integrations (azure/signinlogs).
+#
+# Câu hỏi điều tra: password spray vào tenant (nhiều user, mã 50126 / 50034 từ
+# một IP), đăng nhập từ quốc gia lạ, đăng nhập không MFA, service principal bị
+# lạm dụng. errorCode 0 = thành công.
+
+id: entra_signin
+version: 1
+display_name: "Microsoft Entra ID (Azure AD) sign-in"
+
+observer:
+  vendor: Microsoft
+  product: Entra ID
+  type: cloud
+
+parse:
+  format: jsonl
+
+derive:
+  - {from: "properties.", unprefix: true}
+  - {from: userPrincipalName, regex: '@(?P<upn_domain>.+)$'}
+
+map:
+  timestamp:
+    from: createdDateTime
+    parse: iso8601
+    fallback: {from: time, parse: iso8601}
+
+  event_kind: {const: event}
+  event_category: {const: authentication}
+  event_action: {from: operationName, fallback: {const: "Sign-in activity"}}
+  event_code: {from: status.errorCode, fallback: {from: resultType}}
+  event_outcome:
+    rules:
+      - {when: "status.errorCode == 0", then: success}
+      - {when: "status.errorCode != ''", then: failure}
+      - {when: "resultType == 0", then: success}
+      - {when: "resultType != ''", then: failure}
+      - {else: ""}
+  # Mã lỗi AADSTS hay gặp khi bị tấn công.
+  auth_failure_reason:
+    from: status.errorCode
+    lookup:
+      "50126": bad_password        # sai tên hoặc mật khẩu
+      "50034": unknown_user        # tài khoản không tồn tại
+      "50053": locked              # bị khoá (smart lockout)
+      "50057": locked              # tài khoản bị vô hiệu
+      "50055": expired             # mật khẩu hết hạn
+      "50144": expired
+    default: ""
+  auth_package: {from: authenticationRequirement}   # singleFactor / multiFactor
+
+  user_name:
+    from: userPrincipalName
+    transform: [lower]
+    fallback: {from: servicePrincipalName, fallback: {from: identity}}
+  user_domain: {from: upn_domain, transform: [lower]}
+  source_ip: {from: ipAddress, fallback: {from: callerIpAddress}}
+  enrich_geo_country_iso: {from: location.countryOrRegion, fallback: {from: location}}
+  url_domain: {from: appDisplayName}             # ứng dụng được đăng nhập vào
+  logon_type: {from: clientAppUsed}             # Browser, Exchange ActiveSync, IMAP4…
+  user_agent: {from: userAgent}
+
+  message: {from: status.failureReason, fallback: {from: resultDescription, fallback: {from: _raw}}}
+
+extra_fields: {mode: rest, prefix: "entra."}
+
+event_id:
+  strategy: hash
+  fields: [timestamp, user_name, source_ip, event_code, message]
+
+quality:
+  - {check: parse_rate, threshold: 0.95, severity: error}
+  - {check: fill_rate, column: user_name, threshold: 0.9, severity: warn}

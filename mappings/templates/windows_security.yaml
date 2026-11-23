@@ -1,0 +1,305 @@
+# Windows Security log (kênh Security) — JSON hoặc XML / EVTX.
+#
+# MỘT mẫu cho ba nguồn:
+#   - Winlogbeat / Elastic Agent JSON   (trường trong winlog.event_data.*)
+#   - NXLog JSON                        (trường phẳng: TargetUserName, EventID…)
+#   - Event Viewer "Save as XML" / file .evtx tải thẳng lên
+# Bước `derive: unprefix` tạo bản tên phẳng cho mọi trường winlog.event_data.*,
+# nên phần `map` chỉ viết tên phẳng một lần.
+#
+# Kiểm trên log thật của bộ test elastic/integrations (system/security).
+#
+# EventID được phủ (câu hỏi điều tra tương ứng):
+#   4624/4625/4634/4647/4648/4672  đăng nhập, đăng xuất, dò mật khẩu (T1110)
+#   4740/4767                      tài khoản bị khoá / mở khoá
+#   4768/4769/4771/4776            Kerberos, NTLM — Kerberoasting (T1558.003)
+#   4720-4738, 4756/4757, 4781     tạo/xoá/sửa tài khoản, thêm vào nhóm admin (T1098)
+#   4688/4689                      tạo tiến trình (cần bật audit command line)
+#   4697/4698-4702                 cài dịch vụ, tác vụ lịch (T1053.005)
+#   1102                           XOÁ NHẬT KÝ BẢO MẬT (T1070.001)
+#   5140/5145                      truy cập thư mục chia sẻ (lateral movement)
+#
+# user_name: với đăng nhập là tài khoản đăng nhập (Target*); với thay đổi tài
+# khoản / nhóm, tạo tiến trình, tác vụ lịch là người THỰC HIỆN (Subject*), như
+# ECS. Tài khoản BỊ tác động ở user_target_name (B12): 4720 tạo ai, 4732 thêm
+# AI vào nhóm (MemberName), 4724 đặt lại mật khẩu của ai.
+
+id: windows_security
+version: 1
+display_name: "Windows Security (Winlogbeat / NXLog / XML / EVTX)"
+
+observer:
+  vendor: Microsoft
+  product: Windows Security
+  type: endpoint
+
+parse:
+  format: jsonl
+
+derive:
+  - {from: "winlog.event_data.", unprefix: true}
+  # Status Kerberos/NTLM "0x0" = thành công; khác 0 = mã lỗi.
+  - {from: Status, regex: '^(?P<status_ok>0x0)$'}
+  # Mã sự kiện chung một tên cho mọi nguồn (Winlogbeat để ở winlog.event_id).
+  - {from: winlog.event_id, regex: '^(?P<EventID>\d+)$'}
+  # Thay đổi tài khoản / nhóm / chính sách / tác vụ lịch / xoá nhật ký: theo
+  # ECS, user.name là NGƯỜI THỰC HIỆN (Subject*). Tài khoản bị tác động
+  # (Target*) nằm ở extra_fields (win.TargetUserName). Đo so với Elastic (B9):
+  # lấy Target cho các sự kiện này thì user.name sai.
+  - {from: SubjectUserName, when: "EventID in [4720, 4722, 4723, 4724, 4725, 4726, 4727, 4728, 4729, 4730, 4731, 4732, 4733, 4734, 4735, 4737, 4738, 4756, 4757, 4781, 4740, 4767, 1102, 4719, 4697, 4698, 4699, 4700, 4701, 4702]", regex: '^(?P<actor_user>.+)$'}
+  - {from: SubjectDomainName, when: "EventID in [4720, 4722, 4723, 4724, 4725, 4726, 4727, 4728, 4729, 4730, 4731, 4732, 4733, 4734, 4735, 4737, 4738, 4756, 4757, 4781, 4740, 4767, 1102, 4719, 4697, 4698, 4699, 4700, 4701, 4702]", regex: '^(?P<actor_domain>.+)$'}
+  # Người BỊ tác động (B12). Sự kiện nhóm (4728/4732/4756): thành viên là
+  # MemberName "CN=bob,CN=Users,DC=corp" — TargetUserName ở đó là TÊN NHÓM.
+  - {from: MemberName, regex: '^CN=(?P<member_cn>(?:[^,\\]|\\.)+)'}
+  - {from: TargetUserName, when: "EventID in [4720, 4722, 4723, 4724, 4725, 4726, 4738, 4740, 4767, 4781]", regex: '^(?P<target_user>.+)$'}
+  # 4688: ProcessId là tiến trình CHA (tiến trình tạo ra NewProcessId).
+  - {from: ProcessId, when: "EventID == 4688", regex: '^(?P<parent_pid>\S+)$'}
+
+map:
+  # Giờ CỦA SỰ KIỆN trước, `@timestamp` của shipper sau (đo B9: ngược lại
+  # thì sai 97% — đó là giờ gửi).
+  timestamp:
+    from: winlog.time_created
+    parse: iso8601
+    fallback:
+      from: TimeCreated.SystemTime        # XML / EVTX
+      parse: iso8601
+      fallback:
+        from: EventTime                   # NXLog
+        parse: auto
+        fallback: {from: "@timestamp", parse: iso8601}
+
+  host_name:
+    from: winlog.computer_name
+    transform: [lower]
+    fallback: {from: Computer, transform: [lower], fallback: {from: Hostname, transform: [lower]}}
+
+  event_code: {from: winlog.event_id, fallback: {from: EventID}}
+  event_kind: {const: event}
+  event_category:
+    from: winlog.event_id
+    lookup: &cat
+      "4624": authentication
+      "4625": authentication
+      "4634": authentication
+      "4647": authentication
+      "4648": authentication
+      "4672": authentication
+      "4740": iam
+      "4767": iam
+      "4768": authentication
+      "4769": authentication
+      "4770": authentication
+      "4771": authentication
+      "4776": authentication
+      "4778": authentication
+      "4779": authentication
+      "4720": iam
+      "4722": iam
+      "4723": iam
+      "4724": iam
+      "4725": iam
+      "4726": iam
+      "4727": iam
+      "4728": iam
+      "4729": iam
+      "4730": iam
+      "4731": iam
+      "4732": iam
+      "4733": iam
+      "4735": iam
+      "4737": iam
+      "4738": iam
+      "4756": iam
+      "4757": iam
+      "4781": iam
+      "4688": process
+      "4689": process
+      "4697": configuration
+      "4698": configuration
+      "4699": configuration
+      "4700": configuration
+      "4701": configuration
+      "4702": configuration
+      "4719": configuration
+      "1102": iam
+      "4663": file
+      "4656": file
+      "5140": file
+      "5156": network
+      "5157": network
+      "5158": network
+      "5145": file
+    default: ""
+    fallback: {from: EventID, lookup: *cat, default: ""}
+  event_action:
+    from: winlog.event_id
+    lookup: &act
+      "4624": logon
+      "4625": logon
+      "4634": logoff
+      "4647": logoff
+      "4648": logon_explicit_credentials
+      "4672": special_privileges_assigned
+      "4740": account_locked
+      "4767": account_unlocked
+      "4768": kerberos_tgt_request
+      "4769": kerberos_service_ticket
+      "4770": kerberos_ticket_renewed
+      "4771": kerberos_preauth
+      "4776": ntlm_credential_validation
+      "4778": session_reconnected
+      "4779": session_disconnected
+      "4720": user_created
+      "4722": user_enabled
+      "4723": password_change
+      "4724": password_reset
+      "4725": user_disabled
+      "4726": user_deleted
+      "4738": user_changed
+      "4781": user_renamed
+      "4727": group_created
+      "4730": group_deleted
+      "4731": group_created
+      "4734": group_deleted
+      "4728": group_member_added
+      "4732": group_member_added
+      "4756": group_member_added
+      "4729": group_member_removed
+      "4733": group_member_removed
+      "4757": group_member_removed
+      "4688": process_start
+      "4689": process_end
+      "4697": service_installed
+      "4698": scheduled_task_created
+      "4699": scheduled_task_deleted
+      "4700": scheduled_task_enabled
+      "4701": scheduled_task_disabled
+      "4702": scheduled_task_updated
+      "4719": audit_policy_changed
+      "1102": audit_log_cleared
+      "4663": object_access
+      "4656": object_handle_requested
+      "5156": connection_allowed
+      "5157": connection_blocked
+      "5158": port_bind
+      "5140": share_access
+      "5145": share_object_access
+    default: ""
+    fallback: {from: EventID, lookup: *act, default: ""}
+  # Kerberos/NTLM: Status quyết định; còn lại theo EventID.
+  event_outcome:
+    rules:
+      - {when: "status_ok != ''", then: success}
+      - {when: "Status startswith 0x", then: failure}
+      - {else: ""}
+    fallback:
+      from: winlog.event_id
+      lookup: &out {"4625": failure, "4771": failure, "4624": success, "4634": success,
+                    "4647": success, "4648": success, "4672": success, "4688": success,
+                    "5156": success, "5157": failure}
+      default: ""
+      fallback:
+        from: EventID
+        lookup: *out
+        default: ""
+        # Winlogbeat ghi sẵn kết quả từ Keywords; .evtx thì Keywords là số hex.
+        fallback:
+          from: event.outcome
+          fallback:
+            from: winlog.outcome
+            fallback:
+              from: Keywords
+              lookup: {"0x8020000000000000": success, "0x8010000000000000": failure,
+                       "Audit Success": success, "Audit Failure": failure}
+              default: ""
+  # 4625: SubStatus nói rõ VÌ SAO hỏng — sai mật khẩu trên một tài khoản là dò
+  # mật khẩu; user không tồn tại trên nhiều tài khoản là rải mật khẩu (T1110.003).
+  # (`lookup` chạy TRƯỚC `transform`, nên ghi cả chữ thường lẫn chữ hoa.)
+  auth_failure_reason:
+    from: SubStatus
+    lookup: &reason
+      "0xc000006a": bad_password
+      "0xC000006A": bad_password
+      "0xc0000064": unknown_user
+      "0xC0000064": unknown_user
+      "0xc0000234": locked
+      "0xC0000234": locked
+      "0xc0000072": locked
+      "0xC0000072": locked
+      "0xc0000071": expired
+      "0xC0000071": expired
+      "0xc0000193": expired
+      "0xC0000193": expired
+      "0x18": bad_password       # Kerberos 4771: sai mật khẩu
+      "0x6": unknown_user        # Kerberos 4768: không có tài khoản
+      "0x12": locked             # Kerberos: tài khoản bị khoá / vô hiệu
+    default: ""
+    fallback: {from: Status, lookup: *reason, default: ""}
+
+  # Kerberos ghi user dạng UPN "bob@CORP.LOCAL" -> strip_domain.
+  user_name:
+    from: actor_user
+    transform: [null_dash, strip_domain, lower]
+    fallback:
+      from: TargetUserName
+      transform: [null_dash, strip_domain, lower]
+      fallback:
+        from: SubjectUserName
+        transform: [null_dash, lower]
+        fallback: {from: AccountName, transform: [null_dash, lower]}
+  user_domain:
+    from: actor_domain
+    transform: [null_dash]
+    fallback:
+      from: TargetDomainName
+      transform: [null_dash]
+      fallback: {from: SubjectDomainName, transform: [null_dash], fallback: {from: AccountDomain}}
+  user_target_name:
+    from: member_cn
+    transform: [null_dash, lower]
+    fallback: {from: target_user, transform: [null_dash, strip_domain, lower]}
+  logon_type: {from: LogonType}
+  auth_package:
+    from: AuthenticationPackageName
+    transform: [null_dash]
+    fallback: {from: PackageName, transform: [null_dash]}
+
+  # 5156/5157 (Windows Filtering Platform): SourceAddress/DestAddress.
+  source_ip:   {from: IpAddress, transform: [null_dash], fallback: {from: ClientAddress, fallback: {from: SourceAddress}}}
+  source_port: {from: IpPort, fallback: {from: SourcePort}}
+  destination_ip:   {from: DestAddress}
+  destination_port: {from: DestPort}
+  network_transport:
+    from: Protocol
+    lookup: {"6": tcp, "17": udp, "1": icmp}
+    default: ""
+
+  process_name:
+    from: NewProcessName
+    transform: [basename]
+    fallback:
+      from: ProcessName
+      transform: [null_dash, basename]
+      fallback: {from: Application, transform: [basename]}   # 5156: \device\...\app.exe
+  process_pid: {from: NewProcessId, fallback: {from: ProcessId}}       # hex 0x344 đọc được
+  process_parent_name: {from: ParentProcessName, transform: [basename]}
+  process_parent_pid: {from: parent_pid}
+  process_command_line: {from: CommandLine}
+
+  file_path: {from: ObjectName, transform: [null_dash], fallback: {from: RelativeTargetName, fallback: {from: ShareName}}}
+  rule_name: {from: TaskName}                # tác vụ lịch được tạo/sửa
+
+  message: {from: message, fallback: {from: Message, fallback: {from: _raw}}}
+
+extra_fields: {mode: rest, prefix: "win."}
+
+event_id:
+  strategy: hash
+  fields: [timestamp, host_name, event_code, user_name, source_ip, source_port,
+           process_pid, message]
+
+quality:
+  - {check: parse_rate, threshold: 0.95, severity: error}
+  - {check: enum_closed, column: auth_failure_reason,
+     values: [bad_password, unknown_user, locked, expired, ""], severity: error}

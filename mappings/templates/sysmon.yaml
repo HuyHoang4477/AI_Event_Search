@@ -1,0 +1,185 @@
+# Microsoft Sysmon (Microsoft-Windows-Sysmon/Operational) — JSON.
+#
+# Nhận ba kiểu:
+#   - Winlogbeat / Elastic Agent: trường nằm trong `winlog.event_data.*`
+#   - NXLog / xuất phẳng: trường ở cấp ngoài cùng (`Image`, `EventID`, `Hostname`)
+#   - Event Viewer XML / file .evtx tải thẳng lên (`Computer`, `TimeCreated.SystemTime`)
+# Mỗi cột thử kiểu Winlogbeat trước, rồi `fallback` sang kiểu phẳng.
+#
+# Kiểm trên log thật của bộ test elastic/integrations (windows/sysmon_operational),
+# gồm cả EventID 3 có IPv6 thật.
+#
+# EventID quan trọng: 1 tạo tiến trình · 3 kết nối mạng · 7 nạp DLL ·
+# 8 CreateRemoteThread · 10 truy cập tiến trình (dump LSASS) · 11 tạo file ·
+# 12/13/14 registry · 22 truy vấn DNS · 23/26 xoá file.
+
+id: sysmon
+version: 1
+display_name: "Microsoft Sysmon (Winlogbeat / NXLog JSON)"
+
+observer:
+  vendor: Microsoft
+  product: Sysmon
+  type: endpoint
+
+parse:
+  format: jsonl
+
+derive:
+  # Bản tên phẳng cho winlog.event_data.* — các fallback tên phẳng bên dưới
+  # (NXLog, XML, .evtx) dùng được cho cả Winlogbeat.
+  - {from: "winlog.event_data.", unprefix: true}
+  # Hashes="SHA1=..,MD5=..,SHA256=..,IMPHASH=.." -> hash.SHA256, hash.MD5...
+  - {from: winlog.event_data.Hashes, kv: {pair_sep: ","}, prefix: "hash."}
+  - {from: Hashes, kv: {pair_sep: ","}, prefix: "hash."}
+  # User="CORP\bob" -> user_dom = CORP
+  - {from: winlog.event_data.User, regex: '^(?P<user_dom>[^\\]+)\\'}
+  - {from: User, regex: '^(?P<user_dom>[^\\]+)\\'}
+  # Mã sự kiện chung một tên cho mọi nguồn (Winlogbeat để ở winlog.event_id).
+  - {from: winlog.event_id, regex: '^(?P<EventID>\d+)$'}
+
+map:
+  # Giờ CỦA SỰ KIỆN trước, giờ shipper sau. Đo so với Elastic (B9): lấy
+  # `@timestamp` của Winlogbeat trước thì sai 95% — đó là giờ gửi, có thể
+  # cách giờ xảy ra rất xa khi gửi bù log cũ.
+  timestamp:
+    from: UtcTime                          # Sysmon ghi UTC: 2019-03-18 16:57:37.949
+    parse: auto
+    fallback:
+      from: TimeCreated.SystemTime         # XML / .evtx
+      parse: iso8601
+      fallback:
+        from: winlog.time_created
+        parse: iso8601
+        fallback: {from: "@timestamp", parse: iso8601, fallback: {from: EventTime, parse: auto}}
+
+  host_name:
+    from: winlog.computer_name
+    transform: [lower]
+    fallback:
+      from: host.name
+      transform: [lower]
+      fallback: {from: Computer, transform: [lower], fallback: {from: Hostname, transform: [lower]}}
+
+  event_code: {from: winlog.event_id, fallback: {from: EventID}}
+  event_kind: {const: event}
+  event_category:
+    from: winlog.event_id
+    lookup: &cat
+      "1": process
+      "5": process
+      "6": process
+      "7": process
+      "8": process
+      "10": process
+      "25": process
+      "3": network
+      "22": network
+      "2": file
+      "11": file
+      "15": file
+      "23": file
+      "26": file
+      "27": file
+      "28": file
+      "29": file
+      "12": registry
+      "13": registry
+      "14": registry
+      "4": process
+      "16": configuration
+      "19": process
+      "20": process
+      "21": process
+    default: ""
+    fallback: {from: EventID, lookup: *cat, default: ""}
+  event_action:
+    from: winlog.event_id
+    lookup: &act
+      "1": process_start
+      "2": file_time_change
+      "3": connection
+      "5": process_end
+      "6": driver_load
+      "7": image_load
+      "8": remote_thread
+      "10": process_access
+      "11": file_create
+      "12": registry_key_change
+      "13": registry_value_set
+      "14": registry_rename
+      "15": file_stream_create
+      "22": dns_query
+      "23": file_delete
+      "25": process_tampering
+      "26": file_delete
+    default: ""
+    fallback: {from: EventID, lookup: *act, default: ""}
+
+  process_name:
+    from: winlog.event_data.Image
+    transform: [basename]
+    # EventID 8/10 (CreateRemoteThread, truy cập LSASS) không có Image mà có
+    # SourceImage (kẻ truy cập) -> TargetImage nằm ở extra_fields.
+    fallback: {from: Image, transform: [basename], fallback: {from: SourceImage, transform: [basename]}}
+  process_pid:
+    from: winlog.event_data.ProcessId
+    fallback: {from: ProcessId, fallback: {from: SourceProcessId}}
+  process_command_line: {from: winlog.event_data.CommandLine, fallback: {from: CommandLine}}
+  process_parent_name:
+    from: winlog.event_data.ParentImage
+    transform: [basename]
+    fallback: {from: ParentImage, transform: [basename]}
+  process_parent_pid: {from: winlog.event_data.ParentProcessId, fallback: {from: ParentProcessId}}
+
+  # File bị tạo / xoá / DLL được nạp. Đường dẫn registry (TargetObject) có cột
+  # riêng registry_path (B12) — nó không phải đường dẫn file.
+  file_path:
+    from: winlog.event_data.TargetFilename
+    fallback: {from: TargetFilename, fallback: {from: winlog.event_data.ImageLoaded, fallback: {from: ImageLoaded}}}
+  file_hash_sha256: {from: hash.SHA256, transform: [lower]}
+
+  user_name:
+    from: winlog.event_data.User
+    transform: [null_dash, strip_domain, lower]
+    fallback: {from: User, transform: [null_dash, strip_domain, lower]}
+  user_domain: {from: user_dom}
+
+  source_ip:        {from: winlog.event_data.SourceIp, fallback: {from: SourceIp}}
+  source_port:      {from: winlog.event_data.SourcePort, fallback: {from: SourcePort}}
+  destination_ip:   {from: winlog.event_data.DestinationIp, fallback: {from: DestinationIp}}
+  destination_port: {from: winlog.event_data.DestinationPort, fallback: {from: DestinationPort}}
+  network_transport:
+    from: winlog.event_data.Protocol
+    transform: [lower]
+    fallback: {from: Protocol, transform: [lower]}
+  # Log từ CHÍNH MÁY: ECS dùng egress (máy này mở kết nối) / ingress.
+  network_direction:
+    from: Initiated
+    lookup: {"true": egress, "false": ingress, "True": egress, "False": ingress}
+    default: ""
+  network_protocol:
+    rules:
+      - {when: "EventID == 22", then: dns}
+      - {else: ""}
+    fallback: {from: DestinationPortName, transform: [lower]}   # https, domain, ...
+
+  # DNS (EventID 22): tên miền được hỏi — cột riêng từ B12 (trước: url_domain).
+  dns_question_name: {from: winlog.event_data.QueryName, fallback: {from: QueryName}}
+  # Registry (EventID 12/13/14): khoá Run / Services = bám trụ (T1547.001).
+  registry_path: {from: winlog.event_data.TargetObject, fallback: {from: TargetObject}}
+
+  rule_name: {from: winlog.event_data.RuleName, transform: [null_dash], fallback: {from: RuleName, transform: [null_dash]}}
+
+  message: {from: message, fallback: {from: Message, fallback: {from: _raw}}}
+
+extra_fields: {mode: rest, prefix: "sysmon."}
+
+event_id:
+  strategy: hash
+  fields: [timestamp, host_name, event_code, process_pid, process_name,
+           destination_ip, destination_port, file_path, message]
+
+quality:
+  - {check: parse_rate, threshold: 0.95, severity: error}
+  - {check: fill_rate, column: host_name, threshold: 0.90, severity: warn}

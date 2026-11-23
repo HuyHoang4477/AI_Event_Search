@@ -16,12 +16,16 @@ import {
   getTemplate,
   listIngestJobs,
   listSources,
+  sourcesHealth,
   listTemplates,
   mappingColumns,
+  inferPattern,
+  previewFields,
   proposeMapping,
   saveTemplate
 } from "@/lib/api/chat";
 import { DbForm } from "@/components/ingest/db-form";
+import { DeriveEditor, blankStep, toApiSteps } from "@/components/ingest/derive-editor";
 import { MappingTable, toBuildFields } from "@/components/ingest/mapping-table";
 
 /**
@@ -99,6 +103,67 @@ function ThanhBuoc({ buoc }) {
   );
 }
 
+/**
+ * Điền sẵn bảng ánh xạ từ gợi ý theo luật của bước dò.
+ *
+ * ĐÃ VẤP hai lần ở đây:
+ *  - `parse` từng bị gán cứng "iso8601" -> syslog "Mar  7 03:12:41" không đọc
+ *    được, cả file ra timestamp rỗng. Nay dùng định dạng máy chủ đoán từ giá
+ *    trị mẫu (`time_format`), không có thì "auto".
+ *  - Hai trường cùng được gợi ý một cột (FortiGate `date` và `time` đều ->
+ *    timestamp) -> build-yaml báo "cột đích bị ánh xạ nhiều lần". Nay mỗi cột
+ *    chỉ điền cho trường ĐẦU TIÊN.
+ */
+/** Bước derive ban đầu: phần đuôi có k=v mà bước dò đã nhận ra. */
+/** Chấm sức khoẻ nguồn: xanh ổn · vàng cảnh báo · đỏ nghiêm trọng · xám đang học. */
+function HuyHieuSucKhoe({ h }) {
+  if (!h) return <span className="inline-block h-2 w-2 rounded-full bg-slate-200" />;
+  const mau = { ok: "bg-emerald-500", warn: "bg-amber-500", critical: "bg-rose-600",
+                learning: "bg-slate-300" }[h.status] ?? "bg-slate-200";
+  const nhan = { ok: "Ổn định so với các lần nạp trước",
+                 warn: "Có dấu hiệu khác thường",
+                 critical: "Nghiêm trọng — xem chi tiết bên dưới",
+                 learning: `Đang học mức bình thường (${h.jobs_seen} lần nạp)` }[h.status];
+  return <span title={nhan} className={`inline-block h-2 w-2 rounded-full ${mau}`} />;
+}
+
+function deriveBanDau(d) {
+  return d?.derive_kv_from ? [{ ...blankStep(d.derive_kv_from), op: "kv" }] : [];
+}
+
+/**
+ * Sau khi đổi cách bóc: giữ ánh xạ người dùng đã chọn cho trường còn tồn tại,
+ * điền gợi ý cho trường MỚI nếu cột đích chưa ai dùng.
+ */
+function gopAnhXa(cu, fields) {
+  const con = new Set((fields ?? []).map((f) => f.name));
+  const m = Object.fromEntries(Object.entries(cu).filter(([k]) => con.has(k)));
+  const daDung = new Set(Object.values(m).map((v) => v?.target).filter(Boolean));
+  for (const [k, v] of Object.entries(dienSanAnhXa(fields))) {
+    if (!m[k] && !daDung.has(v.target)) {
+      m[k] = v;
+      daDung.add(v.target);
+    }
+  }
+  return m;
+}
+
+function dienSanAnhXa(fields) {
+  const m = {};
+  const daDung = new Set();
+  for (const f of fields ?? []) {
+    const t = f.suggested_column;
+    if (!t || daDung.has(t)) continue;
+    daDung.add(t);
+    m[f.name] = {
+      target: t,
+      parse: t === "timestamp" || t === "event_end"
+        ? (f.time_format || "auto") : undefined
+    };
+  }
+  return m;
+}
+
 export default function IngestPage() {
   const [buoc, setBuoc] = useState(0);
   // "file" hoac "db". Ba buoc sau GIONG HET nhau — chi khac nguon lay du lieu,
@@ -117,10 +182,14 @@ export default function IngestPage() {
   const [cheDo, setCheDo] = useState("replace");
   const [tacDong, setTacDong] = useState(null);
   const [ketQuaNap, setKetQuaNap] = useState(null);
+  const [derive, setDerive] = useState([]);           // bước derive trên giao diện
+  const [deriveDoi, setDeriveDoi] = useState(false);  // có thay đổi chưa "Áp dụng"
 
   const cols = useQuery({ queryKey: ["map-columns"], queryFn: mappingColumns });
   const mau = useQuery({ queryKey: ["templates"], queryFn: listTemplates });
   const nguon = useQuery({ queryKey: ["sources"], queryFn: listSources });
+  const sucKhoe = useQuery({ queryKey: ["sources-health"], queryFn: sourcesHealth });
+  const sucKhoeTheoNguon = Object.fromEntries((sucKhoe.data ?? []).map((h) => [h.source_key, h]));
   const mauFile = useQuery({ queryKey: ["ingest-samples"], queryFn: listSamples });
   const jobs = useQuery({ queryKey: ["ingest-jobs"], queryFn: () => listIngestJobs(8) });
 
@@ -129,17 +198,10 @@ export default function IngestPage() {
     mutationFn: () => analyzeFile(file, sourceKey || "nguon_moi"),
     onSuccess: (d) => {
       setPhanTich(d);
+      setDerive(deriveBanDau(d));
+      setDeriveDoi(false);
       // Điền sẵn phần hệ thống đoán được bằng luật.
-      const m = {};
-      for (const f of d.fields) {
-        if (f.suggested_column) {
-          m[f.name] = {
-            target: f.suggested_column,
-            parse: f.suggested_column === "timestamp" ? "iso8601" : undefined
-          };
-        }
-      }
-      setMapping(m);
+      setMapping(dienSanAnhXa(d.fields));
       setBuoc(1);
     }
   });
@@ -152,21 +214,52 @@ export default function IngestPage() {
       setSourceKey(cfg.source_key);
       setPhanTich({ ...d, file_name: `${cfg.kind}: truy vấn`,
                     line_count: d.row_count, match_rate: 1 });
-      const m = {};
-      for (const f of d.fields) {
-        if (f.suggested_column) {
-          m[f.name] = {
-            target: f.suggested_column,
-            parse: f.suggested_column === "timestamp" ? "iso8601" : undefined
-          };
-        }
-      }
-      setMapping(m);
+      setDerive([]);
+      setDeriveDoi(false);
+      setMapping(dienSanAnhXa(d.fields));
       setBuoc(1);
     }
   });
 
   // ── Bước 2 ─────────────────────────────────────────────────────────
+  // Log text chưa có mẫu: AI đặt lại tên trường cho regex tự suy ra. Kết quả
+  // thay phần dò (trường, regex) nhưng giữ thông tin file đã tải lên.
+  const suyLuanMut = useMutation({
+    mutationFn: () => inferPattern(phanTich?.sample_text ?? "", true),
+    onSuccess: (d) => {
+      setPhanTich((cu) => ({ ...cu, ...d }));
+      setMapping(dienSanAnhXa(d.fields));
+      setDerive(deriveBanDau(d));
+      setDeriveDoi(false);
+      setDeXuat({});
+    }
+  });
+
+  // Chạy CHÍNH bộ máy nạp trên mẫu với cách bóc hiện tại (kể cả derive,
+  // multiline) -> bảng ánh xạ thấy đúng những trường sẽ có lúc nạp.
+  const xemTruocMut = useMutation({
+    mutationFn: () =>
+      previewFields({
+        sample_text: phanTich?.sample_text ?? "",
+        format: ["jsonl", "csv", "tsv", "xml"].includes(phanTich?.format)
+          ? phanTich.format : "text",
+        pattern_name: phanTich?.pattern_name || "mau_1",
+        regex: phanTich?.format === "text"
+          ? (phanTich?.pattern_regex ?? layRegex(phanTich) ?? "") : "",
+        delimiter: phanTich?.delimiter ?? null,
+        kv_fields: phanTich?.kv_fields ?? [],
+        kv_sep: phanTich?.kv_sep ?? null,
+        multiline_start: phanTich?.multiline_start || null,
+        derive: toApiSteps(derive)
+      }),
+    onSuccess: (d) => {
+      // Danh sách derive trên giao diện giờ là nguồn sự thật cho k=v.
+      setPhanTich((cu) => ({ ...cu, ...d, derive_kv_from: null }));
+      setMapping((cu) => gopAnhXa(cu, d.fields));
+      setDeriveDoi(false);
+    }
+  });
+
   const aiMut = useMutation({
     mutationFn: () =>
       proposeMapping(
@@ -187,9 +280,21 @@ export default function IngestPage() {
       buildYaml({
         source_key: sourceKey || "nguon_moi",
         display_name: phanTich?.file_name ?? "",
-        format: phanTich?.format === "jsonl" ? "jsonl" : "text",
+        // Gửi ĐÚNG định dạng bước dò đã nhận ra. Trước đây CSV/TSV/XML bị gửi
+        // thành "text" -> máy chủ đòi regex và bước dựng YAML hỏng.
+        format: ["jsonl", "csv", "tsv", "xml"].includes(phanTich?.format)
+          ? phanTich.format : "text",
         pattern_name: phanTich?.pattern_name || "mau_1",
-        regex: phanTich?.pattern_regex ?? layRegex(phanTich),
+        regex: phanTich?.format === "text"
+          ? (phanTich?.pattern_regex ?? layRegex(phanTich) ?? "") : "",
+        delimiter: phanTich?.delimiter ?? null,
+        // CEF/LEEF/kv_line: phần khoá=giá trị phải được bung lúc nạp, giống
+        // hệt lúc dò — không thì src/dst… ra rỗng.
+        kv_fields: phanTich?.kv_fields ?? [],
+        kv_sep: phanTich?.kv_sep ?? null,
+        derive_kv_from: phanTich?.derive_kv_from ?? null,
+        multiline_start: phanTich?.multiline_start || null,
+        derive: toApiSteps(derive),
         fields: toBuildFields(mapping),
         constants: []
       }),
@@ -227,6 +332,7 @@ export default function IngestPage() {
       setKetQuaNap(d);
       nguon.refetch();
       jobs.refetch();
+      sucKhoe.refetch();
     }
   });
 
@@ -246,6 +352,15 @@ export default function IngestPage() {
     // dùng gõ lại.
     const m = /regex:\s*\|?\s*\n?\s*(.+)/.exec(d?.draft_yaml ?? "");
     return (m?.[1] ?? "").trim().replace(/^['"]|['"]$/g, "");
+  }
+
+  function dungMauKhop(t) {
+    // Nguồn của khách mang mã nguồn họ đã nhập, không mang tên mẫu.
+    const key = (sourceKey || "").trim();
+    setYaml(key ? t.yaml.replace(/^id:.*$/m, `id: ${key}`) : t.yaml);
+    setMoYaml(true);
+    setBuoc(2);
+    setKetQuaThu(null);
   }
 
   function dungMau(id) {
@@ -321,7 +436,7 @@ export default function IngestPage() {
                 className="mt-1.5 block w-full text-[12px] text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-teal-600 file:px-3 file:py-1.5 file:text-[12px] file:font-medium file:text-white hover:file:bg-teal-700"
               />
               <span className="mt-1 block text-[11px] text-slate-500">
-                Vài trăm dòng là đủ để dò. Tối đa 20 MB. Nhận .log .txt .csv .tsv .json .jsonl .xml, kèm nén .gz / .zip.
+                Vài trăm dòng là đủ để dò. Tối đa 20 MB. Nhận .log .txt .csv .tsv .json .jsonl .xml .evtx, kèm nén .gz / .zip.
               </span>
             </label>
 
@@ -394,6 +509,73 @@ export default function IngestPage() {
               {n}
             </p>
           ))}
+          {phanTich.pattern_name === "suy_luan" && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[12px] text-amber-900">
+              <p className="font-medium">
+                Chưa có mẫu cho loại log này — hệ thống đã tự suy ra cách bóc trường.
+              </p>
+              <ul className="mt-1 list-disc pl-5 text-[11px]">
+                {(phanTich.explanation ?? []).map((x) => <li key={x}>{x}</li>)}
+              </ul>
+              <code className="mt-1.5 block break-all rounded bg-white/70 px-2 py-1 font-mono text-[10.5px] text-slate-700">
+                {phanTich.pattern_regex}
+              </code>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => suyLuanMut.mutate()}
+                  disabled={suyLuanMut.isPending}
+                  className="rounded-lg bg-white px-3 py-1.5 text-[12px] font-medium text-amber-900 ring-1 ring-amber-300 hover:ring-amber-500 disabled:opacity-50"
+                >
+                  {suyLuanMut.isPending ? "Đang hỏi AI…" : "AI đặt tên trường có nghĩa hơn"}
+                </button>
+                <span className="text-[10.5px] text-amber-800/80">
+                  Gửi tối đa 15 dòng mẫu cho mô hình. Kết quả của AI chỉ được nhận khi
+                  chạy đúng trên chính dữ liệu mẫu.
+                </span>
+              </div>
+              {suyLuanMut.data?.ai_rejected && (
+                <p className="mt-1.5 text-[11px] text-rose-700">
+                  Giữ bản tự suy ra — đề xuất của AI bị loại: {suyLuanMut.data.ai_rejected}
+                </p>
+              )}
+              {suyLuanMut.data?.used_ai && suyLuanMut.data.ai_notes && (
+                <p className="mt-1.5 text-[11px] text-emerald-800">AI: {suyLuanMut.data.ai_notes}</p>
+              )}
+              {suyLuanMut.isError && (
+                <p className="mt-1.5 text-[11px] text-rose-700">
+                  {suyLuanMut.error?.response?.data?.detail ?? "Không gọi được."}
+                </p>
+              )}
+            </div>
+          )}
+
+          {(phanTich.template_matches ?? []).length > 0 && (
+            <div className="rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-[12px]">
+              <p className="font-medium text-teal-900">
+                File này khớp mẫu dựng sẵn — dùng mẫu thì khỏi ánh xạ tay:
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {phanTich.template_matches.map((t) => (
+                  <button
+                    key={t.key}
+                    type="button"
+                    onClick={() => dungMauKhop(t)}
+                    className="rounded-lg bg-white px-3 py-1.5 text-left ring-1 ring-teal-200 hover:ring-teal-400"
+                  >
+                    <span className="font-medium text-slate-900">{t.name}</span>
+                    <span className="ml-2 text-[11px] text-slate-500">
+                      bóc {Math.round(t.parse_rate * 100)}% · lấp cột {Math.round(t.fill_rate * 100)}%
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <p className="mt-1.5 text-[11px] text-teal-800/80">
+                Mẫu mở ra ở bước Xem trước — vẫn sửa được YAML trước khi nạp.
+                Hoặc bỏ qua và ánh xạ tay ở bảng dưới.
+              </p>
+            </div>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[12px]">
             <span className="text-slate-600">
               <strong className="text-slate-900">{phanTich.file_name}</strong> ·{" "}
@@ -439,6 +621,34 @@ export default function IngestPage() {
             <p className="rounded-lg bg-slate-100 px-3 py-2 text-[11px] text-slate-600">
               {aiMut.data.notes}
             </p>
+          )}
+
+          {phanTich.sample_text && (
+            <details className="group" open={derive.length > 0 || !!phanTich.multiline_start}>
+              <summary className="cursor-pointer select-none text-[12px] font-medium text-slate-600 hover:text-slate-900">
+                Bóc thêm trường · log nhiều dòng (nâng cao)
+                {derive.length > 0 && ` — ${derive.length} bước`}
+              </summary>
+              <div className="mt-2">
+                <DeriveEditor
+                  fieldNames={(phanTich.fields ?? []).map((f) => f.name)}
+                  steps={derive}
+                  onChange={(s) => { setDerive(s); setDeriveDoi(true); }}
+                  isText={phanTich.format === "text"}
+                  multiline={phanTich.multiline_start}
+                  onMultiline={(v) => {
+                    setPhanTich((cu) => ({ ...cu, multiline_start: v }));
+                    setDeriveDoi(true);
+                  }}
+                  onApply={() => xemTruocMut.mutate()}
+                  applying={xemTruocMut.isPending}
+                  dirty={deriveDoi}
+                  error={xemTruocMut.isError
+                    ? (xemTruocMut.error?.response?.data?.detail ?? "Không chạy được trên mẫu.")
+                    : null}
+                />
+              </div>
+            </details>
           )}
 
           <MappingTable
@@ -632,6 +842,32 @@ export default function IngestPage() {
                 ))}
               </div>
 
+              {(ketQuaThu.drift ?? []).length > 0 && (
+                <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2">
+                  <p className="text-[11px] font-medium text-amber-900">
+                    Khác thường so với các lần nạp trước của nguồn này
+                  </p>
+                  {ketQuaThu.drift.map((d, i) => (
+                    <p key={i} className="text-[11px] text-amber-900">• {d.detail}</p>
+                  ))}
+                </div>
+              )}
+
+              {Object.keys(ketQuaThu.cast_failures ?? {}).length > 0 && (
+                <div className="rounded-lg bg-amber-50 px-3 py-2">
+                  <p className="text-[11px] font-medium text-amber-800">
+                    Giá trị không đọc / ép kiểu được (cột ra rỗng)
+                  </p>
+                  {Object.entries(ketQuaThu.cast_failures).map(([cot, x]) => (
+                    <div key={cot} className="font-mono text-[10.5px] text-amber-900">
+                      {cot}: {x.count} dòng{x.sample ? ` — vd "${x.sample}"` : ""}
+                      {(cot === "timestamp" || cot === "event_end") &&
+                        " → sửa định dạng giờ ở ⚙ (thử \"Tự đoán\")"}
+                    </div>
+                  ))}
+                </div>
+              )}
+
               {ketQuaThu.unparsed_samples?.length > 0 && (
                 <div>
                   <p className="text-[11px] font-medium text-slate-600">
@@ -655,7 +891,7 @@ export default function IngestPage() {
                       <div key={k} className="flex gap-2 text-[11px]">
                         <span className="w-44 shrink-0 text-slate-500">{k}</span>
                         <span className="break-all font-mono text-slate-800">
-                          {String(v)}
+                          {v !== null && typeof v === "object" ? JSON.stringify(v) : String(v)}
                         </span>
                       </div>
                     ))}
@@ -718,15 +954,28 @@ export default function IngestPage() {
           {(nguon.data ?? []).length === 0 && (
             <p className="text-[12px] text-slate-500">Chưa có nguồn nào.</p>
           )}
-          {(nguon.data ?? []).map((s) => (
-            <div key={s.id} className="flex items-center justify-between border-b border-slate-200 py-1.5 last:border-0 text-[12px]">
-              <span className="font-mono text-slate-800">{s.source_key}</span>
-              <span className="text-slate-500">
-                {s.event_count.toLocaleString("vi-VN")} sự kiện · quy tắc v
-                {s.rule_version ?? "?"}
-              </span>
-            </div>
-          ))}
+          {(nguon.data ?? []).map((s) => {
+            const h = sucKhoeTheoNguon[s.source_key];
+            return (
+              <div key={s.id} className="border-b border-slate-200 py-1.5 last:border-0 text-[12px]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5">
+                    <HuyHieuSucKhoe h={h} />
+                    <span className="font-mono text-slate-800">{s.source_key}</span>
+                  </span>
+                  <span className="text-slate-500">
+                    {s.event_count.toLocaleString("vi-VN")} sự kiện · quy tắc v
+                    {s.rule_version ?? "?"}
+                  </span>
+                </div>
+                {(h?.issues ?? []).map((i, k) => (
+                  <p key={k} className={`mt-0.5 pl-5 text-[11px] ${i.severity === "critical" ? "text-rose-700" : "text-amber-700"}`}>
+                    {i.detail}
+                  </p>
+                ))}
+              </div>
+            );
+          })}
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-4">

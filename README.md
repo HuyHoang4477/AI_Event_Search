@@ -5,7 +5,7 @@
 >
 > Đồ án thực tập cơ sở · Học viện Kỹ thuật Mật mã
 
-**233 test đạt · 43 điểm cuối API · 4 nguồn log · 3 kỹ thuật MITRE**
+**403 test đạt · 79 điểm cuối API · 15 mẫu log dựng sẵn theo chuẩn ECS · 3 kỹ thuật MITRE**
 
 ---
 
@@ -27,6 +27,42 @@ Hệ thống trả về một biểu đồ, một câu SQL đọc được, và 
 > Khuyến nghị: khoá tài khoản `jhall` (M1027), chặn IP tại tường lửa.
 
 Và trong suốt quá trình đó, **AI chưa bao giờ nhìn thấy một dòng log gốc nào.**
+
+---
+
+## Nạp log: mọi nguồn về một bộ cột theo chuẩn ECS
+
+Chuyên viên của khách hàng tải log của họ lên. Hệ thống đưa log đó về **65 cột
+chung** theo tên Elastic Common Schema (ECS), để một câu hỏi chạy được trên mọi
+nguồn: Windows, Linux, tường lửa, IDS, đám mây.
+
+| Việc | Hiện làm được |
+|---|---|
+| **Đường vào** | tải file (text, JSON/JSONL, CSV/TSV, XML, `.evtx` của Windows); kéo từ CSDL có sẵn (PostgreSQL, ClickHouse); agent thu log liên tục ([collector](docs/collector_module.md)) |
+| **Tự nhận dạng** | định dạng (syslog BSD/RFC 5424, CEF, LEEF, `k=v`, Apache/Nginx, JSON lồng sâu, XML, CSV), giờ (epoch s/ms/µs/ns, ISO, strptime, múi giờ), log nhiều dòng (stack trace) |
+| **15 mẫu dựng sẵn** | Windows Security, Sysmon, Linux auditd, FortiGate, Palo Alto, Cisco ASA, Suricata EVE, Zeek, AWS CloudTrail, Microsoft Entra ID, Office 365, Okta, Kubernetes audit, IIS, Nginx. Chọn tự động theo điểm khớp trên mẫu log |
+| **Log lạ, chưa có mẫu** | tự suy ra regex từ chính các dòng log (tất định); AI chỉ được **đề xuất** sửa, và đề xuất bị kiểm (chống ReDoS, tỉ lệ khớp) |
+| **Ánh xạ trên giao diện** | bảng hai cột, gợi ý theo 210 tên trường thường gặp; tách thêm trường (`k=v`, regex, JSON lồng, tiền tố), ghép trường, nguồn dự phòng, điều kiện theo mã sự kiện; xem trước ngay bằng chính bộ máy nạp |
+| **Chạy thử trước khi nạp** | tỉ lệ bóc, ô ép kiểu hỏng kèm ví dụ, kiểm chất lượng, và cảnh báo "khác thường so với các lần nạp trước" |
+| **Truy vấn bằng tên ECS** | view `soc.ecs_events`: `` SELECT `source.ip`, count() FROM soc.ecs_events WHERE `event.category` = 'authentication' `` — vẫn giữ cách ly khách hàng |
+| **IPv4 lẫn IPv6** | cùng một cột IP; AI, dashboard và bảng đếm sẵn đều thấy IPv6 |
+| **Theo dõi sức khoẻ nguồn** | báo khi tỉ lệ bóc tụt (hãng đổi định dạng sau nâng firmware), khi một cột quan trọng rỗng dần, khi agent còn sống mà hết sự kiện (dấu hiệu tắt / xoá log — T1562, T1070) |
+
+**Đo so với chính Elastic.** Chạy 15 mẫu trên 1.341 bản ghi test thật của
+`elastic/integrations` rồi so từng trường với đầu ra ECS của Elastic: bóc được
+**99,5%** dòng, điền **96,8%** trường Elastic có, và **97,2%** giá trị điền
+vào là đúng (`scripts/ecs_accuracy.py`). Những chỗ cố ý khác Elastic được ghi
+lại trong [plan_ingestion_v2.md](docs/plan_ingestion_v2.md).
+
+**Nguyên tắc:** AI chỉ giúp *thiết kế* quy tắc ánh xạ (YAML, người duyệt được);
+lúc nạp chỉ có quy tắc chạy — tất định, lặp lại được, log thô không rời hệ thống.
+
+Chưa làm: nạp file > 20 MB theo luồng; collector tự chọn mẫu; mẫu CrowdStrike /
+Defender. Với log **chưa có mẫu**, bản nháp tự sinh chưa chuẩn hoá giá trị
+(ví dụ CEF: `network_transport` = `TCP` thay vì `tcp`, mức nghiêm trọng dạng số,
+`event_category` để trống) — người dùng sửa ở bảng ánh xạ hoặc lưu thành mẫu.
+
+Chi tiết: [docs/ingestion_module.md](docs/ingestion_module.md).
 
 ---
 
@@ -87,7 +123,8 @@ Chi tiết và cách đọc từng con số: [docs/evaluation.md](docs/evaluatio
 |---|---|
 | [docs/ai_module.md](docs/ai_module.md) | hệ thống **làm gì** — luồng đầy đủ, giải thích cho người chưa đọc code |
 | [docs/architecture.md](docs/architecture.md) | code **nằm ở đâu** — cây thư mục, vai trò từng file |
-| [docs/ingestion_module.md](docs/ingestion_module.md) | đường **nạp dữ liệu** — quy tắc ánh xạ, AI gợi ý, thư viện mẫu |
+| [docs/ingestion_module.md](docs/ingestion_module.md) | đường **nạp dữ liệu** — quy tắc ánh xạ, 15 mẫu, chuẩn ECS, sức khoẻ nguồn |
+| [docs/plan_ingestion_v2.md](docs/plan_ingestion_v2.md) | nâng cấp nạp dữ liệu v2 (B0–B14) — vấn đề, cách sửa, số đo so với Elastic |
 | [docs/collector_module.md](docs/collector_module.md) | **thu log liên tục** từ máy Linux/Windows — giao thức, API, bẫy đã vấp (cài đặt: [collector/README.md](collector/README.md)) |
 | [docs/dashboard_module.md](docs/dashboard_module.md) | trang **Tổng quan** — bố cục, lọc theo nguồn, quy tắc tính số |
 | [docs/evaluation.md](docs/evaluation.md) | **số liệu** cho báo cáo |
@@ -104,14 +141,14 @@ Chi tiết và cách đọc từng con số: [docs/evaluation.md](docs/evaluatio
 │ GIAO DIỆN     Next.js 15 · 6 trang                           │
 └───────────────────────────┬──────────────────────────────────┘
 ┌───────────────────────────▼──────────────────────────────────┐
-│ API           FastAPI · 43 điểm cuối                         │
+│ API           FastAPI · 79 điểm cuối                         │
 │               tenant lấy từ token, không bao giờ từ body     │
 └───────────────────────────┬──────────────────────────────────┘
         ┌───────────────────┼───────────────────┐
 ┌───────▼──────┐  ┌─────────▼────────┐  ┌───────▼───────────┐
 │ TÁC TỬ       │  │ TRUY VẤN         │  │ DỮ LIỆU           │
 │ 2 tác tử     │  │ phiếu → SQL →    │  │ YAML → ánh xạ →   │
-│ 14 công cụ   │  │ 4 lớp kiểm duyệt │  │ 57 cột chuẩn      │
+│ 14 công cụ   │  │ 4 lớp kiểm duyệt │  │ 65 cột chuẩn ECS  │
 └───────┬──────┘  └─────────┬────────┘  └───────┬───────────┘
         └───────────────────┼───────────────────┘
 ┌───────────────────────────▼──────────────────────────────────┐
@@ -158,13 +195,16 @@ khỏi hệ thống.
 # 1. Cơ sở dữ liệu
 docker compose up -d clickhouse postgres
 uv run python -m app.data.migrate          # bảng ClickHouse
+# CSDL tạo TRƯỚC 22/11/2026: chạy thêm một lần để đổi cột IP sang IPv6 và
+# dựng lại bảng đếm sẵn (chạy lại vô hại)
+uv run python scripts/migrate_b12.py
 uv run python -m app.db.migrate            # bảng PostgreSQL
 
 # 2. Tri thức + mẫu (một lần)
 uv run python -m app.rag.ingest_mitre      # 51 MB STIX → 117 đoạn
 uv run python eval/build_gold.py
 uv run python -m app.rag.ingest_examples
-uv run python -m app.data.seed_templates
+uv run python -m app.data.seed_templates   # 19 mẫu: 15 dựng sẵn + 4 nguồn demo
 
 # 3. Dữ liệu demo
 uv run python -m app.data.load --all       # 584 sự kiện, 4 nguồn
@@ -172,7 +212,8 @@ uv run python -m app.data.load --all       # 584 sự kiện, 4 nguồn
 # 4. Kiểm chứng
 uv run python scripts/verify_clickhouse.py # 30/30
 uv run python scripts/verify_postgres.py   #   8/8
-uv run pytest -q                           # 233 test
+uv run pytest -q                           # 403 test
+uv run python scripts/ecs_accuracy.py      # độ đúng ECS so với Elastic (cần scripts/fetch_vendor_samples.sh)
 
 # 5. Chạy
 uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
@@ -186,7 +227,7 @@ Chi tiết môi trường và biến cấu hình: [README_SETUP.md](README_SETUP
 trước rồi mới lùi về IPv4.
 
 ⚠️ **Nếu API trả 404 ở điểm cuối vừa thêm**, kiểm `curl 127.0.0.1:8000/health`
-xem trường `endpoints` có đúng 43 không. Tiến trình con mồ côi của
+xem trường `endpoints` có đúng 79 không. Tiến trình con mồ côi của
 `uvicorn --reload` vẫn giữ cổng và chạy code cũ. Cách dọn: xem
 [docs/checklist.md](docs/checklist.md).
 

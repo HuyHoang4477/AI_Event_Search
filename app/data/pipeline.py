@@ -44,6 +44,10 @@ class IngestResult:
     blocking: list[str] = field(default_factory=list)
     unparsed_samples: list[str] = field(default_factory=list)
     pattern_hits: dict[str, int] = field(default_factory=dict)
+    # B14: lệch so với mức bình thường của nguồn (tỉ lệ bóc tụt, cột rỗng dần)
+    drift: list[dict] = field(default_factory=list)
+    # cột -> {số giá trị ép kiểu / đọc giờ hỏng, giá trị mẫu} để chạy thử chỉ ra vì sao
+    cast_failures: dict[str, dict] = field(default_factory=dict)
     preview: list[dict] = field(default_factory=list)
     partitions: list[str] = field(default_factory=list)
     rows_skipped_duplicate: int = 0     # chế độ append: đã có sẵn nên bỏ qua
@@ -129,14 +133,32 @@ def _existing_ids(client, tenant: str, source: str, ids: list[str]) -> set[str]:
     return found
 
 
+def _looks_xml(data: list) -> bool:
+    for x in data[:50]:
+        if isinstance(x, dict):
+            return False
+        t = str(x).lstrip("\ufeff \t\r\n")
+        if t:
+            return t.startswith("<")
+    return False
+
+
 def map_rows(rule: spec.MappingRule, data: Iterable, tenant: str,
              year_hint: int | None = None):
     """Áp quy tắc ánh xạ. `data` là dòng chữ hoặc bản ghi dict."""
-    if rule.parse.format in {"jsonl", "json", "records"}:
+    fmt = rule.parse.format
+    if fmt in {"jsonl", "json", "records", "xml"}:
+        # Mẫu dạng BẢN GHI đọc cả JSON lẫn Windows Event XML: cùng một sự kiện
+        # Windows đến từ Winlogbeat (JSON) hay từ .evtx / Event Viewer (XML)
+        # thì vẫn là một mẫu `windows_security`. Nhận theo nội dung, không
+        # theo khai báo.
+        data = list(data)
+        fmt = "xml" if _looks_xml(data) else "jsonl"
+    if fmt in {"jsonl", "json", "records"}:
         rows, unparsed, st = engine.run_records(rule, data, year_hint)
-    elif rule.parse.format in {"csv", "tsv"}:
+    elif fmt in {"csv", "tsv"}:
         rows, unparsed, st = engine.run_delimited(rule, data, year_hint)
-    elif rule.parse.format == "xml":
+    elif fmt == "xml":
         rows, unparsed, st = engine.run_xml(rule, data, year_hint)
     else:
         rows, unparsed, st = engine.run_text(rule, data, year_hint)
@@ -191,8 +213,8 @@ def ingest(*, rule: spec.MappingRule, data: Iterable, tenant: str,
                             job_id=job_id)
     log.info("pipeline.map.result tenant=%s source=%s job_id=%s total=%d "
              "parsed=%d unparsed=%d parse_rate=%.4f pattern_hits=%s "
-             "cast_failures=%s", tenant, rule.id, job_id, st.total, st.parsed,
-             len(unparsed), st.parse_rate, st.pattern_hits, st.cast_failures)
+             "cast_failures=%s ipv6_only=%s", tenant, rule.id, job_id, st.total, st.parsed,
+             len(unparsed), st.parse_rate, st.pattern_hits, st.cast_failures, st.ipv6)
 
     # Chốt lần hai cho cùng một lỗi: nếu `timestamp` không phải datetime thì
     # khoá phân vùng không dựng được, và lần nạp lại sẽ NHÂN ĐÔI dữ liệu thay
@@ -214,8 +236,21 @@ def ingest(*, rule: spec.MappingRule, data: Iterable, tenant: str,
         return IngestResult(ok=False, rows_in=st.total, error=loi, job_id=job_id)
 
     checks = quality.run_checks(rule, rows, st.parse_rate)
+    # B14 — sức khoẻ nguồn: lần nạp này có lệch so với mức THƯỜNG của chính
+    # nguồn này không (thiết bị đổi định dạng, đổi tên trường)? Không chặn nạp
+    # — chỉ báo, và ghi lại độ lấp từng cột làm nền cho các lần sau.
+    from app.data import health
+    drift = (health.check_ingest(tenant, rule, rows, st.parse_rate, st.total,
+                                 exclude_job=job_id)
+             if (log_registry or dry_run) else [])
+    if drift:
+        log.warning("pipeline.drift tenant=%s source=%s job_id=%s issues=%s",
+                    tenant, rule.id, job_id, [(i.kind, i.column, i.observed, i.baseline)
+                                              for i in drift])
     if log_registry:
-        registry.save_quality(job_id, checks)
+        registry.save_quality(job_id, list(checks)
+                              + health.metric_rows(health.fill_metrics(rule, rows))
+                              + health.issue_rows(drift))
 
     q = [{"check": c.check, "column": c.column, "severity": c.severity,
           "passed": c.passed, "observed": c.observed,
@@ -239,6 +274,9 @@ def ingest(*, rule: spec.MappingRule, data: Iterable, tenant: str,
         quality=q, blocking=blocking,
         unparsed_samples=[f"dòng {n}: {ln[:160]}" for n, ln in unparsed[:5]],
         pattern_hits=dict(st.pattern_hits or {}), preview=preview,
+        drift=[i.to_dict() for i in drift],
+        cast_failures={c: {"count": n, "sample": st.cast_samples.get(c, "")}
+                       for c, n in (st.cast_failures or {}).items()},
         job_id=job_id)
 
     if blocking:

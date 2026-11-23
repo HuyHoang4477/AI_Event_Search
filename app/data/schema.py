@@ -94,11 +94,15 @@ class Column:
             return _OPS_TIME
         if self.role is Role.TEXT:
             return _OPS_TEXT
-        if "IPv4" in self.ch_type:
+        if self.is_ip:
             return _OPS_IP
         if any(t in self.ch_type for t in ("Int", "Float")):
             return _OPS_NUM
         return _OPS_ENUM
+
+    @property
+    def is_ip(self) -> bool:
+        return "IPv4" in self.ch_type or "IPv6" in self.ch_type
 
     @property
     def is_map(self) -> bool:
@@ -127,7 +131,9 @@ def _c(*args, **kwargs) -> Column:
 
 
 # ══════════════════════════════════════════════════════════════════════════
-# 57 CỘT, CHIA 9 NHÓM
+# 65 CỘT, CHIA 10 NHÓM (v2 thêm source_address, destination_address;
+# B12 thêm user_target_name, dns_question_name, tls_server_name, registry_path,
+# cloud_account_id, cloud_region và đổi source_ip/destination_ip sang IPv6)
 # ══════════════════════════════════════════════════════════════════════════
 
 COLUMNS: tuple[Column, ...] = (
@@ -151,8 +157,11 @@ COLUMNS: tuple[Column, ...] = (
        "Đơn vị quan sát: sự kiện điểm, luồng mạng, hay cảnh báo.",
        enum_values=("event", "flow", "alert")),
     _c("event_category", "LowCardinality(String)", Role.DIMENSION, "time",
-       "Nhóm nghiệp vụ của sự kiện.",
-       enum_values=("authentication", "network", "process", "web", "file")),
+       "Nhóm nghiệp vụ của sự kiện (theo ECS event.category). iam = tạo/sửa tài "
+       "khoản, quyền; session = mở/đóng phiên; configuration = đổi cấu hình; intrusion_detection = cảnh báo "
+       "IDS/IPS; registry = khoá registry Windows.",
+       enum_values=("authentication", "session", "network", "process", "web", "file",
+                    "email", "iam", "configuration", "intrusion_detection", "registry")),
     _c("event_action", "LowCardinality(String)", Role.DIMENSION, "time",
        "Hành động cụ thể.",
        examples=("logon", "logoff", "process_start", "connection", "http_request")),
@@ -170,7 +179,7 @@ COLUMNS: tuple[Column, ...] = (
        "Sản phẩm sinh log.", examples=("Sysmon", "sshd", "Apache", "Zeek")),
     _c("observer_type", "LowCardinality(String)", Role.DIMENSION, "observer",
        "Loại hệ thống quan sát.",
-       enum_values=("endpoint", "network", "firewall", "ids", "webserver")),
+       enum_values=("endpoint", "network", "firewall", "ids", "webserver", "cloud")),
     _c("observer_host", "LowCardinality(String)", Role.IDENTIFIER, "observer",
        "Thiết bị GHI LẠI sự kiện — có thể khác host_name. Tường lửa ghi log về máy khác "
        "thì observer_host là tường lửa, host_name là máy bị tác động.",
@@ -180,12 +189,24 @@ COLUMNS: tuple[Column, ...] = (
     _c("collector_id", "LowCardinality(String)", Role.META, "observer",
        "Trỏ tới bảng collectors trong PostgreSQL. Dùng truy ngược nguồn gốc dòng dữ liệu."),
 
-    # ── Nhóm 3 — Mạng (9) ────────────────────────────────────────────────
-    _c("source_ip", "Nullable(IPv4)", Role.IDENTIFIER, "network",
-       "Địa chỉ IP nguồn.", examples=("203.0.113.45", "10.0.0.42"),
+    # ── Nhóm 3 — Mạng (13) ───────────────────────────────────────────────
+    # B12: kiểu IPv6 — chứa được CẢ IPv4 (lưu dạng ::ffff:a.b.c.d) lẫn IPv6.
+    # Trước đây là IPv4: IP v6 (Office 365, Entra, Sysmon, máy chủ dual-stack) ra
+    # NULL ở đây và AI / dashboard / bảng gold không thấy. ĐỌC ra chữ thì luôn
+    # qua `ip_sql()` để IPv4 hiện "10.0.0.5" chứ không phải "::ffff:10.0.0.5";
+    # so sánh thì dùng toIPv6('10.0.0.5') (tự quy về dạng ::ffff:).
+    _c("source_ip", "Nullable(IPv6)", Role.IDENTIFIER, "network",
+       "Địa chỉ IP nguồn, IPv4 hoặc IPv6.", examples=("203.0.113.45", "10.0.0.42", "2001:db8::1"),
        codec="CODEC(ZSTD(1))"),
-    _c("destination_ip", "Nullable(IPv4)", Role.IDENTIFIER, "network",
-       "Địa chỉ IP đích.", codec="CODEC(ZSTD(1))"),
+    _c("destination_ip", "Nullable(IPv6)", Role.IDENTIFIER, "network",
+       "Địa chỉ IP đích, IPv4 hoặc IPv6.", codec="CODEC(ZSTD(1))"),
+    # Dạng chữ của IP (ECS `source.address`). Từ B12 trùng thông tin với cột
+    # IPv6 ở trên; giữ lại cho view ECS và dữ liệu nạp trước B12.
+    _c("source_address", "String", Role.META, "network",
+       "IP nguồn dạng chữ, gồm cả IPv6. IPv4-mapped (::ffff:a.b.c.d) đã quy về IPv4.",
+       examples=("203.0.113.45", "2001:db8::1"), codec="CODEC(ZSTD(1))"),
+    _c("destination_address", "String", Role.META, "network",
+       "IP đích dạng chữ, gồm cả IPv6.", codec="CODEC(ZSTD(1))"),
     _c("source_port", "Nullable(UInt16)", Role.DIMENSION, "network",
        "Cổng nguồn.", codec="CODEC(T64, ZSTD(1))"),
     _c("destination_port", "Nullable(UInt16)", Role.DIMENSION, "network",
@@ -196,7 +217,9 @@ COLUMNS: tuple[Column, ...] = (
     _c("network_protocol", "LowCardinality(String)", Role.DIMENSION, "network",
        "Giao thức tầng ứng dụng.", examples=("ssh", "http", "dns", "smb")),
     _c("network_direction", "LowCardinality(String)", Role.DIMENSION, "network",
-       "Hướng kết nối.", enum_values=("inbound", "outbound", "internal", "")),
+       "Hướng kết nối (theo ECS). Thiết bị mạng: inbound/outbound/internal/external. "
+       "Log từ CHÍNH MÁY (Sysmon, Windows): ingress/egress — nhìn từ máy đó.",
+       enum_values=("inbound", "outbound", "internal", "external", "ingress", "egress", "")),
     _c("network_connection_state", "LowCardinality(String)", Role.DIMENSION, "network",
        "Trạng thái kết nối (Zeek conn_state). S0 = gửi SYN không được hồi đáp — "
        "chữ ký rà quét cổng mạnh nhất.",
@@ -204,6 +227,16 @@ COLUMNS: tuple[Column, ...] = (
     _c("network_duration", "Nullable(Float32)", Role.MEASURE, "network",
        "Thời lượng kết nối, đơn vị GIÂY (luôn luôn là giây, đã chuẩn hoá).",
        codec="CODEC(Gorilla, ZSTD(1))"),
+    # B12 — trước đây chen vào url_domain cùng với tên miền HTTP, nên không tách
+    # được "máy nào tra tên miền lạ" (DNS) khỏi "máy nào mở trang web".
+    _c("dns_question_name", "String", Role.DIMENSION, "network",
+       "Tên miền được TRA CỨU DNS (ECS dns.question.name). Tên miền dài, ngẫu nhiên "
+       "hoặc rất nhiều tên con của một miền là dấu hiệu DGA / đường hầm DNS (T1071.004).",
+       examples=("login.microsoftonline.com", "x7k2p9.evil-c2.top"), codec="CODEC(ZSTD(1))"),
+    _c("tls_server_name", "String", Role.DIMENSION, "network",
+       "Tên máy chủ trong bắt tay TLS — SNI (ECS tls.client.server_name). Thấy được "
+       "đích của kết nối HTTPS mà không cần giải mã.",
+       examples=("github.com", "api.telegram.org"), codec="CODEC(ZSTD(1))"),
 
     # ── Nhóm 4 — Lưu lượng (4) ───────────────────────────────────────────
     _c("source_bytes", "Nullable(UInt64)", Role.MEASURE, "traffic",
@@ -216,7 +249,7 @@ COLUMNS: tuple[Column, ...] = (
     _c("destination_packets", "Nullable(UInt32)", Role.MEASURE, "traffic",
        "Số gói tin từ đích.", codec="CODEC(T64, ZSTD(1))"),
 
-    # ── Nhóm 5 — Danh tính và xác thực (6) — trục chính của T1110/T1078 ──
+    # ── Nhóm 5 — Danh tính và xác thực (7) — trục chính của T1110/T1078 ──
     _c("host_name", "LowCardinality(String)", Role.IDENTIFIER, "identity",
        "Máy mà sự kiện XẢY RA TRÊN (khác observer_host).",
        examples=("mail", "web-01", "PC-042")),
@@ -225,6 +258,12 @@ COLUMNS: tuple[Column, ...] = (
        examples=("administrator", "jhall", "svc_backup")),
     _c("user_domain", "LowCardinality(String)", Role.DIMENSION, "identity",
        "Miền của tài khoản.", examples=("CORP", "WORKGROUP")),
+    # B12 — người LÀM (user_name) khác người BỊ tác động. 4732 "alice thêm bob
+    # vào Domain Admins": thiếu cột này thì bob nằm ở extra_fields, AI không thấy.
+    _c("user_target_name", "LowCardinality(String)", Role.IDENTIFIER, "identity",
+       "Tài khoản BỊ tác động: được thêm vào nhóm, bị tạo / xoá / đổi mật khẩu "
+       "(ECS user.target.name). user_name là người thực hiện.",
+       examples=("bob", "svc_backup")),
     _c("logon_type", "LowCardinality(String)", Role.DIMENSION, "identity",
        "Kiểu đăng nhập. Windows: 2=tại chỗ, 3=qua mạng, 10=RDP. Linux: ssh.",
        examples=("2", "3", "10", "ssh")),
@@ -235,7 +274,7 @@ COLUMNS: tuple[Column, ...] = (
     _c("auth_package", "LowCardinality(String)", Role.DIMENSION, "identity",
        "Cơ chế xác thực.", examples=("NTLM", "Kerberos", "password", "publickey")),
 
-    # ── Nhóm 6 — Tiến trình và file (7) ──────────────────────────────────
+    # ── Nhóm 6 — Tiến trình và file (8) ──────────────────────────────────
     _c("process_name", "String", Role.DIMENSION, "process",
        "Tên tiến trình.", examples=("powershell.exe", "sshd", "cmd.exe"),
        codec="CODEC(ZSTD(1))"),
@@ -252,6 +291,11 @@ COLUMNS: tuple[Column, ...] = (
        "Đường dẫn file. CHỈ lọc được.", codec="CODEC(ZSTD(1))"),
     _c("file_hash_sha256", "String", Role.IDENTIFIER, "process",
        "Mã băm SHA-256 của file.", codec="CODEC(ZSTD(1))"),
+    _c("registry_path", "String", Role.TEXT, "process",
+       "Khoá registry Windows bị đọc / ghi (ECS registry.path). CHỈ lọc được. Khoá "
+       "Run / RunOnce / Services là chỗ cài bám trụ (T1547.001).",
+       examples=("HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run\\updater",),
+       codec="CODEC(ZSTD(1))"),
 
     # ── Nhóm 7 — Web (6) ─────────────────────────────────────────────────
     _c("http_method", "LowCardinality(String)", Role.DIMENSION, "web",
@@ -279,7 +323,17 @@ COLUMNS: tuple[Column, ...] = (
     _c("enrich_geo_country_iso", "LowCardinality(String)", Role.DIMENSION, "detection",
        "Mã quốc gia của IP sau khi làm giàu.", examples=("VN", "US", "CN")),
 
-    # ── Nhóm 9 — Mở rộng và xuất xứ (6) ──────────────────────────────────
+    # ── Nhóm 9 — Đám mây (2) — B12 ───────────────────────────────────────
+    _c("cloud_account_id", "LowCardinality(String)", Role.DIMENSION, "cloud",
+       "Tài khoản / subscription / tenant đám mây nơi sự kiện xảy ra (ECS "
+       "cloud.account.id). Hành động ở tài khoản lạ = dấu hiệu dùng khoá bị lộ.",
+       examples=("123456789012",)),
+    _c("cloud_region", "LowCardinality(String)", Role.DIMENSION, "cloud",
+       "Vùng đám mây (ECS cloud.region). Tạo tài nguyên ở vùng chưa từng dùng là "
+       "dấu hiệu đào tiền ảo bằng tài khoản bị chiếm.",
+       examples=("us-east-1", "ap-southeast-1")),
+
+    # ── Nhóm 10 — Mở rộng và xuất xứ (6) ──────────────────────────────────
     _c("message", "String", Role.TEXT, "provenance",
        "Dòng log gốc dạng chữ. CHỈ lọc được — gom nhóm theo cột này là bản dump log thô "
        "đội lốt GROUP BY.", codec="CODEC(ZSTD(3))"),
@@ -312,6 +366,7 @@ GROUPS: dict[str, str] = {
     "process": "Tiến trình và file",
     "web": "Web",
     "detection": "Phát hiện và làm giàu",
+    "cloud": "Đám mây",
     "provenance": "Mở rộng và xuất xứ",
 }
 
@@ -321,6 +376,13 @@ EMPTY_MEANS_UNKNOWN = tuple(
     c.name for c in COLUMNS if c.ch_type.startswith("LowCardinality(String)")
     or c.ch_type == "String"
 )
+
+
+def ip_sql(expr: str) -> str:
+    """SQL đọc một cột IP (IPv6) ra chữ: IPv4 hiện "10.0.0.5", không phải
+    "::ffff:10.0.0.5". Dùng ở MỌI chỗ đưa IP ra JSON, biểu đồ, isIPAddressInRange.
+    """
+    return f"replaceRegexpOne(toString({expr}), '^::ffff:', '')"
 
 
 def column(name: str) -> Column:
@@ -356,7 +418,7 @@ SKIP_INDEXES: tuple[tuple[str, str, str, int], ...] = (
 )
 
 PARTITION_BY = "(tenant_id, source_system, toYYYYMM(timestamp))"
-# source_ip KHONG nam trong khoa sap xep: no la Nullable(IPv4) (0.0.0.0 la gia tri
+# source_ip KHONG nam trong khoa sap xep: no la Nullable(IPv6) (0.0.0.0 la gia tri
 # hop le nen khong dung lam mac dinh duoc), ma ClickHouse tu choi cot nullable trong
 # sorting key tru khi bat allow_nullable_key - mot thiet lap nen tranh.
 # Truy van theo source_ip dua vao chi muc bloom_filter idx_src_ip ben duoi.

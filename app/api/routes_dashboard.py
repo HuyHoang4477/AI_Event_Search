@@ -18,6 +18,7 @@ tưởng hệ thống hỏng.
 
 from __future__ import annotations
 
+import logging
 import datetime as dt
 import re
 import time
@@ -27,7 +28,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from app.api.deps import CurrentUser, current_user
 from app.db.engine import fetch_all
 from app.query.executor import QueryError, data_max_timestamp, run_rows
+from app.data.schema import ip_sql
 
+log = logging.getLogger("aes.dashboard")
 router = APIRouter(prefix="/api", tags=["dashboard"])
 
 BUCKETS = {"5m": "toStartOfFiveMinutes", "15m": "toStartOfFifteenMinutes",
@@ -62,7 +65,8 @@ _IS_SYS = ("(lower(user_name) IN ('system', 'local service', 'network service', 
            "OR startsWith(lower(user_name), 'umfd-') OR endsWith(user_name, '$'))")
 
 # IP "bên ngoài" = khác loopback; log cục bộ chỉ có 127.0.0.1 nên không đếm là IP nguồn.
-_REAL_IP = "(source_ip IS NOT NULL AND source_ip != toIPv4('127.0.0.1'))"
+_REAL_IP = ("(source_ip IS NOT NULL AND source_ip NOT IN "
+            "(toIPv6('127.0.0.1'), toIPv6('::1')))")
 
 
 def _scope(src: str = "", hide_sys: bool = False) -> str:
@@ -184,9 +188,7 @@ def top(field: str = Query("source_ip"), limit: int = Query(10, ge=1, le=50),
         raise HTTPException(400, f"'field' phải là một trong {sorted(allowed)}")
     lo, hi, _ = _win(user.tenant_id, hours)
     t = _esc(user.tenant_id)
-    col = ("IPv4NumToString(source_ip)" if field == "source_ip"
-           else "IPv4NumToString(destination_ip)" if field == "destination_ip"
-           else field)
+    col = ip_sql(field) if field.endswith("_ip") else field
     cond = (f"{field} IS NOT NULL" if field.endswith("_ip")
             else f"{field} != ''")
     rows = _q(f"""
@@ -210,7 +212,7 @@ def recent(limit: int = Query(8, ge=1, le=50), src: str = Query(""),
     rows = _q(f"""
 SELECT event_id, toString(timestamp), source_system, event_category,
        event_action, event_outcome, host_name, user_name,
-       IPv4NumToString(source_ip), message
+       {ip_sql("source_ip")}, message
 FROM soc.soc_unified_events
 WHERE tenant_id = '{t}'{_scope(src, hide_system)}
 ORDER BY timestamp DESC LIMIT {limit}
@@ -337,6 +339,20 @@ GROUP BY source_system, host_name ORDER BY count() DESC LIMIT 3""", user.tenant_
             items.append({"kind": "collector_error", "severity": "warn",
                           "collector": c["key"], "host": c["host"],
                           "source_key": c["source_key"], "error": c["error"][:200]})
+    # B14 — sức khoẻ nguồn: lỗi IM LẶNG (tỉ lệ bóc tụt, cột rỗng dần, agent sống
+    # mà hết sự kiện). Nghiêm trọng xếp trước. Lỗi ở đây không được làm hỏng
+    # cả dashboard.
+    try:
+        from app.data import health
+        for s in health.source_health(user.tenant_id):
+            if src and s["source_key"] != src:
+                continue
+            for i in s["issues"]:
+                items.append({**i, "source_key": s["source_key"],
+                              "display_name": s["display_name"]})
+    except Exception as e:  # noqa: BLE001
+        log.warning("dashboard.attention.health_failed error=%s", e)
+    items.sort(key=lambda x: 0 if x.get("severity") == "critical" else 1)
     return items
 
 

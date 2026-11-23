@@ -1,0 +1,136 @@
+# Linux auditd — /var/log/audit/audit.log (định dạng thô hoặc "enriched").
+#
+# Kiểm trên log thật của bộ test elastic/integrations (auditd).
+#
+# Mỗi dòng: type=<LOẠI> msg=audit(<epoch>:<số thứ tự>): k=v k=v ... msg='k=v ...'
+# Bản ghi USER_* / ACCT_* / ADD_* lồng thêm một lớp k=v trong msg='...' ->
+# bung lớp ngoài bằng kv_fields, lớp trong bằng derive.
+#
+# Câu hỏi điều tra: ai đăng nhập (USER_LOGIN/USER_AUTH, res=failed = sai mật
+# khẩu), ai tạo user / thêm vào nhóm (ADD_USER, ADD_GROUP — T1136), ai chạy lệnh
+# gì (SYSCALL/EXECVE — cần rule auditd), ai đổi cấu hình audit (CONFIG_CHANGE —
+# T1562.012).
+#
+# Giới hạn: một sự kiện SYSCALL thường đi kèm EXECVE/PROCTITLE/PATH cùng số thứ
+# tự — mẫu này nạp TỪNG bản ghi, chưa ghép theo số thứ tự (Elastic cũng vậy ở
+# định dạng thô). Giá trị chứa dấu cách bị auditd mã hoá hex (exe=2F7573...) —
+# để nguyên ở extra_fields.
+
+id: linux_auditd
+version: 1
+display_name: "Linux auditd (audit.log)"
+
+observer:
+  vendor: Linux
+  product: auditd
+  type: endpoint
+
+parse:
+  format: text
+  patterns:
+    - name: auditd
+      regex: '^(?:node=(?P<node>\S+)\s+)?type=(?P<record_type>[A-Z_0-9]+)\s+msg=audit\((?P<epoch>\d+\.\d+):(?P<sequence>\d+)\):\s*(?P<kv>.*)$'
+  kv_fields: [kv]
+  kv_sep: quoted
+  on_no_match: keep_unparsed
+
+derive:
+  # Lớp k=v bên trong msg='op=login acct="root" addr=... res=success'
+  - {from: msg, kv: {}}
+  - {from: ID, when: "record_type in [ADD_USER, DEL_USER, USER_CHAUTHTOK, USER_MGMT, ADD_GROUP, DEL_GROUP, GRP_MGMT, GRP_CHAUTHTOK, ACCT_LOCK, ACCT_UNLOCK]", regex: '^(?P<target_id>.+)$'}
+  - {from: acct, when: "record_type in [ADD_USER, DEL_USER, USER_CHAUTHTOK, USER_MGMT, ADD_GROUP, DEL_GROUP, GRP_MGMT, GRP_CHAUTHTOK, ACCT_LOCK, ACCT_UNLOCK]", regex: '^(?P<target_acct>.+)$'}
+
+map:
+  timestamp: {from: epoch, parse: epoch}
+
+  host_name:
+    from: hostname
+    transform: [lower]
+    fallback: {from: node, transform: [lower]}   # hostname=? -> node=
+  event_code: {from: record_type}
+  event_action: {from: record_type, transform: [lower]}
+  event_kind: {const: event}
+  event_category:
+    from: record_type
+    lookup:
+      USER_LOGIN: authentication
+      USER_LOGOUT: authentication
+      USER_AUTH: authentication
+      USER_ACCT: authentication
+      # mở / đóng phiên (PAM session) — ECS 'session', như Elastic
+      USER_START: session
+      USER_END: session
+      USER_ERR: authentication
+      CRED_ACQ: authentication
+      CRED_DISP: authentication
+      CRED_REFR: authentication
+      LOGIN: authentication
+      ANOM_LOGIN_FAILURES: authentication
+      ADD_USER: iam
+      DEL_USER: iam
+      ADD_GROUP: iam
+      DEL_GROUP: iam
+      USER_MGMT: iam
+      GRP_MGMT: iam
+      USER_CHAUTHTOK: iam
+      GRP_CHAUTHTOK: iam
+      ACCT_LOCK: iam
+      ACCT_UNLOCK: iam
+      USER_ROLE_CHANGE: iam
+      ROLE_ASSIGN: iam
+      ROLE_REMOVE: iam
+      SYSCALL: process
+      EXECVE: process
+      PROCTITLE: process
+      USER_CMD: process
+      ANOM_ABEND: process
+      PATH: file
+      CONFIG_CHANGE: configuration
+      USYS_CONFIG: configuration
+      DAEMON_CONFIG: configuration
+      NETFILTER_CFG: configuration
+      MAC_POLICY_LOAD: configuration
+      MAC_STATUS: configuration
+      SERVICE_START: process
+      SERVICE_STOP: process
+      ANOM_PROMISCUOUS: network
+      SOCKADDR: network
+    default: ""
+  # res=success|failed (bản ghi người dùng) hoặc success=yes|no (SYSCALL).
+  event_outcome:
+    from: res
+    lookup: {success: success, failed: failure, "1": success, "0": failure}
+    default: ""
+    fallback:
+      from: success
+      lookup: {"yes": success, "no": failure}
+      default: ""
+
+  # Tài khoản: acct= (đăng nhập, PAM); bản enriched có AUID="tên".
+  user_name:
+    from: acct
+    transform: [null_dash, lower]
+    fallback: {from: AUID, transform: [lower], fallback: {from: UID, transform: [lower]}}
+  logon_type: {from: terminal, transform: [null_dash]}      # ssh, pts/0, /dev/tty1
+  # B12 — tài khoản BỊ tác động khi tạo / xoá / đổi mật khẩu: bản enriched có
+  # ID="tên", bản thô có acct=. (Ở các bản ghi này acct KHÔNG phải người làm.)
+  user_target_name: {from: target_id, transform: [lower], fallback: {from: target_acct, transform: [null_dash, lower]}}
+
+  source_ip: {from: addr}                       # addr=? -> không phải IP, để trống
+  process_pid: {from: pid}
+  process_parent_pid: {from: ppid}
+  process_name: {from: comm, fallback: {from: exe, transform: [basename]}}
+  process_command_line: {from: cmd}
+  file_path: {from: name}                       # bản ghi PATH
+
+  message: {from: _raw}
+
+extra_fields: {mode: rest, prefix: "auditd."}
+
+event_id:
+  strategy: hash
+  fields: [timestamp, host_name, event_code, process_pid, user_name, message]
+
+quality:
+  - {check: parse_rate, threshold: 0.95, severity: error}
+  - {check: enum_closed, column: event_outcome, values: [success, failure, ""], severity: error}

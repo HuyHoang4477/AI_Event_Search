@@ -43,8 +43,8 @@ const BUOC = ["Chọn nguồn", "Ánh xạ trường", "Xem trước & nạp"];
 
 function MauCoSan({ mau, onChon }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <h3 className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+    <div className="rounded-2xl border border-slate-200 bg-white p-4">
+      <h3 className="font-semibold text-slate-500 text-xs">
         Mẫu có sẵn
       </h3>
       <p className="mt-1 text-[11px] text-slate-500">
@@ -326,7 +326,9 @@ export default function IngestPage() {
   const napMut = useMutation({
     mutationFn: () =>
       nguonVao === "db"
-        ? dbImport({ ...dbCfg, yaml, commit: true })
+        ? // Luôn THÊM VÀO: kéo một lát cắt (vd. 7 ngày, 500 dòng) mà thay
+          // thế cả tháng thì mất hết dữ liệu khác của nguồn trong tháng đó.
+          dbImport({ ...dbCfg, yaml, commit: true, mode: "append" })
         : commitIngest(file, yaml, cheDo),
     onSuccess: (d) => {
       setKetQuaNap(d);
@@ -376,7 +378,7 @@ export default function IngestPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-slate-900">Nạp dữ liệu</h2>
+          <h2 className="font-display text-[28px] font-semibold leading-tight tracking-apple-tight text-slate-950">Nạp dữ liệu</h2>
           <p className="text-xs text-slate-500">
             Tải log của bạn lên. Hệ thống tự dò định dạng và đề xuất ánh xạ —
             bạn sửa và duyệt.
@@ -425,9 +427,9 @@ export default function IngestPage() {
 
       {buoc === 0 && nguonVao === "file" && (
         <div className="grid gap-4 lg:grid-cols-3">
-          <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 lg:col-span-2">
+          <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 lg:col-span-2">
             <label className="block">
-              <span className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
+              <span className="font-medium text-slate-500 text-xs">
                 File log mẫu
               </span>
               <input
@@ -441,7 +443,7 @@ export default function IngestPage() {
             </label>
 
             {(mauFile.data ?? []).length > 0 && (
-              <div className="rounded-lg bg-slate-50 p-3">
+              <div className="rounded-2xl bg-slate-50 p-3">
                 <p className="text-[12px] font-medium text-slate-700">
                   Chưa có file? Tải một file mẫu về rồi chọn ở ô trên:
                 </p>
@@ -455,7 +457,7 @@ export default function IngestPage() {
                         setSourceKey(m.source_key);
                         downloadSample(m.key, m.title.replace(/[^\w.-]+/g, "_") + "." + (m.format.startsWith("CSV") ? "csv" : m.format === "XML" ? "xml" : "log"));
                       }}
-                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-left text-[12px] hover:border-teal-400"
+                      className="border border-slate-200 bg-white px-2.5 py-1.5 text-left text-[12px] hover:border-teal-400 rounded-full"
                     >
                       <span className="font-medium text-slate-800">{m.title}</span>
                       <span className="ml-1 text-slate-500">· {m.format}</span>
@@ -467,7 +469,7 @@ export default function IngestPage() {
             )}
 
             <label className="block">
-              <span className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
+              <span className="font-medium text-slate-500 text-xs">
                 Mã nguồn
               </span>
               <input
@@ -486,7 +488,7 @@ export default function IngestPage() {
               type="button"
               disabled={!file || phanTichMut.isPending}
               onClick={() => phanTichMut.mutate()}
-              className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-teal-700 disabled:opacity-40"
+              className="bg-teal-600 px-4 py-2 text-sm text-white transition hover:bg-teal-500 disabled:opacity-40 rounded-full"
             >
               {phanTichMut.isPending ? "Đang phân tích…" : "Phân tích file"}
             </button>
@@ -576,7 +578,7 @@ export default function IngestPage() {
               </p>
             </div>
           )}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[12px]">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-[12px]">
             <span className="text-slate-600">
               <strong className="text-slate-900">{phanTich.file_name}</strong> ·{" "}
               {phanTich.format}
@@ -601,7 +603,7 @@ export default function IngestPage() {
                 type="button"
                 disabled={aiMut.isPending}
                 onClick={() => aiMut.mutate()}
-                className="rounded-lg border border-teal-300 bg-teal-50 px-3 py-1.5 text-[12px] font-medium text-teal-700 transition hover:bg-teal-100 disabled:opacity-40"
+                className="border border-teal-300 bg-teal-50 px-3 py-1.5 text-[12px] font-medium text-teal-700 transition hover:bg-teal-100 disabled:opacity-40 rounded-full"
               >
                 {aiMut.isPending ? "AI đang xem…" : "AI gợi ý ánh xạ"}
               </button>
@@ -664,14 +666,14 @@ export default function IngestPage() {
               type="button"
               onClick={() => dungYaml.mutate()}
               disabled={dungYaml.isPending}
-              className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-teal-700 disabled:opacity-40"
+              className="bg-teal-600 px-4 py-2 text-sm text-white transition hover:bg-teal-500 disabled:opacity-40 rounded-full"
             >
               Tiếp tục →
             </button>
             <button
               type="button"
               onClick={() => setBuoc(0)}
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:border-slate-300"
+              className="border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:border-slate-300 rounded-full"
             >
               ← Chọn nguồn khác
             </button>
@@ -712,7 +714,7 @@ export default function IngestPage() {
           </div>
 
           {tacDong && tacDong.existing_total > 0 && (
-            <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[12px] text-amber-900">
+            <div className="space-y-2 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-[12px] text-amber-900">
               <p className="font-medium">
                 Nguồn <code>{tacDong.source_key}</code> đã có {tacDong.existing_total.toLocaleString("vi-VN")} sự kiện
                 trong các tháng file này chạm tới.
@@ -768,7 +770,7 @@ export default function IngestPage() {
               type="button"
               onClick={() => thuMut.mutate()}
               disabled={thuMut.isPending}
-              className="rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-700 transition hover:border-slate-300 disabled:opacity-40"
+              className="border border-slate-200 px-4 py-2 text-sm text-slate-700 transition hover:border-slate-300 disabled:opacity-40 rounded-full"
             >
               {thuMut.isPending ? "Đang chạy thử…" : "Chạy thử (không ghi gì)"}
             </button>
@@ -785,21 +787,21 @@ export default function IngestPage() {
               type="button"
               onClick={() => luuMau.mutate()}
               disabled={luuMau.isPending}
-              className="rounded-lg border border-slate-200 px-3 py-2 text-[13px] text-slate-600 hover:border-slate-300"
+              className="border border-slate-200 px-3 py-2 text-[13px] text-slate-600 hover:border-slate-300 rounded-full"
             >
               {luuMau.isSuccess ? "Đã lưu mẫu ✓" : "Lưu thành mẫu dùng lại"}
             </button>
             <button
               type="button"
               onClick={() => setBuoc(1)}
-              className="rounded-lg border border-slate-200 px-3 py-2 text-[13px] text-slate-600 hover:border-slate-300"
+              className="border border-slate-200 px-3 py-2 text-[13px] text-slate-600 hover:border-slate-300 rounded-full"
             >
               ← Sửa ánh xạ
             </button>
           </div>
 
           {thuMut.isError && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 p-3">
+            <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3">
               <p className="text-[12px] font-medium text-rose-700">
                 Quy tắc chưa dùng được
               </p>
@@ -811,7 +813,7 @@ export default function IngestPage() {
 
           {ketQuaThu && (
             <div className={
-              "space-y-3 rounded-xl border p-4 " +
+              "space-y-3 rounded-2xl border p-4 " +
               (ketQuaThu.ok ? "border-emerald-200 bg-emerald-50/50"
                 : "border-rose-200 bg-rose-50")
             }>
@@ -908,7 +910,7 @@ export default function IngestPage() {
           )}
 
           {ketQuaNap && (
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
               <p className="text-sm font-semibold text-emerald-800">
                 Đã nạp {ketQuaNap.rows_out} sự kiện vào nguồn{" "}
                 <code>{ketQuaNap.source_key}</code>
@@ -947,8 +949,8 @@ export default function IngestPage() {
 
       {/* ── Nguồn hiện có + lịch sử nạp ─────────────────────────── */}
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+          <h3 className="mb-2 font-semibold text-slate-500 text-xs">
             Nguồn hiện có
           </h3>
           {(nguon.data ?? []).length === 0 && (
@@ -978,8 +980,8 @@ export default function IngestPage() {
           })}
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+          <h3 className="mb-2 font-semibold text-slate-500 text-xs">
             Lần nạp gần đây
           </h3>
           {(jobs.data ?? []).length === 0 && (

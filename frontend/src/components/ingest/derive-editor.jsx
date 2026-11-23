@@ -57,7 +57,7 @@ export function DeriveEditor({
   }
 
   return (
-    <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 text-[12px]">
+    <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 text-[12px]">
       <div>
         <p className="font-medium text-slate-800">Bóc thêm trường (nâng cao)</p>
         <p className="text-[11px] text-slate-500">
@@ -132,11 +132,11 @@ export function DeriveEditor({
 
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => onChange([...steps, blankStep()])}
-                className="rounded-lg border border-slate-200 px-3 py-1.5 text-[12px] text-slate-700 hover:border-slate-300">
+                className="border border-slate-200 px-3 py-1.5 text-[12px] text-slate-700 hover:border-slate-300 rounded-full">
           + Thêm bước
         </button>
         <button type="button" onClick={onApply} disabled={applying}
-                className="rounded-lg bg-teal-600 px-3 py-1.5 text-[12px] font-medium text-white hover:bg-teal-700 disabled:opacity-50">
+                className="bg-teal-600 px-3 py-1.5 text-[12px] text-white hover:bg-teal-500 disabled:opacity-50 rounded-full">
           {applying ? "Đang chạy trên mẫu…" : "Áp dụng"}
         </button>
         {dirty && !applying && (

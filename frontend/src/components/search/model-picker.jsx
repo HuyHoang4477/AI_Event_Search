@@ -83,7 +83,7 @@ export function ModelPicker({ provider, model, onChange }) {
       <button
         type="button"
         onClick={() => setMo(!mo)}
-        className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] text-slate-700 transition hover:border-slate-300"
+        className="flex items-center gap-1.5 border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] text-slate-700 transition hover:border-slate-300 rounded-full"
       >
         <span className="max-w-[240px] truncate">{nhan}</span>
         {(dangChon ?? macDinh)?.local && <ChipTrenMay />}
@@ -122,7 +122,7 @@ export function ModelPicker({ provider, model, onChange }) {
             <div className="max-h-[300px] space-y-2 overflow-y-auto">
               {nhom.map(([kind, ds]) => (
                 <div key={kind}>
-                  <div className="px-1 pb-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                  <div className="px-1 pb-0.5 font-medium text-slate-400 text-xs">
                     {ds[0].provider_label}
                   </div>
                   {ds.map((it) => (
@@ -228,7 +228,7 @@ function GoTayModel({ onPick, nhaCungCap }) {
 
   return (
     <div className="mt-2 rounded-lg bg-slate-50 p-2">
-      <div className="mb-1 text-[10px] font-medium uppercase tracking-wide text-slate-500">
+      <div className="mb-1 font-medium text-slate-500 text-xs">
         Hoặc gõ tên model khác
       </div>
       <div className="flex items-center gap-1">

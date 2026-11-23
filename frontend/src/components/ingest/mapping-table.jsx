@@ -113,7 +113,7 @@ export function MappingTable({ fields, mapping, onChange, columns, deXuat }) {
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
       <div className="flex items-center justify-between border-b border-slate-200 px-4 py-2.5 text-[11px]">
-        <span className="font-medium uppercase tracking-wide text-slate-500">
+        <span className="font-medium text-slate-500 text-xs">
           Trường trong log của bạn → cột chuẩn
         </span>
         <span className="text-slate-500">
@@ -188,7 +188,7 @@ export function MappingTable({ fields, mapping, onChange, columns, deXuat }) {
                       <button
                         type="button"
                         onClick={() => setMo(mo === f.name ? null : f.name)}
-                        className="rounded-lg border border-slate-200 px-2 py-1.5 text-[11px] text-slate-600 hover:border-slate-300"
+                        className="border border-slate-200 px-2 py-1.5 text-[11px] text-slate-600 hover:border-slate-300 rounded-full"
                         title="Biến đổi, đổi giá trị, ép kiểu"
                       >
                         {mo === f.name ? "▾" : "⚙"}
@@ -224,7 +224,7 @@ export function MappingTable({ fields, mapping, onChange, columns, deXuat }) {
 
               {/* Nâng cao */}
               {mo === f.name && m.target && (
-                <div className="mt-2.5 space-y-2 rounded-lg bg-slate-50 p-3">
+                <div className="mt-2.5 space-y-2 rounded-2xl bg-slate-50 p-3">
                   {laGio && (() => {
                     const tuNhap = m.parse && !TEN_GIO.has(m.parse);
                     return (

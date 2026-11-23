@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { approveRun, drilldown, getRun, isTerminal, rejectRun } from "@/lib/api/chat";
 import { AgentSteps } from "./agent-steps";
 import { ApprovalPanel } from "./approval-panel";
+import { AnswerPanel } from "./answer-panel";
 import { AssessmentPanel } from "./assessment-panel";
 import { ChartPanel } from "./chart-panel";
 import { DrilldownPanel } from "./drilldown-panel";
@@ -67,17 +68,43 @@ export function TurnBubble({ initialRun, onFollowUp }) {
   });
 
   const running = ["planning", "executing", "analyzing"].includes(run.status);
+  // Bước cuối ĐÃ XONG cho biết bước nào đang chạy: chart xong → đang viết câu
+  // trả lời; narrate xong → đang kiểm tra an ninh.
+  const lastStep = run.steps?.length ? run.steps[run.steps.length - 1].node : null;
+  const dangLam =
+    run.status === "planning" ? "Đang hiểu câu hỏi…"
+    : run.status === "executing" ? "Đang chạy truy vấn…"
+    : lastStep === "narrate" || run.answer
+      ? "Đang kiểm tra thêm dấu hiệu tấn công…"
+      : "Đang viết câu trả lời…";
+
+  // Tự cuộn tới khối vừa xuất hiện — chỉ khi nó xuất hiện TRONG LÚC đang xem
+  // (đã thấy lượt này chạy), không cuộn khi mở lại phiên cũ.
+  const answerRef = useRef(null);
+  const assessRef = useRef(null);
+  const sawRunning = useRef(running);
+  if (running) sawRunning.current = true;
+  const hasAnswer = Boolean(run.answer?.answer);
+  const hasAssess = Boolean(run.assessment);
+  useEffect(() => {
+    if (hasAnswer && sawRunning.current)
+      answerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [hasAnswer]);
+  useEffect(() => {
+    if (hasAssess && sawRunning.current && assessRef.current)
+      assessRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [hasAssess]);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {/* Câu hỏi của người */}
       <div className="flex justify-end">
-        <div className="max-w-[80%] rounded-2xl rounded-br-sm bg-teal-50 px-4 py-2.5 text-sm text-slate-900">
+        <div className="max-w-[80%] rounded-[20px] rounded-br-md bg-teal-600 px-4 py-2.5 text-[15px] leading-snug text-white">
           {run.prompt}
           {/* Cho chuyên viên THẤY hệ thống hiểu "IP đó" là gì, và sửa lại nếu
               hiểu sai. Không có dòng này thì đa lượt thành hộp đen. */}
           {run.context_used?.based_on_turn && (
-            <div className="mt-1 text-[11px] text-teal-700">
+            <div className="mt-1 text-[11px] text-white/75">
               ↳ dựa trên lượt {run.context_used.based_on_turn}
               {run.context_used.entities_referenced?.length > 0 &&
                 ` · ${run.context_used.entities_referenced.join(", ")}`}
@@ -88,26 +115,24 @@ export function TurnBubble({ initialRun, onFollowUp }) {
 
       {/* Trả lời của hệ thống */}
       <div className="space-y-3">
-        {running && (
-          <div className="flex items-center gap-2 text-sm text-teal-600">
+        {running && !run.result && !run.answer && (
+          <div role="status" aria-live="polite" className="flex items-center gap-2 text-sm text-slate-500">
             <span className="h-2 w-2 animate-pulse rounded-full bg-teal-500" />
-            {run.status === "planning" && "Đang hiểu câu hỏi…"}
-            {run.status === "executing" && "Đang chạy truy vấn…"}
-            {run.status === "analyzing" && "Đang phân tích an ninh…"}
+            {dangLam}
           </div>
         )}
 
         {run.status === "needs_clarification" && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-            <p className="text-sm text-amber-800">{run.clarification?.question}</p>
+          <div className="rounded-2xl border border-[hsl(var(--border))] bg-white p-5">
+            <p className="text-[17px] leading-[1.47] text-slate-900">{run.clarification?.question}</p>
             {run.clarification?.suggestions?.length > 0 && (
-              <div className="mt-2 flex flex-wrap gap-1.5">
+              <div className="mt-3 flex flex-wrap gap-2">
                 {run.clarification.suggestions.map((s) => (
                   <button
                     key={s}
                     type="button"
                     onClick={() => onFollowUp?.(s)}
-                    className="rounded-md bg-amber-50 px-2 py-1 text-[11px] text-amber-800 hover:bg-amber-100"
+                    className="rounded-full border border-teal-600 px-4 py-1.5 text-sm text-teal-700 transition hover:bg-teal-600 hover:text-white"
                   >
                     {s}
                   </button>
@@ -129,7 +154,7 @@ export function TurnBubble({ initialRun, onFollowUp }) {
         {/* Đã bấm nhưng máy chủ chưa kịp đổi trạng thái. Không có khối này
             thì màn hình trống một nhịp và người dùng tưởng bấm hụt. */}
         {run.status === "awaiting_approval" && daGui && (
-          <div className="flex items-center gap-2 text-sm text-teal-700">
+          <div className="flex items-center gap-2 text-sm text-slate-500">
             <span className="h-2 w-2 animate-pulse rounded-full bg-teal-500" />
             Đã duyệt — đang chạy truy vấn…
           </div>
@@ -137,12 +162,14 @@ export function TurnBubble({ initialRun, onFollowUp }) {
 
         {(approve.isError || reject.isError) && (
           <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
-            Không gửi được yêu cầu. Kiểm tra máy chủ rồi thử lại.
+            {approve.error?.response?.status === 429
+              ? approve.error.response.data?.detail
+              : "Không gửi được yêu cầu. Kiểm tra máy chủ rồi thử lại."}
           </div>
         )}
 
         {run.status === "rejected" && (
-          <div className="rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-3 text-sm text-slate-500">
+          <div className="rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-4 text-sm text-slate-500">
             Đã từ chối — không truy vấn nào được chạy.
             {run.reject_reason && (
               <span className="text-slate-500"> Lý do: {run.reject_reason}</span>
@@ -151,7 +178,7 @@ export function TurnBubble({ initialRun, onFollowUp }) {
         )}
 
         {run.status === "failed" && (
-          <div className="space-y-2 rounded-xl border border-rose-200 bg-rose-50 p-4">
+          <div className="space-y-2 rounded-2xl border border-rose-200 bg-rose-50 p-5">
             <p className="text-sm font-medium text-rose-700">Không thực hiện được</p>
             <MarkdownContent
               className="text-sm leading-relaxed text-slate-600"
@@ -168,6 +195,10 @@ export function TurnBubble({ initialRun, onFollowUp }) {
           </div>
         )}
 
+        {/* THỨ TỰ = THỨ TỰ KẾT QUẢ VỀ: bảng → biểu đồ → câu trả lời → thẻ an
+            ninh. ĐÃ VẤP: câu trả lời từng đặt TRÊN bảng, nhưng nó về SAU bảng
+            vài giây — người dùng đang nhìn biểu đồ ở dưới nên không biết phía
+            trên vừa có chữ. Khối mới luôn nối vào cuối và tự cuộn tới. */}
         {run.result && (
           <ResultTable
             result={run.result}
@@ -189,10 +220,40 @@ export function TurnBubble({ initialRun, onFollowUp }) {
           }}
         />
 
-        <AssessmentPanel
-          assessment={run.assessment}
-          evidenceVerification={run.evidence_verification}
-        />
+        {run.answer?.answer && (
+          <div ref={answerRef} className="scroll-mt-4">
+            <AnswerPanel
+              answer={run.answer}
+              onFollowUp={onFollowUp}
+              safe={
+            run.assessment?.technique_id === "none" &&
+            !run.assessment?.triggered_probes?.length
+          }
+            />
+          </div>
+        )}
+
+        {/* Kết luận "không có tấn công" đã là nhãn ✓ trong khối trả lời; chỉ vẽ
+            thẻ an ninh riêng khi có kỹ thuật tấn công thật, hoặc khi không có
+            lời diễn giải. */}
+        {run.assessment &&
+          !(run.answer?.answer && run.assessment.technique_id === "none" &&
+            !run.assessment.triggered_probes?.length) && (
+          <div ref={assessRef} className="scroll-mt-4">
+            <AssessmentPanel
+              assessment={run.assessment}
+              evidenceVerification={run.evidence_verification}
+            />
+          </div>
+        )}
+
+        {/* Việc đang làm luôn ở CUỐI — đúng chỗ khối tiếp theo sẽ hiện ra. */}
+        {running && (run.result || run.answer) && (
+          <div role="status" aria-live="polite" className="flex items-center gap-2 text-sm text-slate-500">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-teal-500" />
+            {dangLam}
+          </div>
+        )}
 
         <AgentSteps
           steps={run.steps}

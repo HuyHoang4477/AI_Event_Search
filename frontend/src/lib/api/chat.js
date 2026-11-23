@@ -176,6 +176,14 @@ export async function sourcesHealth() {
   return data.items ?? [];
 }
 
+/** Câu hỏi gợi ý theo nội dung các nguồn đang chọn (rỗng = mọi nguồn). */
+export async function listSuggestions(sources = []) {
+  const { data } = await apiClient.get("/api/chat/suggestions", {
+    params: { sources: sources.join(",") }
+  });
+  return data.items ?? [];
+}
+
 export async function listSources() {
   const { data } = await apiClient.get("/api/sources");
   return data.items ?? [];

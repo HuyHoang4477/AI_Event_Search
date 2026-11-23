@@ -23,7 +23,7 @@ export function ApprovalPanel({ run, onApprove, onReject, busy }) {
   const win = run.plan?.ir?.time_range;
 
   return (
-    <div className="space-y-3.5 rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-4">
+    <div className="space-y-4 rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="text-sm font-semibold text-amber-700">
           Chờ bạn duyệt — chưa có truy vấn nào được chạy
@@ -72,10 +72,10 @@ export function ApprovalPanel({ run, onApprove, onReject, busy }) {
             onChange={(e) => setSql(e.target.value)}
             spellCheck={false}
             rows={Math.min(14, (sql.match(/\n/g)?.length ?? 0) + 3)}
-            className="w-full rounded-lg border border-[hsl(var(--border))] bg-slate-50 p-3 font-mono text-[11.5px] leading-relaxed text-slate-900 outline-none focus:border-teal-500"
+            className="w-full rounded-xl border border-[hsl(var(--border))] bg-slate-50 p-3 font-mono text-[11.5px] leading-relaxed text-slate-900 outline-none focus:border-teal-500"
           />
         ) : (
-          <pre className="overflow-x-auto rounded-lg bg-slate-50 p-3 font-mono text-[11.5px] leading-relaxed text-slate-700">
+          <pre className="overflow-x-auto rounded-xl bg-slate-100 p-3 font-mono text-[11.5px] leading-relaxed text-slate-700">
             {run.sql}
           </pre>
         )}
@@ -95,7 +95,7 @@ export function ApprovalPanel({ run, onApprove, onReject, busy }) {
           type="button"
           disabled={busy}
           onClick={() => onApprove(edited ? sql : null)}
-          className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+          className="rounded-full bg-teal-600 px-5 py-2 text-[15px] text-white transition hover:bg-teal-500 disabled:opacity-40"
         >
           {busy ? "Đang chạy…" : edited ? "Chạy bản đã sửa" : "Duyệt và chạy"}
         </button>
@@ -103,7 +103,7 @@ export function ApprovalPanel({ run, onApprove, onReject, busy }) {
           type="button"
           disabled={busy}
           onClick={() => setRejecting((v) => !v)}
-          className="rounded-lg border border-[hsl(var(--border))] px-4 py-2 text-sm text-slate-700 transition hover:border-rose-300 hover:text-rose-700 disabled:opacity-50"
+          className="rounded-full bg-slate-100 px-5 py-2 text-[15px] text-slate-800 transition hover:bg-slate-200 disabled:opacity-40"
         >
           Từ chối
         </button>
@@ -115,12 +115,12 @@ export function ApprovalPanel({ run, onApprove, onReject, busy }) {
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="Lý do từ chối (tuỳ chọn)"
-            className="flex-1 rounded-lg border border-[hsl(var(--border))] bg-slate-50 px-3 py-2 text-sm outline-none focus:border-rose-300"
+            className="flex-1 rounded-full border border-[hsl(var(--border))] bg-slate-50 px-4 py-2 text-sm outline-none focus:border-rose-300"
           />
           <button
             type="button"
             onClick={() => onReject(reason)}
-            className="rounded-lg bg-rose-600 px-3 py-2 text-sm font-medium text-white hover:bg-rose-700"
+            className="rounded-full bg-rose-600 px-4 py-2 text-sm text-white hover:bg-rose-700"
           >
             Xác nhận
           </button>

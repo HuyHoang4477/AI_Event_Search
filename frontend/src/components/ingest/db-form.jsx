@@ -38,7 +38,7 @@ export function DbForm({ onPreview, dangChay, loi }) {
   const mau = LOAI.find((x) => x.v === kind);
 
   return (
-    <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+    <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
       <div className="flex flex-wrap gap-2">
         {LOAI.map((x) => (
           <button
@@ -61,7 +61,7 @@ export function DbForm({ onPreview, dangChay, loi }) {
       </div>
 
       <label className="block">
-        <span className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
+        <span className="font-medium text-slate-500 text-xs">
           Chuỗi kết nối
         </span>
         <input
@@ -73,7 +73,7 @@ export function DbForm({ onPreview, dangChay, loi }) {
       </label>
 
       <label className="block">
-        <span className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
+        <span className="font-medium text-slate-500 text-xs">
           Câu truy vấn
         </span>
         <textarea
@@ -94,7 +94,7 @@ export function DbForm({ onPreview, dangChay, loi }) {
 
       <div className="flex flex-wrap items-end gap-3">
         <label className="block">
-          <span className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
+          <span className="font-medium text-slate-500 text-xs">
             Mã nguồn
           </span>
           <input
@@ -105,7 +105,7 @@ export function DbForm({ onPreview, dangChay, loi }) {
           />
         </label>
         <label className="block">
-          <span className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
+          <span className="font-medium text-slate-500 text-xs">
             Số dòng kéo về
           </span>
           <input
@@ -126,7 +126,7 @@ export function DbForm({ onPreview, dangChay, loi }) {
               source_key: sourceKey || "nguon_csdl"
             })
           }
-          className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-teal-700 disabled:opacity-40"
+          className="bg-teal-600 px-4 py-2 text-sm text-white transition hover:bg-teal-500 disabled:opacity-40 rounded-full"
         >
           {dangChay ? "Đang kéo dữ liệu…" : "Kéo về & phân tích"}
         </button>

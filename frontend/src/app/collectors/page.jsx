@@ -87,8 +87,8 @@ function Spinner() {
 }
 
 function StepIcon({ state }) {
-  if (state === "done") return <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white">✓</span>;
-  if (state === "error") return <span className="flex h-6 w-6 items-center justify-center rounded-full bg-rose-600 text-xs font-bold text-white">!</span>;
+  if (state === "done") return <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-xs font-semibold text-white">✓</span>;
+  if (state === "error") return <span className="flex h-6 w-6 items-center justify-center rounded-full bg-rose-600 text-xs font-semibold text-white">!</span>;
   if (state === "idle") return <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-200 text-xs text-slate-500">–</span>;
   return <span className="flex h-6 w-6 items-center justify-center"><Spinner /></span>;
 }
@@ -107,7 +107,7 @@ function MachineProgress({ item }) {
       state: events > 0 ? "done" : readOk ? "idle" : "wait" }
   ];
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4">
+    <div className="rounded-2xl border border-slate-200 bg-white p-4">
       <div className="font-medium text-slate-900">{item.host_name}</div>
       <ol className="mt-3 space-y-2">
         {steps.map((st) => (
@@ -125,7 +125,7 @@ function MachineProgress({ item }) {
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-emerald-50 px-3 py-2">
           <span className="text-sm font-medium text-emerald-800">Xong! Máy đang tự gửi log về.</span>
           <span className="flex flex-wrap gap-2">
-            <Link href={askAiHref(item)} className="rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-sm font-medium text-emerald-800 hover:bg-emerald-50">Hỏi AI về máy này</Link>
+            <Link href={askAiHref(item)} className="border border-emerald-300 bg-white px-3 py-1.5 text-sm font-medium text-emerald-800 hover:bg-emerald-50 rounded-full">Hỏi AI về máy này</Link>
             <Link href="/dashboard" className="rounded-lg bg-emerald-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-800">Xem trên Tổng quan</Link>
           </span>
         </div>
@@ -205,8 +205,8 @@ function RemoveModal({ item, pending, onConfirm, onClose }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-labelledby="remove-title" onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
-        <h2 id="remove-title" className="text-lg font-bold text-slate-900">Gỡ máy {item.host_name}</h2>
+        className="w-full max-w-lg rounded-2xl bg-white p-6">
+        <h2 id="remove-title" className="font-display text-[19px] font-semibold tracking-apple-tight text-slate-950">Gỡ máy {item.host_name}</h2>
         <ol className="mt-4 space-y-4 text-sm text-slate-600">
           <li>
             <div className="font-semibold text-slate-900">1. Gỡ agent trên máy đó <span className="font-normal text-slate-400">(nên làm)</span></div>
@@ -242,7 +242,7 @@ function CopyBlock({ text }) {
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
       <code className="min-w-0 flex-1 break-all rounded-lg bg-slate-900 px-3 py-2.5 font-mono text-xs leading-relaxed text-slate-100">{text}</code>
-      <button onClick={copy} className="shrink-0 rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800">
+      <button onClick={copy} className="shrink-0 bg-teal-600 px-4 py-2 text-sm text-white hover:bg-teal-500 rounded-full">
         {copied ? "Đã chép ✓" : "Sao chép lệnh"}
       </button>
     </div>
@@ -303,10 +303,10 @@ function GuideModal({ initialOs, onClose }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-labelledby="guide-title" onClick={(e) => e.stopPropagation()}
-        className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+        className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 id="guide-title" className="text-xl font-bold tracking-tight text-slate-900">Hướng dẫn sử dụng</h2>
+            <h2 id="guide-title" className="font-display text-2xl font-semibold tracking-apple-tight text-slate-950">Hướng dẫn sử dụng</h2>
             <p className="mt-1 text-sm text-slate-500">Làm một lần, khoảng 2 phút. Sau đó log tự gửi về.</p>
           </div>
           <button onClick={onClose} aria-label="Đóng" className="rounded-lg px-2 text-xl leading-none text-slate-400 hover:text-slate-700">×</button>
@@ -326,7 +326,7 @@ function GuideModal({ initialOs, onClose }) {
             <li key={step.title} className="relative flex gap-4 pb-6 last:pb-0">
               {/* đường nối giữa các bước */}
               {i < all.length - 1 && <span aria-hidden="true" className="absolute left-[15px] top-9 bottom-1 w-px bg-slate-200" />}
-              <span className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${step.done ? "bg-emerald-600 text-white" : "bg-teal-700 text-white"}`}>
+              <span className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${step.done ? "bg-emerald-600 text-white" : "bg-teal-700 text-white"}`}>
                 {step.done ? "✓" : i + 1}
               </span>
               <div className="min-w-0 pt-1">
@@ -417,7 +417,7 @@ export default function CollectorsPage() {
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Thu log liên tục</h1>
+          <h1 className="font-display text-[28px] font-semibold leading-tight tracking-apple-tight text-slate-950">Thu log liên tục</h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500">
             Nối các máy của bạn vào hệ thống. Cài một lần, log đăng nhập tự gửi về để bạn xem trên Tổng quan và hỏi AI.
             Trang này giúp thêm máy và cho biết máy nào còn đang gửi.
@@ -434,7 +434,7 @@ export default function CollectorsPage() {
           </ol>
         </div>
         <button onClick={() => setGuide(os)}
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+          className="inline-flex items-center gap-2 border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 rounded-full">
           <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-100 text-xs">?</span>
           Hướng dẫn sử dụng
         </button>
@@ -442,7 +442,7 @@ export default function CollectorsPage() {
 
       {/* Thêm máy */}
       <section className="rounded-2xl border border-slate-200 bg-white p-6">
-        <h2 className="font-semibold text-slate-900">Thêm máy</h2>
+        <h2 className="font-display text-[19px] font-semibold tracking-apple-tight text-slate-950">Thêm máy</h2>
         {!isAdmin && !user.isLoading ? (
           <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Cần quyền Quản trị viên để thêm máy.</p>
         ) : (
@@ -458,7 +458,7 @@ export default function CollectorsPage() {
             </div>
             {!enroll && (
               <button onClick={() => create.mutate()} disabled={create.isPending || !isAdmin}
-                className="rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50">
+                className="bg-teal-600 px-5 py-2.5 text-sm text-white hover:bg-teal-500 disabled:opacity-50 rounded-full">
                 {create.isPending ? "Đang tạo…" : "Tạo lệnh cài"}
               </button>
             )}
@@ -469,7 +469,7 @@ export default function CollectorsPage() {
         )}
 
         {enroll && (
-          <div className="mt-5 rounded-xl border border-teal-200 bg-teal-50/50 p-4">
+          <div className="mt-5 rounded-2xl border border-teal-200 bg-teal-50/50 p-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div className="font-medium text-slate-900">Chạy lệnh này trên máy cần theo dõi</div>
               <button onClick={() => setEnroll(null)} className="text-xs text-slate-500 hover:text-slate-800">Đóng</button>
@@ -498,7 +498,7 @@ export default function CollectorsPage() {
       {/* Danh sách máy */}
       <section className="rounded-2xl border border-slate-200 bg-white">
         <div className="flex items-center justify-between px-6 py-4">
-          <h2 className="font-semibold text-slate-900">Máy của bạn {shown.length > 0 && <span className="ml-1 text-sm font-normal text-slate-400">{items.length - removed.length}</span>}</h2>
+          <h2 className="font-display text-[19px] font-semibold tracking-apple-tight text-slate-950">Máy của bạn {shown.length > 0 && <span className="ml-1 text-sm font-normal text-slate-400">{items.length - removed.length}</span>}</h2>
           <button onClick={() => collectors.refetch()} className="text-sm text-slate-500 hover:text-slate-800">Làm mới</button>
         </div>
         {collectors.isLoading ? <p className="px-6 pb-6 text-sm text-slate-500">Đang tải…</p>

@@ -73,7 +73,7 @@ export default function AuditPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-slate-900">Nhật ký kiểm toán</h2>
+          <h2 className="font-display text-[28px] font-semibold leading-tight tracking-apple-tight text-slate-950">Nhật ký kiểm toán</h2>
           <p className="text-xs text-slate-500">
             Mọi thao tác đều được ghi lại. Câu SQL lưu ở đây là câu{" "}
             <strong>đã chuẩn hoá</strong> — đúng thứ cơ sở dữ liệu thực sự chạy.
@@ -92,7 +92,7 @@ export default function AuditPage() {
       </div>
 
       {isError && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
           Không tải được nhật ký. Kiểm tra backend và PostgreSQL đang chạy.
         </div>
       )}
@@ -101,7 +101,7 @@ export default function AuditPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
-              <tr className="border-b border-slate-200 text-left text-[10px] uppercase tracking-wider text-slate-500">
+              <tr className="border-b border-slate-200 text-left text-slate-500 text-xs font-semibold">
                 <th className="px-3 py-2.5 font-semibold">Thời điểm</th>
                 <th className="px-3 py-2.5 font-semibold">Người dùng</th>
                 <th className="px-3 py-2.5 font-semibold">Hành động</th>
@@ -142,8 +142,8 @@ export default function AuditPage() {
                   {moId === row.id && (
                     <tr className="animate-fade-in">
                       <td colSpan={7} className="border-t border-slate-200 px-3 py-3">
-                        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-                          <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+                        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5">
+                          <div className="mb-1.5 font-semibold text-slate-500 text-xs">
                             SQL đã chạy
                           </div>
                           {row.sql_executed ? (

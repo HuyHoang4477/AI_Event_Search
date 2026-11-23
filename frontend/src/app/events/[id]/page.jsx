@@ -75,8 +75,8 @@ function Khoi({ ten, truong, ev }) {
   const coData = truong.some((f) => ev[f] !== "" && ev[f] != null);
   if (!coData) return null;
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4">
-      <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+    <section className="rounded-2xl border border-slate-200 bg-white p-4">
+      <h3 className="mb-2 font-semibold text-slate-500 text-xs">
         {ten}
       </h3>
       <div>
@@ -104,7 +104,7 @@ export default function EventDetailPage() {
   if (isError) {
     const ma = error?.response?.status;
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-6">
+      <div className="rounded-2xl border border-slate-200 bg-white p-6">
         <h2 className="text-sm font-semibold text-slate-900">
           {ma === 404 ? "Không tìm thấy sự kiện" : "Không tải được sự kiện"}
         </h2>
@@ -129,20 +129,20 @@ export default function EventDetailPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-slate-900">Chi tiết sự kiện</h2>
+          <h2 className="font-display text-[28px] font-semibold leading-tight tracking-apple-tight text-slate-950">Chi tiết sự kiện</h2>
           <p className="font-mono text-[11px] text-slate-500">{id}</p>
         </div>
         <Link
           href="/search"
-          className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-600 transition hover:border-slate-300 hover:text-slate-900"
+          className="border border-slate-200 px-3 py-1.5 text-xs text-slate-600 transition hover:border-slate-300 hover:text-slate-900 rounded-full"
         >
           ← Điều tra
         </Link>
       </div>
 
       {ev.message && (
-        <section className="rounded-xl border border-slate-200 bg-white p-4">
-          <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+        <section className="rounded-2xl border border-slate-200 bg-white p-4">
+          <h3 className="mb-2 font-semibold text-slate-500 text-xs">
             Thông điệp
           </h3>
           <pre className="overflow-x-auto whitespace-pre-wrap font-mono text-[11px] leading-relaxed text-slate-800">
@@ -157,13 +157,13 @@ export default function EventDetailPage() {
         ))}
       </div>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-4">
-        <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+      <section className="rounded-2xl border border-slate-200 bg-white p-4">
+        <h3 className="mb-2 font-semibold text-slate-500 text-xs">
           Bản ghi gốc
         </h3>
         {data?.raw_source ? (
           <>
-            <pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-50 p-3 font-mono text-[10.5px] leading-relaxed text-slate-700">
+            <pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded-2xl bg-slate-50 p-3 font-mono text-[10.5px] leading-relaxed text-slate-700">
               {data.raw_source}
             </pre>
             {/* Nói rõ vì sao xem được ở đây mà tác tử thì không — đó là ranh

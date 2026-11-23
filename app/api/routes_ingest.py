@@ -423,6 +423,17 @@ class DbRequest(BaseModel):
     yaml: str = ""
     source_key: str = "nguon_csdl"
     commit: bool = False
+    # "append" (mặc định): chỉ thêm sự kiện chưa có. "replace": xoá cả THÁNG
+    # của nguồn rồi ghi lại. ĐÃ VẤP: trước đây luôn là replace, nên kéo "7 ngày
+    # gần nhất, 500 dòng" là xoá mất mọi dữ liệu khác của nguồn trong tháng đó.
+    mode: str = Field(default="append", pattern="^(append|replace)$")
+
+
+def _require_admin(user: CurrentUser) -> None:
+    """Nạp từ CSDL ghi dữ liệu vào hệ thống và mở kết nối ra mạng — chỉ quản
+    trị viên. Cùng mức với quản lý người dùng và collector."""
+    if user.role != "admin":
+        raise HTTPException(403, "Chỉ quản trị viên được nạp dữ liệu từ CSDL.")
 
 
 def _fetch(req: DbRequest) -> list[dict]:
@@ -443,12 +454,27 @@ def _fetch(req: DbRequest) -> list[dict]:
              "query_hash=%s", req.kind, req.limit, len(q),
              hashlib.sha256(q.encode("utf-8")).hexdigest()[:12])
 
+    from app.data.db_guard import (BlockedTarget, clickhouse_params,
+                                   postgres_params)
+
+    # Hàng rào SSRF: chặn máy chủ nội bộ của hệ thống và địa chỉ đặc biệt, ghim
+    # IP đã kiểm (xem app/data/db_guard.py). Lỗi ở đây là lỗi CỦA NGƯỜI DÙNG
+    # (400), và không lộ chi tiết mạng nội bộ ngoài thông điệp đã soạn sẵn.
+    try:
+        params = (postgres_params(req.dsn) if req.kind == "postgresql"
+                  else clickhouse_params(req.dsn) if req.kind == "clickhouse"
+                  else None)
+    except BlockedTarget as e:
+        log.warning("mapping.db_fetch.blocked kind=%s reason=%s", req.kind,
+                    str(e)[:200])
+        raise HTTPException(400, str(e)) from None
+
     if req.kind == "postgresql":
         import psycopg
         from psycopg.rows import dict_row
         try:
-            with psycopg.connect(req.dsn, row_factory=dict_row,
-                                 connect_timeout=10) as conn:
+            with psycopg.connect(**params, row_factory=dict_row) as conn:
+                conn.read_only = True
                 cur = conn.execute(f"SELECT * FROM ({q}) AS t LIMIT {req.limit}")
                 rows = [dict(r) for r in cur.fetchall()]
                 log.info("mapping.db_fetch.result kind=postgresql rows=%d",
@@ -461,7 +487,7 @@ def _fetch(req: DbRequest) -> list[dict]:
     if req.kind == "clickhouse":
         import clickhouse_connect
         try:
-            c = clickhouse_connect.get_client(dsn=req.dsn)
+            c = clickhouse_connect.get_client(**params)
             res = c.query(f"SELECT * FROM ({q}) AS t LIMIT {req.limit}")
             rows = [dict(zip(res.column_names, row)) for row in res.result_rows]
             log.info("mapping.db_fetch.result kind=clickhouse rows=%d", len(rows))
@@ -485,6 +511,8 @@ def db_preview(req: DbRequest,
     màn hình và các bước sau dùng lại được nguyên vẹn.
     """
     import json
+
+    _require_admin(user)
 
     rows = _fetch(req)
     if not rows:
@@ -520,6 +548,8 @@ def db_import(req: DbRequest,
     """
     import json
 
+    _require_admin(user)
+
     if not req.yaml.strip():
         raise HTTPException(400, "thiếu quy tắc ánh xạ (yaml)")
     rule = _load_rule(req.yaml)
@@ -543,7 +573,9 @@ def db_import(req: DbRequest,
     r = pipeline.ingest(rule=rule, data=lines, tenant=user.tenant_id,
                         client=client, dry_run=not req.commit,
                         input_label=f"{req.kind}:truy-vấn",
-                        log_registry=req.commit)
+                        log_registry=req.commit,
+                        replace_partitions=(req.mode == "replace"),
+                        skip_existing=(req.mode == "append"))
     log.info("mapping.db_import.result tenant=%s kind=%s source=%s ok=%s "
              "rows_in=%d rows_out=%d unparsed=%d parse_rate=%.4f partitions=%s "
              "blocking=%s error=%s", user.tenant_id, req.kind, rule.id, r.ok,
@@ -553,7 +585,9 @@ def db_import(req: DbRequest,
         raise HTTPException(400, r.error or "nạp không thành công")
 
     return {"ok": True, "committed": req.commit, "source_key": rule.id,
+            "mode": req.mode,
+            "rows_skipped_duplicate": r.rows_skipped_duplicate,
             "rows_in": r.rows_in, "rows_out": r.rows_out,
             "parse_rate": round(r.parse_rate, 4),
             "quality": r.quality, "preview": r.preview,
-            "partitions_replaced": r.partitions}
+            "partitions_replaced": r.partitions if req.mode == "replace" else []}

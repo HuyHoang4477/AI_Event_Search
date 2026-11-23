@@ -44,7 +44,7 @@ export function AgentSteps({ steps = [], toolCalls = [], llm }) {
   const failed = steps.filter((s) => !s.ok);
 
   return (
-    <div className="rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--card))]/60">
+    <div className="rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))]/60">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -88,7 +88,7 @@ export function AgentSteps({ steps = [], toolCalls = [], llm }) {
 
           {toolCalls.length > 0 && (
             <div className="space-y-1 border-t border-[hsl(var(--border))]/50 pt-2.5">
-              <div className="text-[10px] uppercase tracking-wide text-slate-500">
+              <div className="text-slate-500 text-xs font-semibold">
                 Công cụ đã gọi
               </div>
               {toolCalls.map((t) => (

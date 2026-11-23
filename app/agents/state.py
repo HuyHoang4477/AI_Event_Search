@@ -91,6 +91,9 @@ class RunState(BaseModel):
     chart: dict[str, Any] | None = None
     assessment: dict[str, Any] | None = None
     evidence_verification: dict[str, Any] | None = None
+    # Lời diễn giải cho người không chuyên: answer, key_points, follow_ups,
+    # unverified_numbers. Do bước `narrate` sinh; có thể None nếu bước đó hỏng.
+    answer: dict[str, Any] | None = None
 
     # Ngữ cảnh mang theo từ các lượt trước (mục 8B.2)
     context_used: dict[str, Any] | None = None
@@ -149,6 +152,7 @@ class RunState(BaseModel):
             "chart": self.chart,
             "assessment": self.assessment,
             "evidence_verification": self.evidence_verification,
+            "answer": self.answer,
             "context_used": self.context_used,
             "clarification": (
                 {"question": self.clarification_question,

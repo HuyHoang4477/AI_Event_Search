@@ -153,9 +153,14 @@ def analyse(provider: LLMProvider, *, tenant: str,
             prior_findings: list[dict] | None = None,
             cfg: Settings | None = None,
             ch_host: str | None = None,
-            ch_port: int | None = None) -> SecurityResult:
+            ch_port: int | None = None,
+            source_systems: list[str] | None = None) -> SecurityResult:
     cfg = cfg or default_settings
-    probes = run_all(tenant, t0, t1, host=ch_host, port=ch_port)
+    # Chỉ xét đúng các nguồn người dùng đang hỏi. Trước đây phép kiểm tra chạy
+    # trên MỌI nguồn: hỏi về log tường lửa mà kết luận lại nói về một IP dò
+    # mật khẩu SSH — đúng dữ liệu nhưng sai câu hỏi.
+    probes = run_all(tenant, t0, t1, sources=source_systems,
+                     host=ch_host, port=ch_port)
     triggered = [p for p in probes if p.triggered]
 
     if not triggered:
@@ -194,7 +199,8 @@ def analyse(provider: LLMProvider, *, tenant: str,
     # sử, lấy giờ máy tính thì mọi phép nhìn lui đều trả về rỗng).
     registry = build_security_registry()
     tctx = ToolContext(tenant=tenant, catalog=None, now=t1,
-                       ch_host=ch_host, ch_port=ch_port)
+                       ch_host=ch_host, ch_port=ch_port,
+                       extra={"source_systems": source_systems or []})
     out = run_agent_loop(provider, registry, msgs, tctx,
                          max_tool_calls=cfg.security_agent_max_tool_calls)
 

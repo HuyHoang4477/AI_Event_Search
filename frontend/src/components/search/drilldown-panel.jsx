@@ -19,7 +19,7 @@ export function DrilldownPanel({ data, loading, error, onClose }) {
   if (!data && !loading && !error) return null;
 
   return (
-    <div className="rounded-xl border border-teal-300 bg-teal-50 p-4">
+    <div className="rounded-2xl border border-[hsl(var(--border))] bg-white p-5">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
           <h4 className="text-sm font-semibold text-teal-700">

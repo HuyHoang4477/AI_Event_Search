@@ -32,7 +32,7 @@ def save_run(s: RunState) -> None:
                               approved_by, approved_at, edited_sql, reject_reason,
                               result_json, chart_json, assessment_json,
                               context_used, evidence_verification,
-                              clarification_sugg, llm_calls,
+                              clarification_sugg, llm_calls, answer_json,
                               llm_provider, llm_model, error, updated_at)
             VALUES (%(id)s, %(session_id)s, %(tenant_id)s, %(parent)s,
                     %(turn)s, %(prompt)s, %(lang)s, %(status)s,
@@ -41,7 +41,7 @@ def save_run(s: RunState) -> None:
                     %(approved_by)s, %(approved_at)s, %(edited)s, %(reject)s,
                     %(result)s, %(chart)s, %(assessment)s,
                     %(ctx_used)s, %(evidence)s, %(sugg)s, %(llm_calls)s,
-                    %(provider)s, %(model)s, %(error)s, now())
+                    %(answer)s, %(provider)s, %(model)s, %(error)s, now())
             ON CONFLICT (id) DO UPDATE SET
                 status          = EXCLUDED.status,
                 ir_json         = EXCLUDED.ir_json,
@@ -60,7 +60,8 @@ def save_run(s: RunState) -> None:
                 evidence_verification = EXCLUDED.evidence_verification,
                 clarification_sugg    = EXCLUDED.clarification_sugg,
                 llm_calls       = EXCLUDED.llm_calls,
-                error           = EXCLUDED.error,
+                answer_json     = EXCLUDED.answer_json,
+                error          = EXCLUDED.error,
                 updated_at      = now()
             """,
             {"id": s.run_id, "session_id": s.session_id,
@@ -78,6 +79,7 @@ def save_run(s: RunState) -> None:
              "evidence": _j(s.evidence_verification),
              "sugg": _j(s.clarification_suggestions or None),
              "llm_calls": s.llm_calls,
+             "answer": _j(s.answer),
              "provider": s.llm_provider, "model": s.llm_model,
              "error": s.error})
 
@@ -135,6 +137,7 @@ def load_run(run_id: str, tenant_id: str) -> RunState | None:
         assessment=row["assessment_json"],
         context_used=row["context_used"],
         evidence_verification=row["evidence_verification"],
+        answer=row.get("answer_json"),
         clarification_suggestions=row["clarification_sugg"] or [],
         llm_calls=row["llm_calls"],
         llm_provider=row["llm_provider"], llm_model=row["llm_model"],

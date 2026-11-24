@@ -24,6 +24,7 @@ import {
   proposeMapping,
   saveTemplate
 } from "@/lib/api/chat";
+import { TokenUsage } from "@/components/token-usage";
 import { DbForm } from "@/components/ingest/db-form";
 import { DeriveEditor, blankStep, toApiSteps } from "@/components/ingest/derive-editor";
 import { MappingTable, toBuildFields } from "@/components/ingest/mapping-table";
@@ -165,12 +166,19 @@ function dienSanAnhXa(fields) {
 }
 
 export default function IngestPage() {
+  const [lanNap, setLanNap] = useState(0);
+  return <IngestForm key={lanNap} onNapTiep={() => setLanNap((v) => v + 1)} />;
+}
+
+function IngestForm({ onNapTiep }) {
   const [buoc, setBuoc] = useState(0);
   // "file" hoac "db". Ba buoc sau GIONG HET nhau — chi khac nguon lay du lieu,
   // nen khong tach thanh hai man hinh.
   const [nguonVao, setNguonVao] = useState("file");
   const [dbCfg, setDbCfg] = useState(null);
   const [file, setFile] = useState(null);
+  const [dangKeo, setDangKeo] = useState(false);
+  const [loiFile, setLoiFile] = useState("");
   const [sourceKey, setSourceKey] = useState("");
   const [phanTich, setPhanTich] = useState(null);
   const [mapping, setMapping] = useState({});
@@ -349,6 +357,16 @@ export default function IngestPage() {
     onSuccess: () => mau.refetch()
   });
 
+  function chonFile(files) {
+    if (phanTichMut.isPending || !files?.length) return;
+    phanTichMut.reset();
+    const loi = files.length > 1 ? "Chỉ chọn một file cho mỗi lần nạp."
+      : files[0].size > 20 * 1024 * 1024 ? "File vượt quá giới hạn 20 MB."
+      : "";
+    setLoiFile(loi);
+    setFile(loi ? null : files[0]);
+  }
+
   function layRegex(d) {
     // Bản nháp chứa regex hệ thống dò ra; rút lại từ đó để không bắt người
     // dùng gõ lại.
@@ -428,15 +446,41 @@ export default function IngestPage() {
       {buoc === 0 && nguonVao === "file" && (
         <div className="grid gap-4 lg:grid-cols-3">
           <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 lg:col-span-2">
-            <label className="block">
-              <span className="font-medium text-slate-500 text-xs">
-                File log mẫu
-              </span>
+            <label
+              onDragOver={(e) => {
+                if (!e.dataTransfer.types.includes("Files")) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = phanTichMut.isPending ? "none" : "copy";
+                setDangKeo(!phanTichMut.isPending);
+              }}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget)) setDangKeo(false);
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDangKeo(false);
+                chonFile(e.dataTransfer.files);
+              }}
+              className={
+                "block cursor-pointer rounded-lg border-2 border-dashed p-4 focus-within:ring-2 focus-within:ring-teal-600 " +
+                (dangKeo ? "border-teal-500 bg-teal-50" : "border-slate-300 hover:border-teal-500")
+              }
+            >
               <input
                 type="file"
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                className="mt-1.5 block w-full text-[12px] text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-teal-600 file:px-3 file:py-1.5 file:text-[12px] file:font-medium file:text-white hover:file:bg-teal-700"
+                aria-label="Chọn file log"
+                disabled={phanTichMut.isPending}
+                onChange={(e) => {
+                  chonFile(e.target.files);
+                  e.target.value = "";
+                }}
+                className="sr-only"
               />
+              <span className="text-sm font-medium text-teal-700">
+                Kéo thả file log vào đây hoặc bấm để chọn file
+              </span>
+              {file && <span role="status" className="mt-1 block break-all text-sm">{file.name}</span>}
+              {loiFile && <span role="alert" className="mt-1 block text-sm text-rose-700">{loiFile}</span>}
               <span className="mt-1 block text-[11px] text-slate-500">
                 Vài trăm dòng là đủ để dò. Tối đa 20 MB. Nhận .log .txt .csv .tsv .json .jsonl .xml .evtx, kèm nén .gz / .zip.
               </span>
@@ -619,6 +663,11 @@ export default function IngestPage() {
             </p>
           )}
 
+          {aiMut.data && (
+            <p className="text-[12px] text-slate-600">
+              Gợi ý ánh xạ · <TokenUsage usage={aiMut.data.usage} />
+            </p>
+          )}
           {aiMut.data && !aiMut.data.used_ai && (
             <p className="rounded-lg bg-slate-100 px-3 py-2 text-[11px] text-slate-600">
               {aiMut.data.notes}
@@ -777,7 +826,7 @@ export default function IngestPage() {
             <button
               type="button"
               onClick={() => napMut.mutate()}
-              disabled={napMut.isPending || !ketQuaThu?.ok}
+              disabled={napMut.isPending || !!ketQuaNap || !ketQuaThu?.ok}
               title={!ketQuaThu?.ok ? "Chạy thử đạt rồi mới nạp được" : ""}
               className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-40"
             >
@@ -793,7 +842,8 @@ export default function IngestPage() {
             </button>
             <button
               type="button"
-              onClick={() => setBuoc(1)}
+              disabled={napMut.isPending}
+              onClick={() => { setKetQuaNap(null); setBuoc(1); }}
               className="border border-slate-200 px-3 py-2 text-[13px] text-slate-600 hover:border-slate-300 rounded-full"
             >
               ← Sửa ánh xạ
@@ -939,6 +989,13 @@ export default function IngestPage() {
                   </div>
                 </div>
               )}
+              <button
+                type="button"
+                onClick={onNapTiep}
+                className="mr-4 mt-3 rounded-lg bg-teal-700 px-3 py-2 text-sm font-medium text-white hover:bg-teal-800"
+              >
+                ← Nạp dữ liệu khác
+              </button>
               <a href="/search" className="mt-2 inline-block text-[13px] font-medium text-teal-700">
                 Sang trang Điều tra →
               </a>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { TokenUsage } from "@/components/token-usage";
 
 /**
  * Timeline "tác tử đang suy nghĩ".
@@ -62,6 +63,7 @@ export function AgentSteps({ steps = [], toolCalls = [], llm }) {
         <span className="font-mono text-slate-500">
           {(total / 1000).toFixed(1)}s
           {llm?.calls ? ` · ${llm.calls} lượt gọi mô hình` : ""}
+          <span className="block"><TokenUsage usage={llm?.usage} /></span>
         </span>
       </button>
 

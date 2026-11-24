@@ -58,6 +58,7 @@ class Settings(BaseSettings):
     )
 
     app_env: str = "development"
+    platform_admin_email: str = ""
     auth_required: bool = True
     auth_dev_user_id: int = Field(default=1, ge=1)
     auth_dev_tenant_id: str = "acme"

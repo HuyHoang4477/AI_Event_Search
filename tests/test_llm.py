@@ -55,6 +55,59 @@ def test_boc_json_khoi_van_ban_ban(raw, expected):
 # Vòng lặp sửa lỗi
 # ══════════════════════════════════════════════════════════════════════
 
+def test_meter_counts_repairs_once_and_isolates_requests():
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    from app.llm.openai_compat import OpenAICompatProvider
+    from app.llm.usage import TokenUsage, measure_tokens
+
+    provider = OpenAICompatProvider.__new__(OpenAICompatProvider)
+    provider.model = "test"
+    provider.supported_modes = (StructuredMode.JSON_MODE,)
+    provider._client = Mock()
+
+    def response(content, usage):
+        return SimpleNamespace(
+            choices=[SimpleNamespace(message=SimpleNamespace(content=content))],
+            usage=usage)
+
+    report = SimpleNamespace(prompt_tokens=12, completion_tokens=4)
+    provider._client.chat.completions.create.side_effect = [
+        response("invalid", report), response('{"name":"x","count":1}', report),
+        response("ok", None)]
+    first, second = TokenUsage(), TokenUsage()
+    with measure_tokens(first):
+        assert provider.structured(MSGS, Demo).attempts == 2
+        with measure_tokens(second):
+            provider.complete(MSGS)
+
+    assert first.public() == {
+        "prompt_tokens": 24, "completion_tokens": 8, "total_tokens": 32,
+        "measured_calls": 2, "incomplete": False}
+    assert second.incomplete and second.measured_calls == 0
+
+
+def test_meter_includes_anthropic_cached_input_and_tool_output():
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    from app.llm.openai_compat import AnthropicProvider
+    from app.llm.usage import TokenUsage, measure_tokens
+
+    provider = AnthropicProvider.__new__(AnthropicProvider)
+    provider.model = "test"
+    provider._client = Mock()
+    provider._client.messages.create.return_value = SimpleNamespace(
+        content=[SimpleNamespace(type="tool_use", name="test", input={}, id="1")],
+        usage=SimpleNamespace(input_tokens=10, output_tokens=4,
+                              cache_creation_input_tokens=2, cache_read_input_tokens=7))
+    usage = TokenUsage()
+    with measure_tokens(usage):
+        provider.call_with_tools(MSGS, [])
+    assert (usage.prompt_tokens, usage.completion_tokens, usage.measured_calls) == (19, 4, 1)
+
+
 def test_dung_ngay_lan_dau_thi_khong_thu_lai():
     p = FakeProvider([json_response({"name": "x", "count": 1})])
     r = p.structured(MSGS, Demo)

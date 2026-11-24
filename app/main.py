@@ -29,7 +29,7 @@ from app.api import (routes_auth, routes_chat, routes_dashboard,
                      routes_meta, routes_sources)
 from app.config import settings
 from app.api import routes_identity
-from app.api import routes_users
+from app.api import routes_companies, routes_users
 from app.api import routes_collectors
 from app.llm.base import LLMUnavailable
 from app.query.executor import QueryError
@@ -68,6 +68,7 @@ app.add_middleware(
 app.include_router(routes_auth.router)
 app.include_router(routes_identity.router)
 app.include_router(routes_users.router)
+app.include_router(routes_companies.router)
 app.include_router(routes_meta.router)
 app.include_router(routes_chat.router)
 app.include_router(routes_events.router)
@@ -81,7 +82,7 @@ app.include_router(routes_collectors.router)
 @app.middleware("http")
 async def auth_privacy_headers(request: Request, call_next):
     response = await call_next(request)
-    if request.url.path.startswith("/api/auth/"):
+    if request.url.path.startswith(("/api/auth/", "/api/platform/")):
         response.headers["Cache-Control"] = "no-store"
         response.headers["Referrer-Policy"] = "no-referrer"
     return response

@@ -22,7 +22,7 @@ def test_totp_window_and_replay():
 
 
 def test_pending_mfa_and_csrf(monkeypatch):
-    s = {"mfa": False, "csrf_token": "csrf"}
+    s = {"mfa": False, "csrf_token": "csrf", "tenant_status": "active"}
     monkeypatch.setattr(auth, "fetch_one", lambda *a: s)
     with pytest.raises(HTTPException) as e:
         auth.session(request())

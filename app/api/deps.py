@@ -20,12 +20,14 @@ from app.query.catalog import get_catalog
 @dataclass
 class CurrentUser:
     user_id: int
-    tenant_id: str
+    tenant_id: str | None
     email: str
     role: str
+    is_platform_admin: bool = False
+    tenant_active: bool = True
 
 
-def current_user(request: Request) -> CurrentUser:
+def authenticated_account(request: Request) -> CurrentUser:
     """Resolve a server-side session that has completed MFA."""
     if not settings.auth_required:
         return CurrentUser(
@@ -34,10 +36,18 @@ def current_user(request: Request) -> CurrentUser:
             email=settings.auth_dev_email,
             role=settings.auth_dev_role,
         )
-    from app.auth import session
+    from app.auth import platform_email_matches, session
     s = session(request)
     return CurrentUser(user_id=s["user_id"], tenant_id=s["tenant_id"],
-                       email=s["email"], role=s["role"])
+                       email=s["email"], role=s["role"],
+                       is_platform_admin=platform_email_matches(s.get("platform_email")),
+                       tenant_active=s["tenant_status"] == "active")
+
+
+def current_user(account: CurrentUser = Depends(authenticated_account)) -> CurrentUser:
+    if not account.tenant_id or not account.tenant_active:
+        raise HTTPException(403, "Cần tư cách thành viên của một công ty đang hoạt động")
+    return account
 
 
 def graph_context() -> GraphContext:

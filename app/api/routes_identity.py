@@ -91,11 +91,18 @@ def callback(request: Request, state: str = "", code: str = "", error: str = "")
             "message": advice,
         }) from None
     response = RedirectResponse(settings.auth_frontend_url.rstrip("/") + "/login", status_code=303)
+    platform_email = claims["email"] if auth.platform_email_matches(claims["email"]) else None
     with connection() as conn:
+        conn.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (claims["sub"],))
         identity = conn.execute("SELECT user_id FROM auth_identities WHERE issuer=%s AND subject=%s",
                                 (auth.ISSUER, claims["sub"])).fetchone()
         if identity:
             uid = identity["user_id"]
+        elif platform_email and not tx["invitation_hash"]:
+            uid = conn.execute("INSERT INTO users(tenant_id,email,display_name,role) "
+                               "VALUES (NULL,%s,%s,'analyst') RETURNING id",
+                               (platform_email.strip().lower(), claims.get("name", ""))).fetchone()["id"]
+            conn.execute("INSERT INTO auth_identities VALUES (%s,%s,%s)", (uid, auth.ISSUER, claims["sub"]))
         else:
             if not tx["invitation_hash"]:
                 registration.create_registration_session(conn, response, claims)
@@ -119,14 +126,16 @@ def callback(request: Request, state: str = "", code: str = "", error: str = "")
             if conn.execute("SELECT 1 FROM auth_identities WHERE user_id=%s", (uid,)).fetchone():
                 raise HTTPException(409, "Tài khoản đã liên kết Google khác")
             conn.execute("INSERT INTO auth_identities VALUES (%s,%s,%s)", (uid, auth.ISSUER, claims["sub"]))
+            if invite["role"] == "admin":
+                conn.execute("UPDATE users SET role='admin' WHERE id=%s", (uid,))
             conn.execute("UPDATE auth_invitations SET consumed_at=now() WHERE token_hash=%s", (invite["token_hash"],))
         active = conn.execute("SELECT 1 FROM users u JOIN tenants t ON t.id=u.tenant_id "
                               "WHERE u.id=%s AND t.status='active'", (uid,)).fetchone()
-        if not active:
+        if not active and not platform_email:
             raise HTTPException(403, "Tenant đã bị khóa")
         conn.execute("DELETE FROM auth_sessions WHERE token_hash=%s",
                      (auth.digest(request.cookies.get(auth.COOKIE, "")),))
-        auth.create_session(conn, response, uid)
+        auth.create_session(conn, response, uid, platform_email=platform_email)
     response.delete_cookie("aes_oidc", path="/api/auth")
     return response
 
@@ -210,7 +219,8 @@ def finish_mfa(request, response, code, *, confirm=False, recovery=False):
             for c in codes:
                 conn.execute("INSERT INTO auth_recovery_codes VALUES (%s,%s)", (s["user_id"], auth.digest(c)))
         conn.execute("DELETE FROM auth_sessions WHERE token_hash=%s", (s["token_hash"],))
-        auth.create_session(conn, response, s["user_id"], mfa=True)
+        auth.create_session(conn, response, s["user_id"], mfa=True,
+                            platform_email=live.get("platform_email"))
     return {"authenticated": True, "recovery_codes": codes}
 
 

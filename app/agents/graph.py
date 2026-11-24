@@ -44,6 +44,7 @@ from app.agents import context as ctxmod
 from app.agents.state import RunState, RunStatus, ToolCallEntry
 from app.config import Settings, settings as default_settings
 from app.llm.base import LLMProvider
+from app.llm.usage import TokenUsage, measure_tokens
 from app.query.catalog import SchemaCatalog, get_catalog
 
 log = logging.getLogger("aes.investigation")
@@ -428,7 +429,10 @@ def run_graph(state: RunState, g: GraphContext) -> RunState:
             g.save(state)
         t0 = time.perf_counter()
         try:
-            state = NODES[name](state, g)
+            if state.token_usage is None:  # Resuming a run created before metering.
+                state.token_usage = TokenUsage(incomplete=True)
+            with measure_tokens(state.token_usage):
+                state = NODES[name](state, g)
             ok, detail = True, ""
         except Exception as e:  # noqa: BLE001
             ok, detail = False, f"{type(e).__name__}: {str(e)[:200]}"

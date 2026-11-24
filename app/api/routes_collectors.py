@@ -70,6 +70,7 @@ def _collector(auth: str | None):
     row = fetch_one(
         "SELECT c.id, c.tenant_id, c.source_id, c.status, c.collector_key, "
         "s.source_key, m.yaml_content FROM collectors c "
+        "JOIN tenants t ON t.id=c.tenant_id AND t.status='active' "
         "JOIN data_sources s ON s.id=c.source_id "
         "JOIN mapping_rules m ON m.source_id=s.id AND m.status='approved' "
         "WHERE c.token_hash=%s AND c.status <> 'disabled' "
@@ -212,7 +213,8 @@ def enroll(req: EnrollRequest) -> dict:
     with connection() as conn:
         code = conn.execute(
             "UPDATE collector_enroll_codes SET uses = uses + 1 WHERE code_hash=%s "
-            "AND expires_at > now() AND uses < max_uses RETURNING id, tenant_id",
+            "AND EXISTS (SELECT 1 FROM tenants t WHERE t.id=collector_enroll_codes.tenant_id "
+            "AND t.status='active') AND expires_at > now() AND uses < max_uses RETURNING id, tenant_id",
             (_sha(req.code),)).fetchone()
     if code is None:
         raise HTTPException(401, "Mã cài đặt không hợp lệ hoặc đã hết hạn (24 giờ). "

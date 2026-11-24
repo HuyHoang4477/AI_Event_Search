@@ -17,6 +17,18 @@ uv run python scripts/verify_clickhouse.py   # 27 phep kiem bao mat
 uv run python scripts/verify_postgres.py     #  8 phep kiem rang buoc
 ```
 
+## Tạo tenant và mời quản trị viên
+
+Từ thư mục gốc, sau khi chạy migration cho cả hai CSDL, dùng email Google của quản trị viên đầu tiên:
+
+```powershell
+uv run python -m scripts.create_tenant --id northwind --name "Công ty Northwind" --admin-email admin@example.com
+```
+
+Lệnh dùng kết nối và mẫu tài khoản trong `.env`. Khi chạy từ máy Windows với cấu hình cổng mặc định của `docker-compose.yml`, đặt `POSTGRES_PORT=5433` và `CLICKHOUSE_PORT=8123` trong `.env`.
+
+Sau khi kiểm tra quyền đọc và bộ lọc tenant trong ClickHouse, lệnh kích hoạt tổ chức và in liên kết mời có hiệu lực 24 giờ. Gửi liên kết cho đúng người nhận. Nếu bị ngắt, chạy lại cùng lệnh để tiếp tục. Với tenant đã hoạt động, dùng `scripts.auth_invite` khi cần cấp lại lời mời.
+
 ## Ba kho dữ liệu
 
 | Kho | Chứa gì | Migration |

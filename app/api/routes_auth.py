@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.api.deps import CurrentUser, current_user
+from app.api.deps import CurrentUser, authenticated_account, current_user
 from app.db.engine import fetch_all, fetch_one
 
 router = APIRouter(prefix="/api", tags=["auth"])
@@ -20,15 +20,16 @@ def list_login_options():
 
 
 @router.get("/auth/me")
-def me(user: CurrentUser = Depends(current_user)) -> dict:
+def me(user: CurrentUser = Depends(authenticated_account)) -> dict:
     u = fetch_one(
         "SELECT id, tenant_id, email, display_name, role FROM users "
-        "WHERE id = %s AND tenant_id = %s", (user.user_id, user.tenant_id))
+        "WHERE id = %s AND tenant_id IS NOT DISTINCT FROM %s", (user.user_id, user.tenant_id))
     if u is None:
         # Token trỏ tới người dùng không tồn tại — coi như chưa đăng nhập.
         raise HTTPException(401, "phiên không hợp lệ")
     t = fetch_one("SELECT name FROM tenants WHERE id = %s", (u["tenant_id"],))
-    return {**dict(u), "tenant_name": t["name"] if t else u["tenant_id"]}
+    return {**dict(u), "is_platform_admin": user.is_platform_admin,
+            "tenant_active": user.tenant_active, "tenant_name": t["name"] if t else u["tenant_id"]}
 
 
 @router.get("/schema/values")

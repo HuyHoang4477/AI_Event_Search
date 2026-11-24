@@ -133,7 +133,8 @@ function UserAccount({ account }) {
         {account ? <>
           <div title={name} className="truncate text-sm font-semibold text-slate-950">{name}</div>
           <div title={`${account.email} · ${account.tenant_name ?? account.tenant_id}`} className="truncate text-xs text-slate-500">
-            {ROLE_LABELS[account.role] ?? account.role} · {account.tenant_name ?? account.tenant_id}
+            {account.is_platform_admin ? "Quản trị viên hệ thống" : ROLE_LABELS[account.role] ?? account.role}
+            {account.tenant_id && ` · ${account.tenant_name ?? account.tenant_id}`}
           </div>
         </> : <div className="text-sm text-slate-600">
           {isLogin ? "Đăng nhập tài khoản" : "Không tải được tài khoản"}
@@ -171,6 +172,7 @@ function getPageTitle(pathname) {
   if (pathname?.startsWith("/search")) return "Điều tra";
   if (pathname?.startsWith("/audit")) return "Nhật ký kiểm toán";
   if (pathname?.startsWith("/events")) return "Chi tiết sự kiện";
+  if (pathname?.startsWith("/companies")) return "Quản lý công ty";
   if (pathname?.startsWith("/users")) return "Quản lý người dùng";
   if (pathname?.startsWith("/login")) return "Thông tin cá nhân";
   return "AI Event Search";
@@ -250,6 +252,15 @@ export function AppShell({ children }) {
     }
   }, [isLogin, isLoading, isError, user, router]);
 
+  const platformOnly = user?.is_platform_admin && !user.tenant_active;
+  const redirectCompany = platformOnly && !isLogin && pathname !== "/companies";
+  useEffect(() => {
+    if (redirectCompany) router.replace("/companies");
+  }, [redirectCompany, router]);
+  const nav = platformOnly ? [] : [...NAV];
+  if (user?.is_platform_admin) nav.unshift({ href: "/companies", label: "Quản lý công ty", icon: "▦" });
+  if (redirectCompany) return <p>Đang mở trang quản lý công ty…</p>;
+
   // 1. Trang đăng nhập hiển thị giao diện riêng biệt
   if (isLogin) {
     return <div className="min-h-screen text-slate-900 grid-bg">{children}</div>;
@@ -300,7 +311,7 @@ export function AppShell({ children }) {
             Navigation
           </div>
           <nav className="flex flex-col gap-1">
-            {NAV.map((item) => {
+            {nav.map((item) => {
               const active = (pendingHref ?? pathname)?.startsWith(item.href);
               return (
                 <Link
@@ -320,12 +331,12 @@ export function AppShell({ children }) {
                 </Link>
               );
             })}
-            <AdminNavigation role={user?.role} onNavigate={navigate} />
+            <AdminNavigation role={user?.tenant_active ? user.role : null} onNavigate={navigate} />
           </nav>
         </div>
 
         <div className="px-3 pb-5">
-          <AIStatus />
+          {!platformOnly && <AIStatus />}
 
           <UserAccount account={user} />
         </div>
@@ -339,7 +350,7 @@ export function AppShell({ children }) {
             <div className="flex flex-1 flex-col gap-2 overflow-y-auto px-3 py-5">
               <SidebarBrand />
               <nav className="flex flex-col gap-1 mt-4">
-                {NAV.map((item) => {
+                {nav.map((item) => {
                   const active = (pendingHref ?? pathname)?.startsWith(item.href);
                   return (
                     <Link
@@ -355,11 +366,11 @@ export function AppShell({ children }) {
                     </Link>
                   );
                 })}
-                <AdminNavigation role={user?.role} onNavigate={(event, href) => navigate(event, href, true)} />
+                <AdminNavigation role={user?.tenant_active ? user.role : null} onNavigate={(event, href) => navigate(event, href, true)} />
               </nav>
             </div>
             <div className="px-3 pb-5">
-              <AIStatus />
+              {!platformOnly && <AIStatus />}
               <UserAccount account={user} />
             </div>
           </aside>
@@ -381,7 +392,7 @@ export function AppShell({ children }) {
 
             {/* Mobile nav pills */}
             <div className="flex gap-1.5 lg:hidden">
-              {NAV.slice(0, 2).map((item) => (
+              {nav.slice(0, 2).map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}

@@ -161,3 +161,79 @@ def test_google_registration_approval_then_totp(env, monkeypatch):
     profile = c.get("/api/auth/me").json()
     assert profile["email"] == claims["email"] and profile["tenant_id"] == admin.tenant_id
     assert c.get("/api/admin/users").status_code == 403
+
+
+def test_platform_operator_sign_in_and_manage_companies(env, monkeypatch):
+    import httpx
+    import pyotp
+    from app.api import routes_companies
+
+    c, conn, admin, applicant, headers, claims = env
+    monkeypatch.setattr(settings, "platform_admin_email", claims["email"].upper())
+    monkeypatch.setattr(routes_companies, "connection", routes_users.connection)
+    monkeypatch.setattr(routes_companies, "fetch_all", lambda sql: conn.execute(sql).fetchall())
+    tx = {"verifier": auth.cipher().encrypt(b"test-verifier").decode(),
+          "nonce": "test-nonce", "invitation_hash": None}
+    monkeypatch.setattr(routes_identity, "fetch_one", lambda sql, params=None:
+                        tx if sql.startswith("DELETE FROM auth_oidc_transactions") else conn.execute(sql, params).fetchone())
+    monkeypatch.setattr(routes_identity.httpx, "post", lambda *a, **k: httpx.Response(
+        200, json={"id_token": "test-token"}, request=httpx.Request("POST", "https://example.com")))
+    monkeypatch.setattr(auth, "validate_id_token", lambda *a: claims)
+    c.cookies.clear()
+    base = "/api/platform/companies"
+    assert c.get("/api/auth/google/callback?state=s&code=c", follow_redirects=False).status_code == 303
+    assert c.get(base).status_code == 401
+    headers["X-CSRF-Token"] = c.get("/api/auth/status").json()["csrf_token"]
+    setup = c.post("/api/auth/mfa/setup", headers=headers)
+    assert setup.status_code == 200
+    code = pyotp.TOTP(setup.json()["secret"]).now()
+    assert c.post("/api/auth/mfa/confirm", headers=headers, json={"code": code}).status_code == 200
+    headers["X-CSRF-Token"] = c.get("/api/auth/status").json()["csrf_token"]
+    profile = c.get("/api/auth/me").json()
+    assert profile["is_platform_admin"] and profile["tenant_id"] is None
+    assert c.get("/api/admin/users").status_code == 403
+    assert c.get("/api/sources").status_code == 403
+    assert admin.tenant_id in {row["id"] for row in c.get(base).json()["items"]}
+
+    calls = []
+    def provision(tenant, name, email, *, actor_id):
+        calls.append((tenant, name, email, actor_id))
+        return "http://example.invalid/login?invitation=test"
+    monkeypatch.setattr(routes_companies, "create_tenant", provision)
+    body = {"id": "sample", "name": "Sample", "email": "admin@example.invalid"}
+    assert c.post(base, json=body, headers=headers).status_code == 201
+    assert calls == [("sample", "Sample", body["email"], profile["id"])]
+    target = base + "/" + admin.tenant_id
+    assert c.patch(target + "/status", json={"status": "suspended"}).status_code == 403
+    assert c.patch(target + "/status", json={"status": "suspended"}, headers=headers).status_code == 200
+    assert c.post(target + "/admin-invitations", json={"email": body["email"]}, headers=headers).status_code == 409
+    assert c.patch(target + "/status", json={"status": "active"}, headers=headers).status_code == 200
+    assert c.post(target + "/admin-invitations", json={"email": body["email"]}, headers=headers).status_code == 201
+    assert conn.execute("SELECT role FROM auth_invitations WHERE tenant_id=%s AND email=%s",
+                        (admin.tenant_id, body["email"])).fetchone()["role"] == "admin"
+    conn.execute("UPDATE tenants SET status='suspended',provisioning='{}' WHERE id=%s", (admin.tenant_id,))
+    assert c.patch(target + "/status", json={"status": "active"}, headers=headers).status_code == 409
+    monkeypatch.setattr(settings, "platform_admin_email", "")
+    assert c.get(base).status_code == 401
+
+
+def test_tenant_admin_and_dev_account_cannot_manage_companies(env, monkeypatch):
+    c, conn, admin, applicant, headers, claims = env
+    # A matching local user email alone does not establish a verified platform session.
+    monkeypatch.setattr(settings, "platform_admin_email", admin.email)
+    response = Response()
+    auth.create_session(conn, response, admin.user_id, mfa=True)
+    cookie = SimpleCookie()
+    cookie.load(response.headers["set-cookie"])
+    c.cookies.clear()
+    c.cookies.set(auth.COOKIE, cookie[auth.COOKIE].value)
+    headers["X-CSRF-Token"] = c.get("/api/auth/status").json()["csrf_token"]
+    base = "/api/platform/companies"
+    assert not c.get("/api/auth/me").json()["is_platform_admin"]
+    assert c.get(base).status_code == 403
+    assert c.post(base, json={"id": "x", "name": "X", "email": admin.email}, headers=headers).status_code == 403
+    assert c.patch(base + "/acme/status", json={"status": "active"}, headers=headers).status_code == 403
+    assert c.post(base + "/acme/admin-invitations", json={"email": admin.email}, headers=headers).status_code == 403
+    monkeypatch.setattr(settings, "auth_required", False)
+    monkeypatch.setattr(settings, "auth_dev_email", admin.email)
+    assert c.get(base).status_code == 403

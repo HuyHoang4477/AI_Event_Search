@@ -24,6 +24,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
+from app.llm.usage import record_usage
 from app.llm.base import (BaseProvider, LLMResult, LLMUnavailable, Message,
                           StructuredMode, ToolCallResult, ToolInvocation,
                           ToolMode, ToolSpec)
@@ -80,7 +81,11 @@ class OpenAICompatProvider(BaseProvider):
                 messages=[m.model_dump() for m in messages],
                 temperature=temperature, max_tokens=max_tokens, **kw)
         except Exception as e:  # noqa: BLE001
+            record_usage(None, None)
             raise LLMUnavailable(f"{type(e).__name__}: {str(e)[:200]}") from None
+        usage = getattr(r, "usage", None)
+        record_usage(getattr(usage, "prompt_tokens", None),
+                     getattr(usage, "completion_tokens", None))
         return r, int((time.perf_counter() - t0) * 1000)
 
     def _result(self, r: Any, ms: int, mode: StructuredMode | None,
@@ -201,12 +206,18 @@ class AnthropicProvider(BaseProvider):
                 model=self.model, system=sys_text or None, messages=turns,
                 temperature=temperature, max_tokens=max_tokens, **kw)
         except Exception as e:  # noqa: BLE001
+            record_usage(None, None)
             raise LLMUnavailable(f"{type(e).__name__}: {str(e)[:200]}") from None
+        record_usage(*self._usage(r))
         return r, int((time.perf_counter() - t0) * 1000)
 
     def _usage(self, r: Any) -> tuple[int | None, int | None]:
         u = getattr(r, "usage", None)
-        return getattr(u, "input_tokens", None), getattr(u, "output_tokens", None)
+        prompt = getattr(u, "input_tokens", None)
+        if prompt is not None:
+            prompt += (getattr(u, "cache_read_input_tokens", 0) or 0)
+            prompt += (getattr(u, "cache_creation_input_tokens", 0) or 0)
+        return prompt, getattr(u, "output_tokens", None)
 
     def complete(self, messages: list[Message], *, temperature: float = 0.0,
                  max_tokens: int = 2048) -> LLMResult:

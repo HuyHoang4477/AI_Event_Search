@@ -303,7 +303,7 @@ export default function LoginPage() {
               ) : (
                 <dl className="divide-y divide-slate-200 rounded-2xl bg-slate-100 px-4">
                   {[
-                    ["Vai trò", ROLE_LABELS[profile.data?.role] ?? profile.data?.role ?? "—"],
+                    ["Vai trò", profile.data?.is_platform_admin ? "Quản trị viên hệ thống" : ROLE_LABELS[profile.data?.role] ?? profile.data?.role ?? "—"],
                     ["Tổ chức", profile.data?.tenant_name || profile.data?.tenant_id || "—"]
                   ].map(([label, value]) => (
                     <div key={label} className="flex items-center justify-between gap-4 py-3.5 text-[17px]">
@@ -345,8 +345,8 @@ export default function LoginPage() {
               )}
 
               <div className="space-y-4 text-center">
-                <Link href="/dashboard" className={btnPrimary}>
-                  Vào bảng điều khiển <span aria-hidden="true">›</span>
+                <Link href={profile.data?.is_platform_admin ? "/companies" : "/dashboard"} className={btnPrimary}>
+                  {profile.data?.is_platform_admin ? "Quản lý công ty" : "Vào bảng điều khiển"} <span aria-hidden="true">›</span>
                 </Link>
                 <button disabled={busy} className={link} onClick={() => act(logout)}>
                   {busy ? "Đang đăng xuất…" : "Đăng xuất"}

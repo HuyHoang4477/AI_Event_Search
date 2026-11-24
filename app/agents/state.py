@@ -14,6 +14,8 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.llm.usage import TokenUsage
+
 
 class RunStatus(str, Enum):
     PLANNING = "planning"
@@ -102,6 +104,7 @@ class RunState(BaseModel):
     llm_provider: str = ""
     llm_model: str = ""
     llm_calls: int = 0
+    token_usage: TokenUsage | None = Field(default_factory=TokenUsage)
     error: str = ""
     steps: list[StepLog] = Field(default_factory=list)
     tool_calls: list[ToolCallEntry] = Field(default_factory=list)
@@ -162,7 +165,8 @@ class RunState(BaseModel):
             "steps": [s.model_dump() for s in self.steps],
             "tool_calls": [t.model_dump() for t in self.tool_calls],
             "llm": {"provider": self.llm_provider, "model": self.llm_model,
-                    "calls": self.llm_calls},
+                    "calls": self.llm_calls,
+                    "usage": self.token_usage.public() if self.token_usage else None},
             "created_at": self.created_at.isoformat(),
             "updated_at": self.updated_at.isoformat(),
         }

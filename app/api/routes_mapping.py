@@ -45,6 +45,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.deps import CurrentUser, current_user
 from app.db.engine import fetch_all, fetch_one
+from app.llm.usage import TokenUsage, measure_tokens
 from app.query.catalog import get_catalog
 
 router = APIRouter(prefix="/api/mapping", tags=["mapping"])
@@ -477,10 +478,12 @@ def propose(req: ProposeRequest,
              len(can_ai), [f.name for f in req.fields if luat.get(f.name)],
              [f.name for f in can_ai])
 
+    usage = TokenUsage()
     if not can_ai:
         log.info("mapping.propose.done tenant=%s used_ai=False mappings=%d",
                  user.tenant_id, len(ket_qua))
         return {"mappings": ket_qua, "used_ai": False,
+                "usage": usage.public(),
                 "notes": "Mọi trường đều khớp bằng luật, không cần gọi AI."}
 
     danh_muc = "\n".join(
@@ -516,10 +519,11 @@ def propose(req: ProposeRequest,
     try:
         log.info("mapping.propose.llm.start tenant=%s provider_configured=True",
                  user.tenant_id)
-        res = build_provider().structured(
-            [system(sys_text),
-             user_msg("Các trường cần ánh xạ:\n" + mo_ta)],
-            KetQuaDeXuat)
+        with measure_tokens(usage):
+            res = build_provider().structured(
+                [system(sys_text),
+                 user_msg("Các trường cần ánh xạ:\n" + mo_ta)],
+                KetQuaDeXuat)
         parsed: KetQuaDeXuat = res.parsed
         log.info("mapping.propose.llm.result tenant=%s provider=%s model=%s "
                  "attempts=%d latency_ms=%d returned_mappings=%d repair_count=%d",
@@ -531,7 +535,7 @@ def propose(req: ProposeRequest,
         log.warning("mapping.propose.llm.failed tenant=%s error_type=%s "
                     "error=%s", user.tenant_id, type(e).__name__, str(e)[:200])
         return {"mappings": ket_qua, "used_ai": False,
-                "error": str(e)[:200],
+                "usage": usage.public(), "error": str(e)[:200],
                 "notes": "Không gọi được AI. Phần đoán bằng luật vẫn dùng "
                          "được; những trường còn lại hãy chọn tay."}
 
@@ -553,7 +557,7 @@ def propose(req: ProposeRequest,
              if x.get("source") == "luật"]), len(parsed.mappings) -
              (accepted - len([x for x in ket_qua if x.get("source") == "luật"])))
     return {"mappings": ket_qua, "used_ai": True,
-            "sent_samples": req.include_samples,
+            "usage": usage.public(), "sent_samples": req.include_samples,
             "notes": parsed.notes}
 
 

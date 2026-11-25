@@ -1,0 +1,13 @@
+# Mọi file text lưu LF trong repo, tránh lỗi khi dev Windows và Linux dùng chung.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.zip binary
+*.parquet binary
+*.evtx binary
+*.ps1 text eol=crlf

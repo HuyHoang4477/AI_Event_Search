@@ -38,6 +38,7 @@ services:
       # Mã agent + script cài: server phát cho máy khách qua /api/collectors/{install.ps1,install.sh,agent.zip}.
       - ./collector:/app/collector
       - ./database:/app/database
+      - ./scripts:/app/scripts
       - ./prompts:/app/prompts
       # Quy tắc ánh xạ + mẫu dựng sẵn: sửa YAML là có hiệu lực, không phải build lại.
       - ./mappings:/app/mappings
@@ -45,6 +46,7 @@ services:
       - ./uv.lock:/app/uv.lock
     command: >-
       sh -c "uv run python -m app.db.migrate &&
+      uv run python -m app.data.auto_migrate &&
       uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
       --reload-dir /app/app --reload-dir /app/prompts"
 

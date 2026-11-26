@@ -72,6 +72,20 @@ class Settings(BaseSettings):
     auth_encryption_key: str = ""
     auth_session_hours: int = Field(default=8, ge=1, le=24)
 
+    @property
+    def auth_frontend_origins(self) -> list[str]:
+        """Nguồn giao diện được phép (CORS + CSRF).
+
+        Với máy cục bộ, trình duyệt coi `localhost` và `127.0.0.1` là hai nguồn
+        khác nhau nên nhận cả hai. Địa chỉ khác thì chỉ đúng nguồn đã khai.
+        """
+        url = self.auth_frontend_url.rstrip("/")
+        for a, b in (("//localhost", "//127.0.0.1"), ("//127.0.0.1", "//localhost")):
+            scheme, sep, rest = url.partition(a)
+            if sep and (not rest or rest.startswith(":")):
+                return [url, scheme + b + rest]
+        return [url]
+
     @model_validator(mode="after")
     def validate_auth_mode(self) -> "Settings":
         if not self.auth_required and self.app_env not in {"development", "test"}:

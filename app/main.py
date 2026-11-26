@@ -59,7 +59,7 @@ app.add_middleware(
     # KHÁC NHAU cho CORS, dù chúng trỏ về cùng một máy. Chỉ khai một cái thì
     # mở giao diện bằng địa chỉ kia sẽ bị chặn, và thông báo lỗi của trình
     # duyệt không nói rõ vì sao.
-    allow_origins=[settings.auth_frontend_url.rstrip("/")],
+    allow_origins=settings.auth_frontend_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

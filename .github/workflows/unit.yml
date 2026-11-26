@@ -1,0 +1,35 @@
+# Chạy ở MỌI lần push: chỉ unit test, không cần database, để nhanh.
+# Test tích hợp chạy ở integration.yml khi mở PR vào main.
+name: unit
+
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: unit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: pytest (không database)
+        env:
+          APP_ENV: test
+          AUTH_REQUIRED: "false"
+        # Các test cần DB tự skip. 5 test dưới đây cần PostgreSQL nhưng không
+        # tự skip, nên bỏ ra khỏi job này; integration.yml chạy chúng với DB thật.
+        run: >-
+          uv run pytest -q
+          --deselect tests/test_api.py::test_chon_provider_la_khong_biet_thi_bao_loi_doc_duoc
+          --deselect tests/test_api.py::test_khong_nhap_duoc_khoa_tu_giao_dien
+          --deselect tests/test_api.py::test_ly_do_viet_cho_chuyen_vien_khong_phai_cho_nguoi_van_hanh
+          --deselect tests/test_narrator.py::test_node_narrate_luu_loi_dien_giai_roi_moi_toi_security
+          --deselect tests/test_security_agent.py::test_tra_ky_thuat_ngoai_pham_vi_bi_tu_choi

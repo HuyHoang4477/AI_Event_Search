@@ -11,13 +11,14 @@ observer:
 parse:
   format: text
   # Nhiều mẫu, thử LẦN LƯỢT. Mẫu đầu bắt kết quả xác thực (thứ T1110/T1078
-  # cần); các mẫu sau bắt những dòng khác để tỉ lệ bóc tách không thấp giả tạo.
+  # cần); các mẫu sau bắt những dòng khác của OpenSSH 7.x–9.x để tỉ lệ bóc tách
+  # không tụt giả tạo trên máy Linux thật.
   patterns:
     - name: ssh_password_result
       regex: |
         ^(?P<syslog_ts>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})|\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2})\s+
-        (?P<host>\S+)\s+sshd\[(?P<pid>\d+)\]:\s+
-        (?P<result>Failed|Accepted)\s+(?P<method>password|publickey)\s+for\s+
+        (?P<host>\S+)\s+sshd(?:-session)?\[(?P<pid>\d+)\]:\s+
+        (?P<result>Failed|Accepted)\s+(?P<method>password|publickey|keyboard-interactive(?:/pam)?|none)\s+for\s+
         (?P<invalid>invalid\s+user\s+)?(?P<user>\S+)\s+
         from\s+(?P<src_ip>\S+)\s+port\s+(?P<src_port>\d+)
         (?:.*\baes_raw_ts="(?P<raw_ts>[^"]*)")?
@@ -25,17 +26,18 @@ parse:
     - name: ssh_disconnect
       regex: |
         ^(?P<syslog_ts>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})|\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2})\s+
-        (?P<host>\S+)\s+sshd\[(?P<pid>\d+)\]:\s+
-        (?:Received\s+disconnect|Disconnected)\s+from\s+
-        (?P<src_ip>\S+)(?:\s+port\s+(?P<src_port>\d+))?
+        (?P<host>\S+)\s+sshd(?:-session)?\[(?P<pid>\d+)\]:\s+
+        (?:Received\s+disconnect\s+from|Disconnected\s+from|Connection\s+(?:closed|reset)\s+by)\s+
+        (?:(?:authenticating|invalid)\s+)?(?:user\s+(?P<user>\S+)\s+)?
+        (?P<src_ip>[0-9A-Fa-f:.]+)(?:\s+port\s+(?P<src_port>\d+))?
         (?:.*\baes_raw_ts="(?P<raw_ts>[^"]*)")?
 
-    # sshd ghi dong nay khi tai khoan khong ton tai — day la tin hieu do TEN
-    # tai khoan (username enumeration), mot bien the cua T1110.
+    # sshd ghi dòng này khi tài khoản không tồn tại — đây là tín hiệu dò TÊN
+    # tài khoản (username enumeration), một biến thể của T1110.
     - name: ssh_invalid_user
       regex: |
         ^(?P<syslog_ts>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})|\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2})\s+
-        (?P<host>\S+)\s+sshd\[(?P<pid>\d+)\]:\s+
+        (?P<host>\S+)\s+sshd(?:-session)?\[(?P<pid>\d+)\]:\s+
         Invalid\s+user\s+(?P<user>\S+)\s+from\s+(?P<src_ip>\S+)
         (?:\s+port\s+(?P<src_port>\d+))?
         (?:.*\baes_raw_ts="(?P<raw_ts>[^"]*)")?
@@ -43,9 +45,17 @@ parse:
     - name: ssh_session
       regex: |
         ^(?P<syslog_ts>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})|\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2})\s+
-        (?P<host>\S+)\s+sshd\[(?P<pid>\d+)\]:\s+
+        (?P<host>\S+)\s+sshd(?:-session)?\[(?P<pid>\d+)\]:\s+
         pam_unix\(sshd:session\):\s+session\s+(?P<sess>opened|closed)\s+
-        for\s+user\s+(?P<user>\S+)
+        for\s+user\s+(?P<user>[^\s(]+)
+        (?:.*\baes_raw_ts="(?P<raw_ts>[^"]*)")?
+
+    - name: ssh_pam_auth
+      regex: |
+        ^(?P<syslog_ts>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})|\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2})\s+
+        (?P<host>\S+)\s+sshd(?:-session)?\[(?P<pid>\d+)\]:\s+
+        pam_unix\(sshd:auth\):\s+
+        (?:authentication\s+failure;.*?\brhost=(?P<src_ip>\S+)(?:\s+user=(?P<user>\S+))?|check\s+pass;\s+(?P<invalid>user\s+unknown))
         (?:.*\baes_raw_ts="(?P<raw_ts>[^"]*)")?
 
   # Giữ lại dòng không khớp để soi, đừng vứt im lặng.
@@ -71,7 +81,7 @@ map:
     transform: [lower, strip_domain]
     type: str
 
-  source_ip:   {from: src_ip, type: ipv4}
+  source_ip:   {from: src_ip, type: ip}
   source_port: {from: src_port, type: uint16}
 
   network_protocol: {const: ssh}
@@ -91,11 +101,13 @@ map:
         then: failure
       - when: {field: result, op: eq, value: Accepted}
         then: success
-      # Dong "Invalid user ... from ..." khong co tu Failed/Accepted nhung
-      # van la mot lan xac thuc that bai.
+      # Dòng "Invalid user ... from ..." và "pam_unix(sshd:auth): authentication failure"
+      # không có từ Failed/Accepted nhưng vẫn là xác thực thất bại.
       - when: {field: _pattern, op: eq, value: ssh_invalid_user}
         then: failure
-      - then: ""           # disconnect/session khong co ket qua xac thuc
+      - when: {field: _pattern, op: eq, value: ssh_pam_auth}
+        then: failure
+      - then: ""           # disconnect/session không có kết quả xác thực
 
   # Chi tiết đắt giá: sai-mật-khẩu trên MỘT tài khoản = dò mật khẩu thường;
   # user-không-tồn-tại trên NHIỀU tài khoản = rải mật khẩu (T1110.003).
@@ -106,6 +118,8 @@ map:
       - when: {field: _pattern, op: eq, value: ssh_invalid_user}
         then: unknown_user
       - when: {field: result, op: eq, value: Failed}
+        then: bad_password
+      - when: {field: _pattern, op: eq, value: ssh_pam_auth}
         then: bad_password
       - then: ""
 

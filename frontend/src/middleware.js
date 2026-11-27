@@ -5,6 +5,7 @@ export function middleware(request) {
 
   // Cho phép truy cập trang login, tài nguyên tĩnh, font, ảnh, api
   if (
+    pathname === "/gioi-thieu" ||
     pathname.startsWith("/login") ||
     pathname.startsWith("/_next") ||
     pathname.startsWith("/api") ||
@@ -16,8 +17,8 @@ export function middleware(request) {
   // Nếu chưa có cookie phiên làm việc, chuyển hướng ngay lập tức về /login
   const session = request.cookies.get("aes_session");
   if (!session?.value) {
-    const loginUrl = new URL("/login", request.url);
-    return NextResponse.redirect(loginUrl);
+    const destination = pathname === "/" ? "/gioi-thieu" : "/login";
+    return NextResponse.redirect(new URL(destination, request.url));
   }
 
   return NextResponse.next();

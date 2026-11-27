@@ -20,7 +20,11 @@ from .common import UTC, Chunk, Config, from_iso, iso
 
 _BSD = re.compile(r"^([A-Z][a-z]{2})\s+(\d{1,2})\s+(\d{2}):(\d{2}):(\d{2})\s+(.*)$", re.S)
 _ISO = re.compile(r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2}))\s+(.*)$", re.S)
-_SSHD = re.compile(r"\s(?:sshd|ssh)\[\d+\]:")
+_SSHD = re.compile(r"\s(?:sshd|sshd-session|ssh)\[\d+\]:")
+# Dòng khởi động/dừng daemon thuần tuý (không phải phiên hay xác thực của người dùng).
+_DAEMON_NOISE = re.compile(
+    r":\s+(?:Server listening on |Received signal \d+; terminating|Reloading sshd)"
+)
 _MONTHS = {m: i for i, m in enumerate(
     ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], 1)}
 
@@ -60,9 +64,11 @@ def normalize_line(line: str, now: datetime, tz: tzinfo | None = None):
         raw = f"{mon} {int(d):2d} {hh}:{mm}:{ss}"
         t = bsd_to_utc(mon, int(d), int(hh), int(mm), int(ss), now, tz)
     if t is None:
-        return line, None, bool(_SSHD.search(" " + rest))
+        is_ev = bool(_SSHD.search(" " + rest)) and not bool(_DAEMON_NOISE.search(" " + rest))
+        return line, None, is_ev
     rest = rest.replace("\n", " ")
-    return f'{iso(t)} {rest} aes_raw_ts="{raw}"', t, bool(_SSHD.search(" " + rest))
+    is_ev = bool(_SSHD.search(" " + rest)) and not bool(_DAEMON_NOISE.search(" " + rest))
+    return f'{iso(t)} {rest} aes_raw_ts="{raw}"', t, is_ev
 
 
 def journal_record_line(item: dict) -> tuple[str, datetime]:
@@ -104,6 +110,10 @@ def read_journal(state: dict, limit: int, popen=subprocess.Popen) -> Chunk:
             try:
                 line, t = journal_record_line(item)
             except (KeyError, ValueError):
+                if cur:
+                    chunk.tail["cursor"] = cur
+                continue
+            if _DAEMON_NOISE.search(line):
                 if cur:
                     chunk.tail["cursor"] = cur
                 continue

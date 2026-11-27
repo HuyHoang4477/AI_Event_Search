@@ -472,7 +472,7 @@ export default function LoginPage() {
           />
           {aiOnline ? "AI sẵn sàng" : "AI đang kết nối"}
         </span>
-        <span>AI Event Search · Trợ lý điều tra SOC</span>
+        <Link href="/gioi-thieu" className="text-sm text-teal-700 hover:underline">Giới thiệu và hướng dẫn sử dụng</Link>
       </footer>
     </main>
   );

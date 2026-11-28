@@ -1,0 +1,93 @@
+# Chạy khi mở/cập nhật PR vào main (tức lúc định merge staging -> main).
+# Dựng ClickHouse + PostgreSQL thật, chạy toàn bộ test (không còn skip), rồi
+# smoke test cả stack bằng docker compose trên Linux sạch.
+name: integration
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: integration-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: soc_meta
+          POSTGRES_USER: soc_app
+          POSTGRES_PASSWORD: soc_app_pass
+        ports: ["15432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U soc_app -d soc_meta"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      clickhouse:
+        image: clickhouse/clickhouse-server:latest
+        env:
+          CLICKHOUSE_USER: soc_admin
+          CLICKHOUSE_PASSWORD: soc_pass
+          CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+        ports: ["18456:8123"]
+        options: >-
+          --health-cmd "wget --spider -q http://localhost:8123/ping"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      APP_ENV: test
+      AUTH_REQUIRED: "true"
+      AES_TEST_TENANT_PROVISIONING: "1"
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: "15432"
+      CLICKHOUSE_HOST: 127.0.0.1
+      CLICKHOUSE_PORT: "18456"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: Migrate
+        run: |
+          uv run python -m app.data.migrate --host 127.0.0.1 --port 18456
+          uv run python -m app.db.migrate --dsn postgresql://soc_app:soc_app_pass@127.0.0.1:15432/soc_meta
+      - name: Nạp log và mẫu ánh xạ dùng trong test
+        run: |
+          uv run python -m app.data.load --all
+          uv run python -m app.data.seed_templates
+      - name: Kiểm chứng bảo mật CSDL
+        run: |
+          uv run python scripts/verify_clickhouse.py --port 18456
+          uv run python scripts/verify_postgres.py --dsn postgresql://soc_app:soc_app_pass@127.0.0.1:15432/soc_meta
+      - name: pytest (toàn bộ, có database)
+        run: uv run pytest -q
+
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tạo .env
+        run: cp .env.example .env
+      - name: Dựng stack như máy dev
+        run: docker compose up -d --build backend
+      - name: Chờ backend sẵn sàng
+        run: |
+          for ((attempt = 0; attempt < 60; attempt++)); do
+            curl -fsS http://127.0.0.1:8000/health && exit 0
+            sleep 5
+          done
+          docker compose logs backend
+          exit 1
+      - name: Kiểm tra schema ClickHouse là IPv6
+        run: |
+          t=$(curl -fsS -u soc_admin:soc_pass http://127.0.0.1:8123/ --data \
+            "SELECT type FROM system.columns WHERE database='soc' AND table='soc_unified_events' AND name='source_ip'")
+          echo "$t"
+          test "$t" = 'Nullable(IPv6)'
+      - if: failure()
+        run: docker compose logs

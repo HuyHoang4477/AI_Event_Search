@@ -150,7 +150,10 @@ def test_journal_lay_n_ban_ghi_dau_sau_cursor_va_giet_tien_trinh():
     assert len(c.items) == 3 and c.more and seen["p"].killed
     assert c.tail["cursor"] == "c2"
     assert "--after-cursor" in seen["args"] and "--since" not in seen["args"]
-    assert "-n" not in seen["args"] and seen["args"].count("-t") == 2
+    assert "-n" not in seen["args"]
+    assert [seen["args"][i + 1] for i, arg in enumerate(seen["args"]) if arg == "-t"] == [
+        "sshd", "sshd-session", "sshd-auth", "ssh",
+    ]
     assert c.items[0].startswith("2026-03-07T")
 
 
@@ -171,6 +174,33 @@ def test_journal_chua_co_cursor_dung_since_va_until_loc_o_python():
 def test_journal_loi_thi_nem_ra():
     with pytest.raises(RuntimeError):
         sshd.read_journal({}, 10, lambda a, **k: FakeProc([], rc=1, err="Permission denied"))
+
+
+def test_log_linux_tu_file_va_journal_khop_mapping(tmp_path):
+    from app.data.mapping import spec
+    from app.data.pipeline import map_rows
+
+    path = tmp_path / "auth.log"
+    path.write_text(
+        "Mar  7 10:00:00 h sshd-session[9]: Accepted publickey for bob from 2001:db8::1 port 5 ssh2\n"
+        "Mar  7 10:00:01 h cron[9]: printed sshd[1]: Failed password\n"
+    )
+    file_chunk = sshd.read_file({}, path, 10, NOW, timezone(timedelta(hours=7)))
+    record = jrec(0) | {
+        "SYSLOG_IDENTIFIER": "sshd-auth",
+        "MESSAGE": "pam_unix(sshd-auth:auth): authentication failure; rhost=192.0.2.1 user=bob",
+    }
+    journal_chunk = sshd.read_journal({}, 10, lambda *a, **kw: FakeProc([record]))
+    assert len(file_chunk.items) == len(journal_chunk.items) == 1
+    rule = spec.load("mappings/sources/sshd_auth.yaml")
+    rows, unparsed, stats = map_rows(rule, file_chunk.items + journal_chunk.items, "acme")
+
+    assert not unparsed and stats.parse_rate == 1.0
+    assert [row["event_outcome"] for row in rows] == ["success", "failure"]
+    assert [row["source_ip"] for row in rows] == ["2001:db8::1", "192.0.2.1"]
+    assert all(row["timestamp"] == datetime(2026, 3, 7, 3, tzinfo=UTC) for row in rows)
+    assert rows[1]["auth_failure_reason"] == "bad_password"
+    assert 'aes_raw_ts="Mar  7 10:00:00"' in rows[0]["message"]
 
 
 # ── vòng gửi / checkpoint ────────────────────────────────────────────

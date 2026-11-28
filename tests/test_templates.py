@@ -171,9 +171,19 @@ def test_khong_nhan_nham_log_la():
     suricata = open("datasets/raw/_customer_upload/suricata.json", encoding="utf-8").read()
     assert templates.match(suricata)[0]["key"] == "suricata_eve"
     cef = open("datasets/raw/_samples/sample_cef.log", encoding="utf-8").read()
-    rsyslog = open("datasets/raw/_v2_test/rsyslog_iso.log", encoding="utf-8").read()
     assert templates.match(cef) == []
-    assert templates.match(rsyslog) == []
+    cron = "2026-11-21T08:00:00+07:00 web-01 cron[4100]: job started"
+    assert templates.match(cron) == []
+
+
+def test_nhan_dien_sshd_rsyslog_timestamp_iso():
+    rsyslog = open("datasets/raw/_v2_test/rsyslog_iso.log", encoding="utf-8").read()
+    assert templates.match(rsyslog)[0]["key"] == "sshd_auth"
+    _, rows, unparsed, stats = _run("sshd_auth", rsyslog)
+    assert not unparsed and stats.parse_rate == 1.0
+    assert rows[0]["timestamp"] == dt.datetime(2026, 11, 21, 1, 0, tzinfo=UTC)
+    assert rows[0]["event_outcome"] == "failure"
+    assert rows[0]["user_name"] == "oracle"
 
 
 def test_mau_dat_kiem_chat_luong_tren_log_mau():

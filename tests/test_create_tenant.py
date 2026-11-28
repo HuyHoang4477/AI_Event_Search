@@ -49,11 +49,12 @@ def test_resume_isolation_and_single_invitation(monkeypatch):
     with pytest.raises(ValueError):
         cli.create_tenant(tenant, name, "other@example.com")
 
-    # Give both tenants real rows, so a filter that hides everything also fails.
+    # A fixed timestamp before the demo data keeps Acme's latest-event
+    # anchor stable for the investigation tests.
     with closing(admin_client()) as admin:
         for owner in (tenant, "acme"):
             admin.command("INSERT INTO soc.soc_unified_events (tenant_id, event_id, timestamp) "
-                          f"VALUES ('{owner}', '{tenant}', now())")
+                          f"VALUES ('{owner}', '{tenant}', '2026-03-01 00:00:00')")
     with ThreadPoolExecutor(2) as pool:
         results = list(pool.map(lambda _: cli.create_tenant(tenant, name, email), range(2)))
     assert results.count(None) == 1

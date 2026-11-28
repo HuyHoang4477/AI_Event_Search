@@ -64,8 +64,11 @@ def test_ket_qua_chua_kiem_chung_khong_vao_prompt():
         narrate(FakeProvider([json.dumps(GOOD)]), prompt="x", result=bad)
 
 
-def test_node_narrate_luu_loi_dien_giai_roi_moi_toi_security():
+def test_node_narrate_luu_loi_dien_giai_roi_moi_toi_security(monkeypatch):
     """Câu trả lời đi TRƯỚC phân tích an ninh: người hỏi không phải chờ nó."""
+    from app.agents import source_profile
+
+    monkeypatch.setattr(source_profile, "build_profile", lambda *a, **kw: source_profile.SourceProfile())
     g = GraphContext(provider=FakeProvider([json.dumps(GOOD)]))
     s = node_narrate(_state(), g)
     assert s.next == "security" and not s.is_terminal
@@ -74,7 +77,10 @@ def test_node_narrate_luu_loi_dien_giai_roi_moi_toi_security():
     assert s.public()["answer"] == s.answer
 
 
-def test_node_narrate_hong_khong_lam_hong_luot():
+def test_node_narrate_hong_khong_lam_hong_luot(monkeypatch):
+    from app.agents import source_profile
+
+    monkeypatch.setattr(source_profile, "build_profile", lambda *a, **kw: source_profile.SourceProfile())
     g = GraphContext(provider=FakeProvider([]))   # hết kịch bản -> lỗi
     s = node_narrate(_state(), g)
     assert s.status is not RunStatus.FAILED and s.next == "security"

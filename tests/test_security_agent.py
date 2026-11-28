@@ -398,7 +398,14 @@ def test_run_probe_bao_ro_khi_khong_kich_hoat():
 
 def test_tra_ky_thuat_ngoai_pham_vi_bi_tu_choi():
     """Tác tử không được gán một mã kỹ thuật ngoài ba mã của đề tài."""
-    r = _sec_run("get_technique_details", technique_id="T1055")
+    from app.tools.base import ToolContext, validate_args
+    from app.tools.security_tools import build_security_registry
+
+    tool = build_security_registry().get("get_technique_details")
+    args, error = validate_args(tool, {"technique_id": "T1055"})
+    assert args is not None, error
+    context = ToolContext(tenant="acme", catalog=None, now=dt.datetime(2026, 3, 7, tzinfo=dt.timezone.utc))
+    r = tool.run(args, context)
     assert not r.ok
     assert r.error_code == "NOT_IN_SCOPE"
 

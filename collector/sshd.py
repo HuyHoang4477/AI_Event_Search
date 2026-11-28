@@ -20,7 +20,8 @@ from .common import UTC, Chunk, Config, from_iso, iso
 
 _BSD = re.compile(r"^([A-Z][a-z]{2})\s+(\d{1,2})\s+(\d{2}):(\d{2}):(\d{2})\s+(.*)$", re.S)
 _ISO = re.compile(r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2}))\s+(.*)$", re.S)
-_SSHD = re.compile(r"\s(?:sshd|sshd-session|ssh)\[\d+\]:")
+_SSH_TAGS = ("sshd", "sshd-session", "sshd-auth", "ssh")
+_SSHD = re.compile(r"^\S+\s+(?:" + "|".join(_SSH_TAGS) + r")\[\d+\]:")
 # Dòng khởi động/dừng daemon thuần tuý (không phải phiên hay xác thực của người dùng).
 _DAEMON_NOISE = re.compile(
     r":\s+(?:Server listening on |Received signal \d+; terminating|Reloading sshd)"
@@ -59,15 +60,15 @@ def normalize_line(line: str, now: datetime, tz: tzinfo | None = None):
     else:
         m = _BSD.match(line)
         if not m:
-            return line, None, bool(_SSHD.search(line))
+            return line, None, False
         mon, d, hh, mm, ss, rest = m.groups()
         raw = f"{mon} {int(d):2d} {hh}:{mm}:{ss}"
         t = bsd_to_utc(mon, int(d), int(hh), int(mm), int(ss), now, tz)
     if t is None:
-        is_ev = bool(_SSHD.search(" " + rest)) and not bool(_DAEMON_NOISE.search(" " + rest))
+        is_ev = bool(_SSHD.match(rest)) and not bool(_DAEMON_NOISE.search(" " + rest))
         return line, None, is_ev
     rest = rest.replace("\n", " ")
-    is_ev = bool(_SSHD.search(" " + rest)) and not bool(_DAEMON_NOISE.search(" " + rest))
+    is_ev = bool(_SSHD.match(rest)) and not bool(_DAEMON_NOISE.search(" " + rest))
     return f'{iso(t)} {rest} aes_raw_ts="{raw}"', t, is_ev
 
 
@@ -79,9 +80,12 @@ def journal_record_line(item: dict) -> tuple[str, datetime]:
     msg = str(msg).replace("\n", " ")
     host = item.get("_HOSTNAME") or platform.node()
     pid = item.get("SYSLOG_PID") or item.get("_PID") or "0"
+    tag = item.get("SYSLOG_IDENTIFIER")
+    if tag not in _SSH_TAGS:
+        tag = "sshd"
     loc = t.astimezone()
     raw = f"{loc.strftime('%b')} {loc.day:2d} {loc.strftime('%H:%M:%S')}"
-    return f'{iso(t)} {host} sshd[{pid}]: {msg} aes_raw_ts="{raw}"', t
+    return f'{iso(t)} {host} {tag}[{pid}]: {msg} aes_raw_ts="{raw}"', t
 
 
 def read_journal(state: dict, limit: int, popen=subprocess.Popen) -> Chunk:
@@ -92,7 +96,9 @@ def read_journal(state: dict, limit: int, popen=subprocess.Popen) -> Chunk:
     """
     bf = state.get("backfill") or {}
     since, until = from_iso(bf.get("since")), from_iso(bf.get("until"))
-    args = ["journalctl", "-o", "json", "--no-pager", "-t", "sshd", "-t", "ssh"]
+    args = ["journalctl", "-o", "json", "--no-pager"]
+    for tag in _SSH_TAGS:
+        args.extend(("-t", tag))
     if state.get("cursor"):
         args += ["--after-cursor", state["cursor"]]
     elif since:

@@ -8,7 +8,7 @@ Cần CẢ ClickHouse (cổng 18456) lẫn PostgreSQL (cổng 15432):
 
 Ba thứ được canh ở đây mà test đơn lẻ không canh được:
 
-  1. `tenant_id` LUÔN lấy từ token, không bao giờ từ thân yêu cầu.
+  1. `tenant_id` LUÔN lấy từ phiên đăng nhập, không bao giờ từ thân yêu cầu.
   2. Chốt chờ người duyệt sống qua việc GHI/ĐỌC PostgreSQL — không chỉ sống
      trong bộ nhớ một lời gọi.
   3. Đường xem log thô (`/api/events/*`, drilldown) KHÔNG chạm vào ngữ cảnh
@@ -29,8 +29,6 @@ from app.query.catalog import get_catalog
 
 CH_PORT = 18456
 
-ACME = {"Authorization": "Bearer acme:1"}
-GLOBEX = {"Authorization": "Bearer globex:1"}
 
 IR = {
     "intent": "topn", "table": "v_auth_1m",
@@ -77,19 +75,25 @@ def _call(tool: str, **args) -> str:
 
 
 def _turn_script() -> list[str]:
-    """Một lượt hoàn chỉnh: nộp phiếu, rồi Security Agent kết luận."""
-    return [_call("submit_query", ir=IR), _call("submit_assessment", assessment=ASSESSMENT)]
+    """Một lượt hoàn chỉnh qua lập phiếu, diễn giải và đánh giá an ninh."""
+    return [
+        _call("submit_query", ir=IR),
+        json.dumps({"answer": "Bảng cho biết số lần đăng nhập theo địa chỉ IP."}),
+        _call("submit_assessment", assessment=ASSESSMENT),
+    ]
 
 
 @pytest.fixture
-def client():
+def client(monkeypatch):
     """TestClient với nhà cung cấp GIẢ — kết quả tất định, không tốn tiền.
 
     Chính vì lớp trừu tượng LLM tồn tại nên thứ này cắm vào được mà không phải
     sửa một dòng nào của `app/agents/` — đó cũng là một luận cứ cho thiết kế.
     """
+    from app.api import routes_chat
     from app.main import app
 
+    monkeypatch.setattr(routes_chat, "check_llm_quota", lambda *_: None)
     provider = FakeProvider(_turn_script() * 4)
     app.dependency_overrides[graph_context] = lambda: GraphContext(
         provider=provider, security_provider=provider, catalog=get_catalog(),
@@ -99,8 +103,8 @@ def client():
     app.dependency_overrides.clear()
 
 
-def _chat(c, headers=ACME, **body) -> dict:
-    r = c.post("/api/chat", headers=headers,
+def _chat(c, session_headers, **body) -> dict:
+    r = c.post("/api/chat", headers=session_headers["acme"],
                json={"prompt": "IP nào đăng nhập hỏng nhiều nhất?", **body})
     assert r.status_code == 200, r.text
     return r.json()
@@ -128,25 +132,25 @@ def test_token_hong_thi_tu_choi():
 
 
 @needs_deps
-def test_khach_hang_nay_khong_doc_duoc_luot_cua_khach_hang_kia(client):
+def test_khach_hang_nay_khong_doc_duoc_luot_cua_khach_hang_kia(client, session_headers):
     """Cách ly ở TẦNG ỨNG DỤNG, song song với ROW POLICY của ClickHouse.
 
     Không dựa vào một cơ chế duy nhất: kể cả khi policy bên ClickHouse sai,
     `store.load_run` vẫn lọc theo `tenant_id` lấy từ token.
     """
-    run_id = _chat(client)["run_id"]
+    run_id = _chat(client, session_headers)["run_id"]
 
-    assert client.get(f"/api/runs/{run_id}", headers=ACME).status_code == 200
-    assert client.get(f"/api/runs/{run_id}", headers=GLOBEX).status_code == 404
+    assert client.get(f"/api/runs/{run_id}", headers=session_headers["acme"]).status_code == 200
+    assert client.get(f"/api/runs/{run_id}", headers=session_headers["globex"]).status_code == 404
     # Và không duyệt hộ được.
-    r = client.post(f"/api/runs/{run_id}/approve", headers=GLOBEX, json={})
+    r = client.post(f"/api/runs/{run_id}/approve", headers=session_headers["globex"], json={})
     assert r.status_code == 404
 
 
 @needs_deps
-def test_tenant_trong_than_yeu_cau_bi_bo_qua(client):
+def test_tenant_trong_than_yeu_cau_bi_bo_qua(client, session_headers):
     """Người dùng tự khai mình thuộc khách hàng khác thì không có tác dụng."""
-    r = client.post("/api/chat", headers=ACME,
+    r = client.post("/api/chat", headers=session_headers["acme"],
                     json={"prompt": "thử vượt rào", "tenant_id": "globex"})
     # `extra="forbid"` trên ChatRequest: trường lạ bị từ chối thẳng.
     assert r.status_code == 422
@@ -157,8 +161,8 @@ def test_tenant_trong_than_yeu_cau_bi_bo_qua(client):
 # ══════════════════════════════════════════════════════════════════════
 
 @needs_deps
-def test_chat_dung_lai_cho_duyet_chu_khong_tu_chay(client):
-    d = _chat(client)
+def test_chat_dung_lai_cho_duyet_chu_khong_tu_chay(client, session_headers):
+    d = _chat(client, session_headers)
 
     assert d["status"] == "awaiting_approval"
     assert d["result"] is None, "chưa duyệt mà đã có kết quả"
@@ -169,15 +173,15 @@ def test_chat_dung_lai_cho_duyet_chu_khong_tu_chay(client):
 
 
 @needs_deps
-def test_duyet_roi_lay_ket_qua_day_du(client):
-    run_id = _chat(client)["run_id"]
+def test_duyet_roi_lay_ket_qua_day_du(client, session_headers):
+    run_id = _chat(client, session_headers)["run_id"]
 
-    r = client.post(f"/api/runs/{run_id}/approve", headers=ACME,
+    r = client.post(f"/api/runs/{run_id}/approve", headers=session_headers["acme"],
                     json={"edited_sql": None})
     assert r.status_code == 202
     assert r.json()["status"] == "executing"
 
-    d = client.get(f"/api/runs/{run_id}", headers=ACME).json()
+    d = client.get(f"/api/runs/{run_id}", headers=session_headers["acme"]).json()
     assert d["status"] == "done", d["error"]
 
     # Số liệu — và cờ chứng minh chỉ-tổng-hợp.
@@ -197,43 +201,43 @@ def test_duyet_roi_lay_ket_qua_day_du(client):
     # Timeline cho màn hình 'tác tử đang suy nghĩ'.
     assert [s["node"] for s in d["steps"]] == [
         "plan", "await_approval", "revalidate_edit", "execute", "chart",
-        "security"]
+        "narrate", "security"]
 
 
 @needs_deps
-def test_chi_duyet_duoc_mot_lan(client):
+def test_chi_duyet_duoc_mot_lan(client, session_headers):
     """Frontend bấm đúp, hoặc gửi lại yêu cầu — không được chạy hai lần."""
-    run_id = _chat(client)["run_id"]
-    assert client.post(f"/api/runs/{run_id}/approve", headers=ACME,
+    run_id = _chat(client, session_headers)["run_id"]
+    assert client.post(f"/api/runs/{run_id}/approve", headers=session_headers["acme"],
                        json={}).status_code == 202
-    r = client.post(f"/api/runs/{run_id}/approve", headers=ACME, json={})
+    r = client.post(f"/api/runs/{run_id}/approve", headers=session_headers["acme"], json={})
     assert r.status_code == 409
     assert "không phải đang chờ duyệt" in r.text
 
 
 @needs_deps
-def test_tu_choi_thi_khong_chay_truy_van(client):
-    run_id = _chat(client)["run_id"]
-    r = client.post(f"/api/runs/{run_id}/reject", headers=ACME,
+def test_tu_choi_thi_khong_chay_truy_van(client, session_headers):
+    run_id = _chat(client, session_headers)["run_id"]
+    r = client.post(f"/api/runs/{run_id}/reject", headers=session_headers["acme"],
                     json={"reason": "khoảng thời gian sai"})
     assert r.status_code == 200
     assert r.json()["status"] == "rejected"
 
-    d = client.get(f"/api/runs/{run_id}", headers=ACME).json()
+    d = client.get(f"/api/runs/{run_id}", headers=session_headers["acme"]).json()
     assert d["result"] is None
 
 
 @needs_deps
-def test_sql_sua_tay_tra_dong_tho_thi_bi_chan(client):
+def test_sql_sua_tay_tra_dong_tho_thi_bi_chan(client, session_headers):
     """Chuyên viên được sửa SQL, nhưng KHÔNG được biến nó thành câu lấy dòng
     thô — vì kết quả câu đó chảy ngược vào ngữ cảnh đa lượt và prompt của
     Security Agent (mục 8C.4)."""
-    run_id = _chat(client)["run_id"]
-    client.post(f"/api/runs/{run_id}/approve", headers=ACME,
+    run_id = _chat(client, session_headers)["run_id"]
+    client.post(f"/api/runs/{run_id}/approve", headers=session_headers["acme"],
                 json={"edited_sql":
                       "SELECT * FROM soc.soc_unified_events LIMIT 100"})
 
-    d = client.get(f"/api/runs/{run_id}", headers=ACME).json()
+    d = client.get(f"/api/runs/{run_id}", headers=session_headers["acme"]).json()
     assert d["status"] == "failed"
     assert d["result"] is None
     assert d["guardrail"]["passed"] is False
@@ -244,12 +248,12 @@ def test_sql_sua_tay_tra_dong_tho_thi_bi_chan(client):
 # ══════════════════════════════════════════════════════════════════════
 
 @needs_deps
-def test_luot_sau_mang_theo_ngu_canh_luot_truoc(client):
-    d1 = _chat(client)
+def test_luot_sau_mang_theo_ngu_canh_luot_truoc(client, session_headers):
+    d1 = _chat(client, session_headers)
     session = d1["session_id"]
-    client.post(f"/api/runs/{d1['run_id']}/approve", headers=ACME, json={})
+    client.post(f"/api/runs/{d1['run_id']}/approve", headers=session_headers["acme"], json={})
 
-    d2 = _chat(client, session_id=session,
+    d2 = _chat(client, session_headers, session_id=session,
                prompt="IP 203.0.113.45 còn làm gì khác đêm qua?")
 
     assert d2["turn_index"] == 2
@@ -262,37 +266,37 @@ def test_luot_sau_mang_theo_ngu_canh_luot_truoc(client):
 
 
 @needs_deps
-def test_ve_lai_duoc_khung_chat(client):
-    d1 = _chat(client)
+def test_ve_lai_duoc_khung_chat(client, session_headers):
+    d1 = _chat(client, session_headers)
     session = d1["session_id"]
-    client.post(f"/api/runs/{d1['run_id']}/approve", headers=ACME, json={})
-    _chat(client, session_id=session, prompt="chỉ xem trên máy mail thôi")
+    client.post(f"/api/runs/{d1['run_id']}/approve", headers=session_headers["acme"], json={})
+    _chat(client, session_headers, session_id=session, prompt="chỉ xem trên máy mail thôi")
 
-    d = client.get(f"/api/sessions/{session}", headers=ACME).json()
+    d = client.get(f"/api/sessions/{session}", headers=session_headers["acme"]).json()
     assert [t["turn_index"] for t in d["turns"]] == [1, 2]
     assert d["context_summary"]["entities"]["source_ip"]
     assert d["context_summary"]["findings"][0]["technique_id"] == "T1078"
 
 
 @needs_deps
-def test_bat_dau_lai_xoa_ngu_canh_nhung_giu_lich_su(client):
-    d1 = _chat(client)
+def test_bat_dau_lai_xoa_ngu_canh_nhung_giu_lich_su(client, session_headers):
+    d1 = _chat(client, session_headers)
     session = d1["session_id"]
-    client.post(f"/api/runs/{d1['run_id']}/approve", headers=ACME, json={})
+    client.post(f"/api/runs/{d1['run_id']}/approve", headers=session_headers["acme"], json={})
 
-    r = client.delete(f"/api/sessions/{session}/context", headers=ACME)
+    r = client.delete(f"/api/sessions/{session}/context", headers=session_headers["acme"])
     assert r.status_code == 200 and r.json()["context_cleared"] is True
 
-    d = client.get(f"/api/sessions/{session}", headers=ACME).json()
+    d = client.get(f"/api/sessions/{session}", headers=session_headers["acme"]).json()
     assert d["turns"], "lịch sử các lượt phải CÒN"
     assert not d["context_summary"]["entities"], "ngữ cảnh phải RỖNG"
 
 
 @needs_deps
-def test_phien_cua_khach_hang_khac_khong_thay_duoc(client):
-    session = _chat(client)["session_id"]
+def test_phien_cua_khach_hang_khac_khong_thay_duoc(client, session_headers):
+    session = _chat(client, session_headers)["session_id"]
     assert client.get(f"/api/sessions/{session}",
-                      headers=GLOBEX).status_code == 404
+                      headers=session_headers["globex"]).status_code == 404
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -300,15 +304,15 @@ def test_phien_cua_khach_hang_khac_khong_thay_duoc(client):
 # ══════════════════════════════════════════════════════════════════════
 
 @needs_deps
-def test_dao_sau_ra_dong_tho_nhung_khong_vao_ngu_canh(client):
+def test_dao_sau_ra_dong_tho_nhung_khong_vao_ngu_canh(client, session_headers):
     """Ranh giới của cả đề tài: dòng log thô tới TRÌNH DUYỆT chuyên viên thì
     được, tới MÔ HÌNH NGÔN NGỮ thì không."""
-    d1 = _chat(client)
+    d1 = _chat(client, session_headers)
     session, run_id = d1["session_id"], d1["run_id"]
-    client.post(f"/api/runs/{run_id}/approve", headers=ACME, json={})
+    client.post(f"/api/runs/{run_id}/approve", headers=session_headers["acme"], json={})
 
-    row = client.get(f"/api/runs/{run_id}", headers=ACME).json()["result"]["rows"][0]
-    r = client.post(f"/api/runs/{run_id}/drilldown", headers=ACME,
+    row = client.get(f"/api/runs/{run_id}", headers=session_headers["acme"]).json()["result"]["rows"][0]
+    r = client.post(f"/api/runs/{run_id}/drilldown", headers=session_headers["acme"],
                     json={"row": {"source_ip": row[0], "host_name": row[1]},
                           "limit": 10})
     assert r.status_code == 200, r.text
@@ -319,16 +323,16 @@ def test_dao_sau_ra_dong_tho_nhung_khong_vao_ngu_canh(client):
 
     # Nhưng không một mẩu nào của nó đi vào ngữ cảnh hội thoại.
     ctx = client.get(f"/api/sessions/{session}",
-                     headers=ACME).json()["context_summary"]
+                     headers=session_headers["acme"]).json()["context_summary"]
     blob = json.dumps(ctx, ensure_ascii=False)
     assert dd["items"][0]["message"][:40] not in blob
     assert "raw_source" not in blob
 
 
 @needs_deps
-def test_dao_sau_cua_khach_hang_khac_bi_chan(client):
-    run_id = _chat(client)["run_id"]
-    r = client.post(f"/api/runs/{run_id}/drilldown", headers=GLOBEX,
+def test_dao_sau_cua_khach_hang_khac_bi_chan(client, session_headers):
+    run_id = _chat(client, session_headers)["run_id"]
+    r = client.post(f"/api/runs/{run_id}/drilldown", headers=session_headers["globex"],
                     json={"row": {}})
     assert r.status_code == 404
 
@@ -366,11 +370,11 @@ def test_health_khong_doi_token():
 
 
 @needs_deps
-def test_moc_thoi_gian_neo_theo_du_lieu(client):
+def test_moc_thoi_gian_neo_theo_du_lieu(client, session_headers):
     """Dữ liệu là log LỊCH SỬ, nên 'bây giờ' phải là sự kiện mới nhất trong
     bảng chứ không phải giờ máy tính — nếu không, mọi câu hỏi '24 giờ qua'
     đều trả về rỗng (mục 4.4)."""
-    d = client.get("/api/meta/time-bounds", headers=ACME).json()
+    d = client.get("/api/meta/time-bounds", headers=session_headers["acme"]).json()
     assert d["available"] is True
     assert d["time_anchor_mode"] == "data_max"
     assert d["event_count"] > 0
@@ -384,8 +388,8 @@ def test_moc_thoi_gian_neo_theo_du_lieu(client):
 # hiện ra khi có người nhìn vào màn hình. Test này biến cái đó thành lỗi đỏ.
 
 @needs_deps
-def test_hop_dong_voi_giao_dien_luot_cho_duyet(client):
-    d = _chat(client)
+def test_hop_dong_voi_giao_dien_luot_cho_duyet(client, session_headers):
+    d = _chat(client, session_headers)
     for k in ("run_id", "session_id", "turn_index", "status", "prompt",
               "sql", "guardrail", "plan", "steps", "tool_calls", "llm",
               "error", "context_used", "reject_reason"):
@@ -400,10 +404,10 @@ def test_hop_dong_voi_giao_dien_luot_cho_duyet(client):
 
 
 @needs_deps
-def test_hop_dong_voi_giao_dien_luot_da_xong(client):
-    run_id = _chat(client)["run_id"]
-    client.post(f"/api/runs/{run_id}/approve", headers=ACME, json={})
-    d = client.get(f"/api/runs/{run_id}", headers=ACME).json()
+def test_hop_dong_voi_giao_dien_luot_da_xong(client, session_headers):
+    run_id = _chat(client, session_headers)["run_id"]
+    client.post(f"/api/runs/{run_id}/approve", headers=session_headers["acme"], json={})
+    d = client.get(f"/api/runs/{run_id}", headers=session_headers["acme"]).json()
 
     assert set(d["result"]) >= {"columns", "rows", "row_count",
                                 "aggregate_only_verified"}
@@ -421,15 +425,15 @@ def test_hop_dong_voi_giao_dien_luot_da_xong(client):
 
 
 @needs_deps
-def test_hop_dong_dao_sau_tra_ve_object(client):
+def test_hop_dong_dao_sau_tra_ve_object(client, session_headers):
     """`items` phải là danh sách OBJECT, không phải mảng — giao diện đọc
     `ev.message`, `ev.timestamp`… chứ không đọc theo chỉ số cột."""
-    d1 = _chat(client)
+    d1 = _chat(client, session_headers)
     run_id = d1["run_id"]
-    client.post(f"/api/runs/{run_id}/approve", headers=ACME, json={})
-    row = client.get(f"/api/runs/{run_id}", headers=ACME).json()["result"]["rows"][0]
+    client.post(f"/api/runs/{run_id}/approve", headers=session_headers["acme"], json={})
+    row = client.get(f"/api/runs/{run_id}", headers=session_headers["acme"]).json()["result"]["rows"][0]
 
-    dd = client.post(f"/api/runs/{run_id}/drilldown", headers=ACME,
+    dd = client.post(f"/api/runs/{run_id}/drilldown", headers=session_headers["acme"],
                      json={"row": {"source_ip": row[0], "host_name": row[1]},
                            "limit": 5}).json()
     assert set(dd) >= {"sql", "columns", "items", "row_count"}
@@ -440,11 +444,11 @@ def test_hop_dong_dao_sau_tra_ve_object(client):
 
 
 @needs_deps
-def test_hop_dong_luot_bi_tu_choi(client):
-    run_id = _chat(client)["run_id"]
-    client.post(f"/api/runs/{run_id}/reject", headers=ACME,
+def test_hop_dong_luot_bi_tu_choi(client, session_headers):
+    run_id = _chat(client, session_headers)["run_id"]
+    client.post(f"/api/runs/{run_id}/reject", headers=session_headers["acme"],
                 json={"reason": "khoảng thời gian sai"})
-    d = client.get(f"/api/runs/{run_id}", headers=ACME).json()
+    d = client.get(f"/api/runs/{run_id}", headers=session_headers["acme"]).json()
     assert d["status"] == "rejected"
     assert d["reject_reason"] == "khoảng thời gian sai", \
         "ĐÃ VẤP: public() từng không trả reject_reason, giao diện hiện trống"
@@ -485,9 +489,9 @@ def test_khong_file_nao_import_du_lieu_gia():
 
 
 @needs_deps
-def test_dashboard_tra_so_lieu_that(client):
+def test_dashboard_tra_so_lieu_that(client, session_headers):
     """Ba màn hình từng chạy số bịa nay phải đọc từ cơ sở dữ liệu thật."""
-    s = client.get("/api/dashboard/summary?hours=24", headers=ACME).json()
+    s = client.get("/api/dashboard/summary?hours=24", headers=session_headers["acme"]).json()
     assert s["total_events"] > 0
     assert s["distinct_ips"] > 0
     # Neo theo sự kiện mới nhất, không phải giờ máy tính — dữ liệu là log
@@ -495,51 +499,51 @@ def test_dashboard_tra_so_lieu_that(client):
     assert s["anchored_to"]
 
     assert client.get("/api/dashboard/timeline?bucket=1h",
-                      headers=ACME).json()["items"]
+                      headers=session_headers["acme"]).json()["items"]
     assert client.get("/api/dashboard/distribution?by=event_category",
-                      headers=ACME).json()["items"]
+                      headers=session_headers["acme"]).json()["items"]
     assert client.get("/api/dashboard/top?field=source_ip",
-                      headers=ACME).json()["items"]
+                      headers=session_headers["acme"]).json()["items"]
     assert client.get("/api/dashboard/recent?limit=5",
-                      headers=ACME).json()["items"]
+                      headers=session_headers["acme"]).json()["items"]
 
 
 @needs_deps
-def test_dashboard_chi_nhan_cot_trong_danh_sach(client):
+def test_dashboard_chi_nhan_cot_trong_danh_sach(client, session_headers):
     """Không nhận tên cột tuỳ ý — nếu không thì đây là một đường sinh SQL tự do."""
     assert client.get("/api/dashboard/top?field=message",
-                      headers=ACME).status_code == 400
+                      headers=session_headers["acme"]).status_code == 400
     assert client.get("/api/dashboard/distribution?by=raw_source",
-                      headers=ACME).status_code == 400
+                      headers=session_headers["acme"]).status_code == 400
 
 
 @needs_deps
-def test_dashboard_cach_ly_khach_hang(client):
-    a = client.get("/api/dashboard/summary", headers=ACME).json()
-    g = client.get("/api/dashboard/summary", headers=GLOBEX).json()
+def test_dashboard_cach_ly_khach_hang(client, session_headers):
+    a = client.get("/api/dashboard/summary", headers=session_headers["acme"]).json()
+    g = client.get("/api/dashboard/summary", headers=session_headers["globex"]).json()
     assert a["total_events"] != g["total_events"], \
         "hai khách hàng phải thấy số khác nhau"
 
 
 @needs_deps
-def test_nguon_du_lieu_va_lich_su_nap(client):
+def test_nguon_du_lieu_va_lich_su_nap(client, session_headers):
     """Bộ nạp phải GHI LẠI việc nó vừa làm, không thì giao diện không có gì
     để liệt kê và phải bịa."""
-    src = client.get("/api/sources", headers=ACME).json()["items"]
+    src = client.get("/api/sources", headers=session_headers["acme"]).json()["items"]
     assert src, "chưa có nguồn nào — chạy `python -m app.data.load --all`"
     assert all(s["event_count"] > 0 for s in src)
     assert all(s["rule_version"] for s in src), "thiếu phiên bản quy tắc ánh xạ"
 
-    jobs = client.get("/api/ingest/jobs", headers=ACME).json()["items"]
+    jobs = client.get("/api/ingest/jobs", headers=session_headers["acme"]).json()["items"]
     assert jobs
     assert all(j["quality_total"] > 0 for j in jobs), \
         "phải lưu cả kết quả kiểm chất lượng, không chỉ số dòng"
 
 
 @needs_deps
-def test_chon_nguon_thi_loc_dung_nguon_do(client):
+def test_chon_nguon_thi_loc_dung_nguon_do(client, session_headers):
     """Bộ lọc nguồn do BỘ DỊCH chèn, không phải do tác tử tự đặt."""
-    d = client.post("/api/chat", headers=ACME,
+    d = client.post("/api/chat", headers=session_headers["acme"],
                     json={"prompt": "IP nào đăng nhập hỏng nhiều nhất?",
                           "source_systems": ["sshd_auth"]})
     assert d.status_code == 200, d.text
@@ -547,9 +551,9 @@ def test_chon_nguon_thi_loc_dung_nguon_do(client):
 
 
 @needs_deps
-def test_khong_chon_duoc_nguon_cua_khach_hang_khac(client):
+def test_khong_chon_duoc_nguon_cua_khach_hang_khac(client, session_headers):
     """`winsec_logon` là nguồn của globex — acme không được dùng."""
-    r = client.post("/api/chat", headers=ACME,
+    r = client.post("/api/chat", headers=session_headers["acme"],
                     json={"prompt": "x", "source_systems": ["winsec_logon"]})
     assert r.status_code == 400
     assert "không có nguồn dữ liệu" in r.text
@@ -560,52 +564,30 @@ def test_khong_chon_duoc_nguon_cua_khach_hang_khac(client):
 # ══════════════════════════════════════════════════════════════════════
 
 @needs_deps
-def test_dang_nhap_tra_token_dung_khuon(client):
-    r = client.post("/api/auth/login",
-                    json={"email": "analyst@acme.vn", "password": "bo-qua"})
-    assert r.status_code == 200
-    d = r.json()
-    assert d["token"] == "acme:1"
-    assert d["user"]["tenant_id"] == "acme"
-    # Nói rõ mức xác thực thay vì để người dùng tưởng có mật khẩu thật.
-    assert d["auth_mode"] == "tam_thoi_khong_kiem_mat_khau"
-
-    # Token vừa cấp phải dùng được ngay cho mọi điểm cuối khác.
-    h = {"Authorization": f"Bearer {d['token']}"}
-    assert client.get("/api/auth/me", headers=h).status_code == 200
-
-
-@needs_deps
-def test_dang_nhap_email_la_bi_tu_choi(client):
-    assert client.post("/api/auth/login",
-                       json={"email": "khong-ton-tai@x.vn"}).status_code == 401
-
-
-@needs_deps
-def test_me_tra_ca_ten_khach_hang(client):
-    d = client.get("/api/auth/me", headers=ACME).json()
+def test_me_tra_ca_ten_khach_hang(client, session_headers):
+    d = client.get("/api/auth/me", headers=session_headers["acme"]).json()
     assert d["email"] == "analyst@acme.vn"
     assert d["tenant_name"], "giao diện hiện tên khách hàng, không hiện mã"
 
 
 @needs_deps
-def test_danh_muc_gia_tri_dung_chung_hang_rao_voi_tac_tu(client):
+def test_danh_muc_gia_tri_dung_chung_hang_rao_voi_tac_tu(client, session_headers):
     """Con người và tác tử phải theo CÙNG một luật ở đây.
 
     Nếu hai đường có hai luật khác nhau thì luật lỏng hơn mới là luật thật,
     và lúc đó lớp kiểm duyệt chỉ còn là trang trí.
     """
-    ok = client.get("/api/schema/values?column=event_category", headers=ACME)
+    ok = client.get("/api/schema/values?column=event_category", headers=session_headers["acme"])
     assert ok.status_code == 200
     assert ok.json()["items"]
 
     # Cột văn bản: mỗi dòng một giá trị, liệt kê nó CHÍNH LÀ trả hết dữ liệu.
     for cot in ("message", "url_path", "process_command_line"):
-        r = client.get(f"/api/schema/values?column={cot}", headers=ACME)
+        r = client.get(f"/api/schema/values?column={cot}", headers=session_headers["acme"])
         assert r.status_code == 400, f"cột văn bản '{cot}' phải bị từ chối"
 
     assert client.get("/api/schema/values?column=khong_co_cot_nay",
-                      headers=ACME).status_code == 400
+                      headers=session_headers["acme"]).status_code == 400
 
 
 def test_health_bao_so_endpoint():
@@ -663,17 +645,19 @@ def test_provider_chay_tren_may_khong_can_khoa(client):
     assert items["ollama_cloud"]["local"] is False  # chạy trên máy chủ Ollama
 
 
-def test_chon_provider_la_khong_biet_thi_bao_loi_doc_duoc(client):
-    r = client.post("/api/chat", headers=ACME,
+@needs_deps
+def test_chon_provider_la_khong_biet_thi_bao_loi_doc_duoc(client, session_headers):
+    r = client.post("/api/chat", headers=session_headers["acme"],
                     json={"prompt": "thử", "llm_provider": "khong_ton_tai"})
     assert r.status_code == 400
     assert "Chọn lại" in r.json()["detail"]
 
 
-def test_khong_nhap_duoc_khoa_tu_giao_dien(client):
+@needs_deps
+def test_khong_nhap_duoc_khoa_tu_giao_dien(client, session_headers):
     """Khoá là bí mật của TỔ CHỨC, không phải của người dùng. `extra=forbid`
     biến điều đó thành một ràng buộc chứ không phải một lời dặn."""
-    r = client.post("/api/chat", headers=ACME,
+    r = client.post("/api/chat", headers=session_headers["acme"],
                     json={"prompt": "thử", "llm_api_key": "sk-doc-trom"})
     assert r.status_code == 422
 
@@ -751,7 +735,8 @@ def test_api_liet_ke_model_kem_available(client):
     assert tren_may and all(x["available"] for x in tren_may)
 
 
-def test_ly_do_viet_cho_chuyen_vien_khong_phai_cho_nguoi_van_hanh(client):
+@needs_deps
+def test_ly_do_viet_cho_chuyen_vien_khong_phai_cho_nguoi_van_hanh(client, session_headers, monkeypatch):
     """Người dùng hệ thống này là chuyên viên SOC. Họ không biết `.env` là gì
     và cũng không sửa được nó.
 
@@ -759,19 +744,22 @@ def test_ly_do_viet_cho_chuyen_vien_khong_phai_cho_nguoi_van_hanh(client):
     sang cho họ, bằng một thuật ngữ họ không có ngữ cảnh để hiểu. Tên biến vẫn
     có, nhưng ở `admin_hint` — dành cho người vận hành.
     """
+    from app.config import Settings
+
+    monkeypatch.setattr(Settings, "key_for", lambda self, kind: None)
     d = client.get("/api/meta/models").json()
     chua_bat = [x for x in d["items"] if not x["available"]]
-    if not chua_bat:
-        pytest.skip("máy này đã có khoá cho mọi nhà cung cấp")
 
     for it in chua_bat:
         assert ".env" not in it["reason"], "lý do cho chuyên viên không được nhắc .env"
         assert "API_KEY" not in it["reason"]
         assert it["admin_hint"].endswith("_API_KEY")   # phần này cho vận hành
 
-    # Thông báo lỗi khi chọn mô hình chưa bật cũng vậy.
-    r = client.post("/api/chat", headers=ACME,
-                    json={"prompt": "thử", "llm_provider": chua_bat[0]["provider"]})
+    # Model OpenAI xuất hiện trong danh mục và phải được nhận diện khi chọn.
+    model = next(item for item in chua_bat if item["provider"] == "openai")
+    r = client.post("/api/chat", headers=session_headers["acme"],
+                    json={"prompt": "thử", "llm_provider": model["provider"],
+                          "llm_model": model["model"]})
     assert r.status_code == 400
     assert ".env" not in r.json()["detail"]
     assert "quản trị" in r.json()["detail"]

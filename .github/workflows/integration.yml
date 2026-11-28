@@ -39,7 +39,8 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 20
     env:
       APP_ENV: test
-      AUTH_REQUIRED: "false"
+      AUTH_REQUIRED: "true"
+      AES_TEST_TENANT_PROVISIONING: "1"
       POSTGRES_HOST: 127.0.0.1
       POSTGRES_PORT: "15432"
       CLICKHOUSE_HOST: 127.0.0.1
@@ -52,8 +53,12 @@ jobs:
       - run: uv sync --frozen
       - name: Migrate
         run: |
-          uv run python -m app.data.migrate --host 127.0.0.1 --port 18456 --fixture
+          uv run python -m app.data.migrate --host 127.0.0.1 --port 18456
           uv run python -m app.db.migrate --dsn postgresql://soc_app:soc_app_pass@127.0.0.1:15432/soc_meta
+      - name: Nạp log và mẫu ánh xạ dùng trong test
+        run: |
+          uv run python -m app.data.load --all
+          uv run python -m app.data.seed_templates
       - name: Kiểm chứng bảo mật CSDL
         run: |
           uv run python scripts/verify_clickhouse.py --port 18456
@@ -67,12 +72,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Tạo .env
-        run: cp .env.example .env && echo "AUTH_REQUIRED=false" >> .env
+        run: cp .env.example .env
       - name: Dựng stack như máy dev
         run: docker compose up -d --build backend
       - name: Chờ backend sẵn sàng
         run: |
-          for i in $(seq 1 60); do
+          for ((attempt = 0; attempt < 60; attempt++)); do
             curl -fsS http://127.0.0.1:8000/health && exit 0
             sleep 5
           done
@@ -80,8 +85,9 @@ jobs:
           exit 1
       - name: Kiểm tra schema ClickHouse là IPv6
         run: |
-          t=$(curl -s -u soc_admin:soc_pass http://127.0.0.1:8123/ --data \
+          t=$(curl -fsS -u soc_admin:soc_pass http://127.0.0.1:8123/ --data \
             "SELECT type FROM system.columns WHERE database='soc' AND table='soc_unified_events' AND name='source_ip'")
-          echo "$t"; echo "$t" | grep -q IPv6
+          echo "$t"
+          test "$t" = 'Nullable(IPv6)'
       - if: failure()
         run: docker compose logs

@@ -11,6 +11,8 @@ import { collectorAction, createEnrollCode, listCollectors, renameCollector } fr
 const API_URL = (process.env.NEXT_PUBLIC_API_GATEWAY_URL || "").replace(/\/+$/, "");
 const URL_PLACEHOLDER = !/^https?:\/\//.test(API_URL);
 const SERVER_URL = URL_PLACEHOLDER ? "http://<IP-may-chu>:8000" : API_URL;
+// localhost chỉ đúng khi agent chạy ngay trên máy server; máy ảo/máy khác phải dùng IP.
+const URL_LOOPBACK = /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(SERVER_URL);
 
 const OS = {
   windows: { label: "Windows", hint: "Đăng nhập Windows" },
@@ -480,6 +482,12 @@ export default function CollectorsPage() {
             </p>
             <div className="mt-3"><CopyBlock text={installCommand(os, enroll.code)} /></div>
             {URL_PLACEHOLDER && <p className="mt-2 text-xs text-amber-700">Thay &lt;IP-may-chu&gt; bằng địa chỉ server trước khi chạy.</p>}
+            {URL_LOOPBACK && (
+              <p className="mt-2 text-xs text-amber-700">
+                Lệnh đang trỏ về localhost, chỉ chạy được ngay trên máy server. Cài cho máy ảo hoặc máy khác: thay
+                localhost trong lệnh bằng địa chỉ IP của máy server và mở cổng 8000.
+              </p>
+            )}
             <p className="mt-2 text-xs text-slate-500">
               Dùng được cho nhiều máy tới {expiresText(enroll.expires_at)}.
             </p>

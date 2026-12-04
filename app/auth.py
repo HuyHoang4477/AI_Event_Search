@@ -69,7 +69,7 @@ def session(request: Request, *, require_mfa=True):
 
 
 def check_csrf(request, s):
-    if request.headers.get("origin") != settings.auth_frontend_url.rstrip("/"):
+    if request.headers.get("origin") not in settings.auth_frontend_origins:
         raise HTTPException(403, "Origin không hợp lệ")
     if not secrets.compare_digest(request.headers.get("x-csrf-token", ""), s["csrf_token"]):
         raise HTTPException(403, "CSRF không hợp lệ")

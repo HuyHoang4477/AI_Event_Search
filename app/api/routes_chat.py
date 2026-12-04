@@ -89,7 +89,7 @@ def _doi_mo_hinh(kind: str | None, model: str | None) -> GraphContext:
     from app.llm.registry import KNOWN_BASE_URLS
 
     kind = (kind or "").strip().lower() or None
-    if kind and kind not in KNOWN_BASE_URLS and kind != "anthropic":
+    if kind and kind not in KNOWN_BASE_URLS and kind not in {"openai", "anthropic"}:
         raise HTTPException(
             400, f"Không có mô hình nào của '{kind}' trong hệ thống. "
                  f"Chọn lại trong danh sách.")

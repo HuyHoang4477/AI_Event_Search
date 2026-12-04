@@ -110,14 +110,17 @@ def test_duyet_xong_thi_chay_het_luong():
     `is_terminal` sau mỗi bước còn `node_revalidate_edit` không đổi trạng
     thái. Nên duyệt xong vòng chạy làm đúng một bước rồi thoát — lượt chạy nằm
     im, KHÔNG có lỗi nào. `approve()` phải rời trạng thái đó trước."""
-    p = FakeProvider(_plan_script() + [_call("submit_assessment", assessment=ASSESSMENT)])
+    p = FakeProvider(_plan_script() + [
+        json.dumps({"answer": "Bảng cho biết số lần đăng nhập theo địa chỉ IP."}),
+        _call("submit_assessment", assessment=ASSESSMENT),
+    ])
     g = _ctx(p)
     s = approve(run_graph(_state(), g), g, approved_by=1)
 
     assert s.status is RunStatus.DONE, s.error
     assert [st.node for st in s.steps] == [
         "plan", "await_approval", "revalidate_edit", "execute", "chart",
-        "security"]
+        "narrate", "security"]
     assert s.result and s.result["aggregate_only_verified"] is True
     assert s.assessment["technique_id"] == "T1078"
 
@@ -136,7 +139,10 @@ def test_tu_choi_thi_khong_chay_gi_ca():
 @needs_ch
 def test_khong_duyet_duoc_luot_da_xong():
     """Chống duyệt lại hai lần (frontend bấm đúp, hoặc gửi lại yêu cầu)."""
-    p = FakeProvider(_plan_script() + [_call("submit_assessment", assessment=ASSESSMENT)])
+    p = FakeProvider(_plan_script() + [
+        json.dumps({"answer": "Bảng cho biết số lần đăng nhập theo địa chỉ IP."}),
+        _call("submit_assessment", assessment=ASSESSMENT),
+    ])
     g = _ctx(p)
     s = approve(run_graph(_state(), g), g, approved_by=1)
 
@@ -171,7 +177,10 @@ def test_sql_sua_tay_van_phai_qua_bo_kiem_duyet():
 @needs_ch
 def test_sql_sua_tay_hop_le_thi_chay_duoc():
     """Đối chứng: không phải cấm sạch mọi câu sửa tay."""
-    p = FakeProvider(_plan_script() + [_call("submit_assessment", assessment=ASSESSMENT)])
+    p = FakeProvider(_plan_script() + [
+        json.dumps({"answer": "Bảng cho biết số lần đăng nhập theo địa chỉ IP."}),
+        _call("submit_assessment", assessment=ASSESSMENT),
+    ])
     g = _ctx(p)
     s0 = run_graph(_state(), g)
     edited = s0.sql.replace("LIMIT 10", "LIMIT 5")
@@ -190,11 +199,14 @@ def test_sql_sua_tay_hop_le_thi_chay_duoc():
 @needs_ch
 def test_ve_bieu_do_khong_goi_llm():
     """Không có AI trong đường vẽ nghĩa là không có biểu đồ bịa."""
-    p = FakeProvider(_plan_script() + [_call("submit_assessment", assessment=ASSESSMENT)])
+    p = FakeProvider(_plan_script() + [
+        json.dumps({"answer": "Bảng cho biết số lần đăng nhập theo địa chỉ IP."}),
+        _call("submit_assessment", assessment=ASSESSMENT),
+    ])
     g = _ctx(p)
     s = approve(run_graph(_state(), g), g, approved_by=1)
 
-    assert p.call_count == 2, "đúng 1 lần cho phiếu + 1 lần cho phân tích"
+    assert p.call_count == 3, "mỗi bước lập phiếu, diễn giải và phân tích gọi AI một lần"
     assert s.chart["xKey"] == "source_ip"
     assert s.chart["yKeys"] == ["hong"]
     # Mọi khoá trong dữ liệu biểu đồ đều là cột CÓ THẬT trong kết quả.
@@ -206,7 +218,9 @@ def test_ve_bieu_do_khong_goi_llm():
 def test_security_agent_hong_khong_lam_hong_ca_luot():
     """Chuyên viên đã có số liệu và biểu đồ; phân tích là giá trị cộng thêm."""
     # Kịch bản hết câu trả lời ngay trước lượt của Security Agent.
-    p = FakeProvider(_plan_script())
+    p = FakeProvider(_plan_script() + [
+        json.dumps({"answer": "Bảng cho biết số lần đăng nhập theo địa chỉ IP."}),
+    ])
     g = _ctx(p)
     s = approve(run_graph(_state(), g), g, approved_by=1)
 

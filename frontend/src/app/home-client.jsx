@@ -67,6 +67,8 @@ export default function HomeClient() {
         </p>
       </div>
 
+      <Link href="/gioi-thieu#huong-dan" className="inline-block text-sm font-medium text-teal-700 hover:underline">Hướng dẫn sử dụng AI Event Search</Link>
+
       {!dangTai && !coDuLieu && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
           <p className="text-sm font-medium text-amber-800">

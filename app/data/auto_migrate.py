@@ -8,8 +8,8 @@ mà không hiểu vì sao. Gọi file này trong lệnh khởi động thì mọ
     python -m app.data.auto_migrate
 
 Chạy lại nhiều lần vô hại:
-  1. Nếu bảng chính còn cột IPv4 -> chạy scripts/migrate_b12.py (đổi kiểu,
-     dựng lại bảng gold) TRƯỚC.
+  1. Nếu bảng chính hoặc bảng gold_* còn cột IPv4 (hoặc bảng gold_* bị thiếu
+     do lần nâng cấp dở trước đó) -> chạy scripts/migrate_b12.py TRƯỚC.
   2. Chạy toàn bộ database/clickhouse/*.sql (đều IF NOT EXISTS).
 """
 
@@ -22,10 +22,20 @@ REPO = pathlib.Path(__file__).resolve().parents[2]
 
 
 def needs_b12(ch) -> bool:
-    ok, out = ch.execute(
+    ok_main, out_main = ch.execute(
         "SELECT type FROM system.columns WHERE database = 'soc' "
         "AND table = 'soc_unified_events' AND name = 'source_ip'")
-    return ok and "IPv4" in out
+    if not ok_main or not out_main.strip():
+        return False    # DB hoàn toàn mới: 01..08 bên dưới sẽ tạo bảng chuẩn IPv6
+    if "IPv4" in out_main:
+        return True
+    for g in ("gold_scan_1m", "gold_auth_1m", "gold_session_1m"):
+        ok_g, out_g = ch.execute(
+            "SELECT type FROM system.columns WHERE database = 'soc' "
+            f"AND table = '{g}' AND name = 'source_ip'")
+        if not ok_g or not out_g.strip() or "IPv4" in out_g:
+            return True
+    return False
 
 
 def main() -> int:
@@ -42,7 +52,8 @@ def main() -> int:
 
     if needs_b12(ch):
         print("auto_migrate: schema ClickHouse cũ (IPv4) -> chạy migrate_b12")
-        sys.path.insert(0, str(REPO))
+        if str(REPO) not in sys.path:
+            sys.path.insert(0, str(REPO))
         from scripts import migrate_b12
         rc = migrate_b12.main()
         if rc:

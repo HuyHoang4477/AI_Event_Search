@@ -59,7 +59,7 @@ app.add_middleware(
     # KHÁC NHAU cho CORS, dù chúng trỏ về cùng một máy. Chỉ khai một cái thì
     # mở giao diện bằng địa chỉ kia sẽ bị chặn, và thông báo lỗi của trình
     # duyệt không nói rõ vì sao.
-    allow_origins=[settings.auth_frontend_url.rstrip("/")],
+    allow_origins=settings.auth_frontend_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -159,9 +159,20 @@ def health() -> dict:
 
 
 @app.on_event("startup")
-def _warm_up_llm() -> None:
-    """Làm nóng DNS/kết nối LLM ở luồng nền để câu hỏi đầu tiên không trả ~8 giây."""
+def _startup_tasks() -> None:
+    """Đồng bộ ClickHouse nếu còn schema IPv4 cũ và làm nóng kết nối LLM ở nền."""
     import threading
+
+    try:
+        from app.data import auto_migrate, migrate
+        ch = migrate.ClickHouse(settings.clickhouse_host, settings.clickhouse_port,
+                                settings.clickhouse_admin_user,
+                                settings.clickhouse_admin_password)
+        if auto_migrate.needs_b12(ch):
+            log.info("startup: phát hiện ClickHouse còn kiểu IPv4 -> tự nâng cấp B12")
+            auto_migrate.main()
+    except Exception as exc:  # noqa: BLE001
+        log.warning("startup.auto_migrate skipped: %s", exc)
 
     from app.api.deps import warm_up
     threading.Thread(target=warm_up, name="llm-warmup", daemon=True).start()

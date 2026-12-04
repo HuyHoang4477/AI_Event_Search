@@ -1,0 +1,27 @@
+# Chạy ở MỌI lần push: chỉ unit test, không cần database, để nhanh.
+# Test tích hợp chạy ở integration.yml khi mở PR vào main.
+name: unit
+
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: unit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: pytest (không database)
+        env:
+          APP_ENV: test
+          AUTH_REQUIRED: "true"
+        run: uv run pytest -q

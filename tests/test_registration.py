@@ -5,6 +5,7 @@ import uuid
 
 import psycopg
 import pytest
+from cryptography.fernet import Fernet
 from psycopg.rows import dict_row
 from fastapi.testclient import TestClient
 from starlette.responses import Response
@@ -43,6 +44,7 @@ def env(monkeypatch):
             monkeypatch.setattr(routes_identity, "fetch_one", one)
             monkeypatch.setattr(routes_auth, "fetch_one", one)
             monkeypatch.setattr(settings, "auth_cookie_secure", False)
+            monkeypatch.setattr(settings, "auth_encryption_key", Fernet.generate_key().decode())
             response = Response()
             claims = {"sub": uuid.uuid4().hex, "email": "applicant@test.invalid", "name": "Applicant"}
             registration.create_registration_session(conn, response, claims)

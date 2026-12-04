@@ -181,6 +181,12 @@ function getPageTitle(pathname) {
 /* ─── Main Shell ─────────────────────────────────────────────────── */
 export function AppShell({ children }) {
   const pathname = usePathname();
+  if (pathname === "/gioi-thieu") return children;
+  return <WorkspaceShell>{children}</WorkspaceShell>;
+}
+
+function WorkspaceShell({ children }) {
+  const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [pendingHref, setPendingHref] = useState(null);
@@ -336,6 +342,17 @@ export function AppShell({ children }) {
         </div>
 
         <div className="px-3 pb-5">
+          <Link
+            href="/gioi-thieu"
+            className="mx-2 mb-1 flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-950"
+          >
+            <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+              <path d="M12 17h.01" />
+            </svg>
+            Giới thiệu &amp; Hướng dẫn
+          </Link>
           {!platformOnly && <AIStatus />}
 
           <UserAccount account={user} />
@@ -370,6 +387,18 @@ export function AppShell({ children }) {
               </nav>
             </div>
             <div className="px-3 pb-5">
+              <Link
+                href="/gioi-thieu"
+                onClick={() => setMobileOpen(false)}
+                className="mx-2 mb-1 flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-950"
+              >
+                <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                  <path d="M12 17h.01" />
+                </svg>
+                Giới thiệu &amp; Hướng dẫn
+              </Link>
               {!platformOnly && <AIStatus />}
               <UserAccount account={user} />
             </div>

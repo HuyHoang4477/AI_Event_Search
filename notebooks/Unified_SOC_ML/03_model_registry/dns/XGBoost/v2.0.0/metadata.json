@@ -1,0 +1,17 @@
+{
+    "domain": "dns",
+    "model_class": "Pipeline",
+    "model_version": "v2.0.0",
+    "features": [
+        "domain_len",
+        "subdomain_depth",
+        "first_label_len",
+        "domain_entropy",
+        "first_label_entropy",
+        "digit_ratio",
+        "is_txt_or_null"
+    ],
+    "decision_threshold": 0.5,
+    "schema_version": "v1.0.0",
+    "extra_config": {}
+}

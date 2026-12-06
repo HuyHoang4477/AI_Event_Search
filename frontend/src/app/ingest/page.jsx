@@ -128,6 +128,25 @@ function HuyHieuSucKhoe({ h }) {
   return <span title={nhan} className={`inline-block h-2 w-2 rounded-full ${mau}`} />;
 }
 
+function trangThaiJob(j) {
+  const started = j.started_at ? new Date(j.started_at).getTime() : 0;
+  const stale = j.status === "running" && started > 0 && Date.now() - started > 15 * 60 * 1000;
+  if (stale) return { label: "Có thể đã gián đoạn", cls: "bg-amber-100 text-amber-800" };
+  if (j.status === "running") return { label: "Đang chạy", cls: "bg-sky-100 text-sky-800" };
+  if (j.status !== "success") return { label: "Nạp không thành công", cls: "bg-rose-100 text-rose-800" };
+  if ((j.rows_unparsed ?? 0) > 0) {
+    return { label: `Đã nạp một phần · bỏ ${j.rows_unparsed} dòng`, cls: "bg-amber-100 text-amber-800" };
+  }
+  if ((j.quality_failed ?? 0) > 0) {
+    return { label: "Đã nạp · có kiểm tra cần xem", cls: "bg-amber-100 text-amber-800" };
+  }
+  return { label: "Hoàn tất", cls: "bg-emerald-100 text-emerald-800" };
+}
+
+function gioNap(iso) {
+  return iso ? new Date(iso).toLocaleString("vi-VN") : "chưa có thời gian kết thúc";
+}
+
 function deriveBanDau(d) {
   return d?.derive_kv_from ? [{ ...blankStep(d.derive_kv_from), op: "kv" }] : [];
 }
@@ -402,7 +421,18 @@ function IngestForm({ onNapTiep }) {
             bạn sửa và duyệt.
           </p>
         </div>
-        <ThanhBuoc buoc={buoc} />
+        <div className="flex flex-wrap items-center gap-3">
+          <ThanhBuoc buoc={buoc} />
+          {buoc > 0 && (
+            <button
+              type="button"
+              onClick={onNapTiep}
+              className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-600 hover:border-slate-300 hover:text-slate-900"
+            >
+              Bắt đầu lại
+            </button>
+          )}
+        </div>
       </div>
 
       {/* ── BƯỚC 1 ─────────────────────────────────────────────── */}
@@ -809,9 +839,12 @@ function IngestForm({ onNapTiep }) {
             </div>
           )}
           {impactMut.isError && (
-            <p className="text-[12px] text-amber-700">
-              Không kiểm tra được tác động lên dữ liệu hiện có; nạp sẽ dùng chế độ thay thế.
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[12px] text-rose-800">
+              <span>Chưa kiểm tra được dữ liệu sẽ bị ảnh hưởng. Mình đã khóa nút nạp để tránh xóa nhầm tháng.</span>
+              <button type="button" onClick={() => impactMut.mutate()} className="rounded-full bg-white px-3 py-1.5 font-medium ring-1 ring-rose-200 hover:bg-rose-100">
+                Kiểm tra lại
+              </button>
+            </div>
           )}
 
           <div className="flex flex-wrap items-center gap-2">
@@ -826,8 +859,10 @@ function IngestForm({ onNapTiep }) {
             <button
               type="button"
               onClick={() => napMut.mutate()}
-              disabled={napMut.isPending || !!ketQuaNap || !ketQuaThu?.ok}
-              title={!ketQuaThu?.ok ? "Chạy thử đạt rồi mới nạp được" : ""}
+              disabled={napMut.isPending || !!ketQuaNap || !ketQuaThu?.ok ||
+                (nguonVao === "file" && (!tacDong || impactMut.isPending || impactMut.isError))}
+              title={!ketQuaThu?.ok ? "Chạy thử đạt rồi mới nạp được"
+                : nguonVao === "file" && !tacDong ? "Cần kiểm tra tác động trước khi nạp" : ""}
               className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-40"
             >
               {napMut.isPending ? "Đang nạp…" : "Nạp vào hệ thống"}
@@ -877,6 +912,13 @@ function IngestForm({ onNapTiep }) {
                   {Math.round((ketQuaThu.parse_rate ?? 0) * 100)}%)
                 </span>
               </div>
+
+              {ketQuaThu.rows_unparsed > 0 && (
+                <div className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-[12px] text-amber-950">
+                  <p className="font-semibold">{ketQuaThu.rows_unparsed} dòng không bóc được sẽ không được ghi vào ClickHouse.</p>
+                  <p className="mt-0.5">Sửa ánh xạ, chọn lại file và chạy thử lại. Nếu muốn thay dữ liệu cũ, chỉ chọn “Thay thế” khi file có đủ toàn bộ log của các tháng bị ảnh hưởng.</p>
+                </div>
+              )}
 
               <div className="flex flex-wrap gap-1.5">
                 {(ketQuaThu.quality ?? []).map((q, i) => (
@@ -971,6 +1013,11 @@ function IngestForm({ onNapTiep }) {
                   : "Chế độ thay thế: đã ghi đè các tháng liên quan của nguồn này. "}
                 Giờ bạn hỏi được trên nguồn này ở trang Điều tra.
               </p>
+              {ketQuaNap.rows_unparsed > 0 && (
+                <p className="mt-2 rounded-lg bg-amber-100 px-3 py-2 text-[12px] text-amber-900">
+                  Đã lưu {ketQuaNap.rows_out} dòng parse được; {ketQuaNap.rows_unparsed} dòng lỗi được ghi nhận trong lịch sử nhưng không lưu thành sự kiện.
+                </p>
+              )}
               {(ketQuaNap.suggested_questions ?? []).length > 0 && (
                 <div className="mt-3">
                   <p className="text-[12px] font-medium text-slate-700">
@@ -994,7 +1041,7 @@ function IngestForm({ onNapTiep }) {
                 onClick={onNapTiep}
                 className="mr-4 mt-3 rounded-lg bg-teal-700 px-3 py-2 text-sm font-medium text-white hover:bg-teal-800"
               >
-                ← Nạp dữ liệu khác
+                ↺ Nạp lại file / nguồn khác
               </button>
               <a href="/search" className="mt-2 inline-block text-[13px] font-medium text-teal-700">
                 Sang trang Điều tra →
@@ -1041,18 +1088,27 @@ function IngestForm({ onNapTiep }) {
           <h3 className="mb-2 font-semibold text-slate-500 text-xs">
             Lần nạp gần đây
           </h3>
+          <p className="mb-2 text-[11px] leading-relaxed text-slate-500">
+            Dòng lỗi parse chỉ được lưu trong lịch sử, không thành sự kiện. Muốn làm lại, chọn lại file và chạy thử. “Thay thế” xóa dữ liệu của đúng nguồn trong cả tháng file chạm tới; dùng khi file là bản đầy đủ của tháng đó. Nếu chỉ nạp bổ sung, chọn “Thêm vào”.
+          </p>
           {(jobs.data ?? []).length === 0 && (
             <p className="text-[12px] text-slate-500">Chưa có lần nạp nào.</p>
           )}
           {(jobs.data ?? []).map((j) => (
-            <div key={j.id} className="flex items-center justify-between border-b border-slate-200 py-1.5 last:border-0 text-[12px]">
-              <span className="truncate font-mono text-slate-800">
-                {j.source_key}
-              </span>
-              <span className={j.status === "success" ? "text-slate-500" : "text-rose-600"}>
-                {j.rows_out} dòng · {Math.round((j.parse_rate ?? 0) * 100)}%
-                {j.quality_failed > 0 && ` · ${j.quality_failed} lỗi`}
-              </span>
+            <div key={j.id} className="border-b border-slate-100 py-2 last:border-0 text-[12px]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="truncate font-mono font-medium text-slate-800">{j.source_key}</span>
+                {(() => { const status = trangThaiJob(j); return (
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${status.cls}`}>
+                    {status.label}
+                  </span>
+                ); })()}
+              </div>
+              <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[11px] text-slate-500">
+                <span>{j.rows_out}/{j.rows_in} dòng parse được · {Math.round((j.parse_rate ?? 0) * 100)}% · {j.quality_failed ?? 0} kiểm tra lỗi</span>
+                <span>{gioNap(j.finished_at ?? j.started_at)}</span>
+              </div>
+              {j.error && <p className="mt-1 break-words text-[11px] text-rose-700">{j.error}</p>}
             </div>
           ))}
         </div>

@@ -1,0 +1,18 @@
+{
+    "domain": "cloud",
+    "model_class": "IsolationForest",
+    "model_version": "v2.0.0",
+    "features": [
+        "api_call_count",
+        "unique_actions",
+        "access_denied_ratio",
+        "iam_write_count",
+        "unique_regions",
+        "is_cli_or_boto_ratio"
+    ],
+    "decision_threshold": 0.5,
+    "schema_version": "v1.0.0",
+    "extra_config": {
+        "contamination": 0.03
+    }
+}

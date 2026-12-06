@@ -14,7 +14,8 @@ from app.auth import issue_invitation
 
 
 # Cùng phạm vi với database/clickhouse/05_grants.sql.
-SHARED = ("soc_unified_events", "gold_scan_1m", "gold_auth_1m", "gold_session_1m")
+SHARED = ("soc_unified_events", "gold_scan_1m", "gold_auth_1m",
+          "gold_session_1m", "soc_ml_shadow_scores")
 RAW = ("event_raw", "raw_staging")
 VIEWS = ("v_scan_1m", "v_auth_1m", "v_session_1m")
 AI_LIMITS = ("readonly=1, max_execution_time=30, max_result_rows=5000, "

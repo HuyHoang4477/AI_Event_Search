@@ -1,0 +1,88 @@
+{
+  "evaluation": "source_ip_disjoint_holdout",
+  "status": "research_only_not_production_approval",
+  "input": "notebooks\\Unified_SOC_ML\\02_unified_events_parquet\\unified_network.parquet",
+  "input_sampling_note": "Each UWF source dataset was sampled to 120k benign and 80k attack events; prevalence is not production-representative.",
+  "window_seconds": 30,
+  "feature_names": [
+    "connection_count",
+    "unique_dst_ports",
+    "connections_per_second",
+    "failed_connection_ratio",
+    "total_source_bytes",
+    "total_destination_bytes",
+    "avg_source_bytes",
+    "std_source_bytes",
+    "mean_duration",
+    "std_duration",
+    "dst_port_diversity",
+    "dominant_dst_port"
+  ],
+  "split_seed": {
+    "train_validation": 2026,
+    "validation_test": 2027
+  },
+  "source_ip_counts": {
+    "train": 99,
+    "validation": 33,
+    "test": 33
+  },
+  "attack_source_ip_counts": {
+    "train": 27,
+    "validation": 9,
+    "test": 9
+  },
+  "window_counts": {
+    "train": {
+      "total": 324962,
+      "attack": 11650
+    },
+    "validation": {
+      "total": 107918,
+      "attack": 2753
+    },
+    "test": {
+      "total": 64707,
+      "attack": 5121
+    }
+  },
+  "threshold": 0.95,
+  "validation_threshold_constraint_fpr": 0.01,
+  "validation_fpr_target_met": true,
+  "validation_fpr_at_selected_threshold": 0.005591213806874911,
+  "validation_f1_at_selected_threshold": 0.609075770191507,
+  "test_metrics": {
+    "prevalence": 0.07914136028559507,
+    "precision": 0.8790119004688064,
+    "recall": 0.9519625073227885,
+    "f1": 0.9140339364394863,
+    "fpr": 0.011261034471184506,
+    "pr_auc_average_precision": 0.9707022381479636,
+    "roc_auc": 0.9964919632635661,
+    "confusion_matrix": {
+      "tn": 58915,
+      "fp": 671,
+      "fn": 246,
+      "tp": 4875
+    },
+    "alerts": 5546,
+    "alerts_per_1000_windows": 85.70942865532324,
+    "projected_precision_at_assumed_prevalence": {
+      "0.01": 0.4605962072785182,
+      "0.001": 0.07801861240802241,
+      "0.0001": 0.008383564390717916
+    }
+  },
+  "fit_seconds": 1.482151999953203,
+  "test_inference_seconds": 0.14361939998343587,
+  "library_versions": {
+    "scikit_learn": "1.6.1",
+    "lightgbm": "4.7.0"
+  },
+  "limitations": [
+    "Split is disjoint by source_ip but shares datasets and time periods across splits.",
+    "Input event prevalence is artificially sampled; projected precision assumes the test TPR/FPR transfer to target prevalence.",
+    "Evaluation does not validate ECS feature parity or cross-domain correlation.",
+    "Use a later-period or external dataset as a final lockbox before production consideration."
+  ]
+}

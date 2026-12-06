@@ -143,6 +143,11 @@ class Settings(BaseSettings):
     ch_max_result_rows: int = 5000
     ch_max_rows_to_read: int = 50_000_000
 
+    # ── ML: shadow mode mặc định tắt; kết quả không vào Security Agent ───
+    ml_shadow_enabled: bool = False
+    ml_registry_dir: str = "models/registry"
+    ml_shadow_max_windows_per_run: int = Field(default=4000, ge=1, le=10000)
+
     # ── Bộ kiểm duyệt (mục 5) ───────────────────────────────────────
     allowed_tables: tuple[str, ...] = (
         "soc.soc_unified_events",

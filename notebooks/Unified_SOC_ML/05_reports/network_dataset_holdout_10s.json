@@ -1,0 +1,462 @@
+{
+  "evaluation": "leave_one_dataset_out_test_with_source_ip_disjoint_train_validation",
+  "status": "research_only_not_production_approval",
+  "input": "notebooks\\Unified_SOC_ML\\02_unified_events_parquet\\unified_network.parquet",
+  "window_seconds": 10,
+  "feature_names": [
+    "connection_count",
+    "unique_dst_ports",
+    "connections_per_second",
+    "failed_connection_ratio",
+    "total_source_bytes",
+    "total_destination_bytes",
+    "avg_source_bytes",
+    "std_source_bytes",
+    "mean_duration",
+    "std_duration",
+    "dst_port_diversity",
+    "dominant_dst_port"
+  ],
+  "validation_fpr_budget": 0.01,
+  "datasets_by_first_timestamp": [
+    "UWF-ZeekDataFall22",
+    "UWF-ZeekData22",
+    "UWF-ZeekData24",
+    "UWF-ZeekDataFall24-2",
+    "UWF-ZeekDataSum25-1",
+    "UWF-ZeekDataSum25-2"
+  ],
+  "aggregate_test_metrics": {
+    "windows": 531282,
+    "attack_windows": 26604,
+    "attack_prevalence": 0.050075101358600514,
+    "precision": 0.36092749754988845,
+    "recall": 0.6506164486543377,
+    "f1": 0.4642909832217916,
+    "fpr": 0.060727830418603544,
+    "alerts": 47957,
+    "alerts_per_1000_windows": 90.26656276704274,
+    "confusion_matrix": {
+      "tn": 474030,
+      "fp": 30648,
+      "fn": 9295,
+      "tp": 17309
+    },
+    "projected_precision_at_assumed_prevalence": {
+      "0.01": 0.09765098474700379,
+      "0.001": 0.010610578130987744,
+      "0.0001": 0.0010703248769323764
+    }
+  },
+  "folds": [
+    {
+      "test_dataset": "UWF-ZeekDataFall22",
+      "training_datasets": [
+        "UWF-ZeekData22",
+        "UWF-ZeekData24",
+        "UWF-ZeekDataFall24-2",
+        "UWF-ZeekDataSum25-1",
+        "UWF-ZeekDataSum25-2"
+      ],
+      "source_ip_counts": {
+        "train": 93,
+        "validation": 24,
+        "test": 48
+      },
+      "threshold_met_validation_fpr_budget": true,
+      "validation": {
+        "windows": 82230,
+        "attack_windows": 2394,
+        "attack_prevalence": 0.029113462240058372,
+        "threshold": 0.9249999999999999,
+        "precision": 0.9763485477178423,
+        "recall": 0.9828738512949039,
+        "f1": 0.9796003330557869,
+        "fpr": 0.0007139636254321358,
+        "pr_auc_average_precision": 0.9876407943064553,
+        "roc_auc": 0.9996460371162721,
+        "alerts": 2410,
+        "alerts_per_1000_windows": 29.30803842879728,
+        "confusion_matrix": {
+          "tn": 79779,
+          "fp": 57,
+          "fn": 41,
+          "tp": 2353
+        },
+        "projected_precision_at_assumed_prevalence": {
+          "0.01": 0.9329106548383036,
+          "0.001": 0.5794824750100755,
+          "0.0001": 0.1210168088575023
+        }
+      },
+      "test": {
+        "windows": 69702,
+        "attack_windows": 751,
+        "attack_prevalence": 0.010774439757826174,
+        "threshold": 0.9249999999999999,
+        "precision": 0.2037548315847598,
+        "recall": 0.49134487350199735,
+        "f1": 0.28805620608899296,
+        "fpr": 0.020913402271178085,
+        "pr_auc_average_precision": 0.2107959685852351,
+        "roc_auc": 0.9643544023939808,
+        "alerts": 1811,
+        "alerts_per_1000_windows": 25.982037818140082,
+        "confusion_matrix": {
+          "tn": 67509,
+          "fp": 1442,
+          "fn": 382,
+          "tp": 369
+        },
+        "projected_precision_at_assumed_prevalence": {
+          "0.01": 0.1917988530432781,
+          "0.001": 0.022977398693834358,
+          "0.0001": 0.002344152825459472
+        }
+      }
+    },
+    {
+      "test_dataset": "UWF-ZeekData22",
+      "training_datasets": [
+        "UWF-ZeekDataFall22",
+        "UWF-ZeekData24",
+        "UWF-ZeekDataFall24-2",
+        "UWF-ZeekDataSum25-1",
+        "UWF-ZeekDataSum25-2"
+      ],
+      "source_ip_counts": {
+        "train": 92,
+        "validation": 23,
+        "test": 50
+      },
+      "threshold_met_validation_fpr_budget": true,
+      "validation": {
+        "windows": 37080,
+        "attack_windows": 4053,
+        "attack_prevalence": 0.1093042071197411,
+        "threshold": 0.8999999999999999,
+        "precision": 0.9715315315315315,
+        "recall": 0.6651862817665927,
+        "f1": 0.7896895137668424,
+        "fpr": 0.002391982317497805,
+        "pr_auc_average_precision": 0.9410683114839018,
+        "roc_auc": 0.9923960112755245,
+        "alerts": 2775,
+        "alerts_per_1000_windows": 74.83818770226537,
+        "confusion_matrix": {
+          "tn": 32948,
+          "fp": 79,
+          "fn": 1357,
+          "tp": 2696
+        },
+        "projected_precision_at_assumed_prevalence": {
+          "0.01": 0.7374631815215434,
+          "0.001": 0.21775283929972397,
+          "0.0001": 0.027059212976753753
+        }
+      },
+      "test": {
+        "windows": 51224,
+        "attack_windows": 1189,
+        "attack_prevalence": 0.023211775730126505,
+        "threshold": 0.8999999999999999,
+        "precision": 0.31043005437469107,
+        "recall": 0.528174936921783,
+        "f1": 0.39103362391033625,
+        "fpr": 0.027880483661436993,
+        "pr_auc_average_precision": 0.2127072975533537,
+        "roc_auc": 0.9103447435407495,
+        "alerts": 2023,
+        "alerts_per_1000_windows": 39.4932063095424,
+        "confusion_matrix": {
+          "tn": 48640,
+          "fp": 1395,
+          "fn": 561,
+          "tp": 628
+        },
+        "projected_precision_at_assumed_prevalence": {
+          "0.01": 0.16062039937110492,
+          "0.001": 0.018610305002464363,
+          "0.0001": 0.001891031986783988
+        }
+      }
+    },
+    {
+      "test_dataset": "UWF-ZeekData24",
+      "training_datasets": [
+        "UWF-ZeekDataFall22",
+        "UWF-ZeekData22",
+        "UWF-ZeekDataFall24-2",
+        "UWF-ZeekDataSum25-1",
+        "UWF-ZeekDataSum25-2"
+      ],
+      "source_ip_counts": {
+        "train": 57,
+        "validation": 15,
+        "test": 93
+      },
+      "threshold_met_validation_fpr_budget": true,
+      "validation": {
+        "windows": 28313,
+        "attack_windows": 560,
+        "attack_prevalence": 0.019778900151873696,
+        "threshold": 0.1,
+        "precision": 0.9981378026070763,
+        "recall": 0.9571428571428572,
+        "f1": 0.9772105742935278,
+        "fpr": 3.6032140669477175e-05,
+        "pr_auc_average_precision": 0.99029148011592,
+        "roc_auc": 0.9996717214612577,
+        "alerts": 537,
+        "alerts_per_1000_windows": 18.9665524670646,
+        "confusion_matrix": {
+          "tn": 27752,
+          "fp": 1,
+          "fn": 24,
+          "tp": 536
+        },
+        "projected_precision_at_assumed_prevalence": {
+          "0.01": 0.996286931767951,
+          "0.001": 0.9637552147554059,
+          "0.0001": 0.7265237180396354
+        }
+      },
+      "test": {
+        "windows": 67486,
+        "attack_windows": 14934,
+        "attack_prevalence": 0.22129034170050085,
+        "threshold": 0.1,
+        "precision": 0.7243420667018345,
+        "recall": 0.8275077005490826,
+        "f1": 0.7724957024535084,
+        "fpr": 0.08949231237631299,
+        "pr_auc_average_precision": 0.8631510318338826,
+        "roc_auc": 0.9211486922170342,
+        "alerts": 17061,
+        "alerts_per_1000_windows": 252.80798980529295,
+        "confusion_matrix": {
+          "tn": 47849,
+          "fp": 4703,
+          "fn": 2576,
+          "tp": 12358
+        },
+        "projected_precision_at_assumed_prevalence": {
+          "0.01": 0.08542238393568279,
+          "0.001": 0.009171059454743396,
+          "0.0001": 0.000923907116628059
+        }
+      }
+    },
+    {
+      "test_dataset": "UWF-ZeekDataFall24-2",
+      "training_datasets": [
+        "UWF-ZeekDataFall22",
+        "UWF-ZeekData22",
+        "UWF-ZeekData24",
+        "UWF-ZeekDataSum25-1",
+        "UWF-ZeekDataSum25-2"
+      ],
+      "source_ip_counts": {
+        "train": 77,
+        "validation": 20,
+        "test": 68
+      },
+      "threshold_met_validation_fpr_budget": true,
+      "validation": {
+        "windows": 110208,
+        "attack_windows": 4966,
+        "attack_prevalence": 0.045060249709639955,
+        "threshold": 0.1,
+        "precision": 0.9410604192355118,
+        "recall": 0.7684252919855014,
+        "f1": 0.8460259394745594,
+        "fpr": 0.002270956462248912,
+        "pr_auc_average_precision": 0.8416516121338797,
+        "roc_auc": 0.9793834223687419,
+        "alerts": 4055,
+        "alerts_per_1000_windows": 36.79406213704994,
+        "confusion_matrix": {
+          "tn": 105003,
+          "fp": 239,
+          "fn": 1150,
+          "tp": 3816
+        },
+        "projected_precision_at_assumed_prevalence": {
+          "0.01": 0.7736474262330763,
+          "0.001": 0.25301193902743696,
+          "0.0001": 0.03273276926512336
+        }
+      },
+      "test": {
+        "windows": 110894,
+        "attack_windows": 1711,
+        "attack_prevalence": 0.01542914855627897,
+        "threshold": 0.1,
+        "precision": 0.05462288100892638,
+        "recall": 0.7796610169491526,
+        "f1": 0.10209313894309877,
+        "fpr": 0.21146149125779654,
+        "pr_auc_average_precision": 0.5160547498351562,
+        "roc_auc": 0.8505156970201391,
+        "alerts": 24422,
+        "alerts_per_1000_windows": 220.22832614929573,
+        "confusion_matrix": {
+          "tn": 86095,
+          "fp": 23088,
+          "fn": 377,
+          "tp": 1334
+        },
+        "projected_precision_at_assumed_prevalence": {
+          "0.01": 0.035905337501170476,
+          "0.001": 0.0036771313209398395,
+          "0.0001": 0.0003686021377949355
+        }
+      }
+    },
+    {
+      "test_dataset": "UWF-ZeekDataSum25-1",
+      "training_datasets": [
+        "UWF-ZeekDataFall22",
+        "UWF-ZeekData22",
+        "UWF-ZeekData24",
+        "UWF-ZeekDataFall24-2",
+        "UWF-ZeekDataSum25-2"
+      ],
+      "source_ip_counts": {
+        "train": 80,
+        "validation": 20,
+        "test": 65
+      },
+      "threshold_met_validation_fpr_budget": false,
+      "validation": {
+        "windows": 21405,
+        "attack_windows": 2999,
+        "attack_prevalence": 0.14010745153001636,
+        "threshold": 0.95,
+        "precision": 0.920125786163522,
+        "recall": 0.9756585528509503,
+        "f1": 0.9470788153422884,
+        "fpr": 0.013799847875692708,
+        "pr_auc_average_precision": 0.9925925387840623,
+        "roc_auc": 0.9987781250709924,
+        "alerts": 3180,
+        "alerts_per_1000_windows": 148.56341976173792,
+        "confusion_matrix": {
+          "tn": 18152,
+          "fp": 254,
+          "fn": 73,
+          "tp": 2926
+        },
+        "projected_precision_at_assumed_prevalence": {
+          "0.01": 0.4166198791495025,
+          "0.001": 0.06609388606387012,
+          "0.0001": 0.0070211297026998
+        }
+      },
+      "test": {
+        "windows": 119218,
+        "attack_windows": 7395,
+        "attack_prevalence": 0.06202922377493331,
+        "threshold": 0.95,
+        "precision": 1.0,
+        "recall": 0.30344827586206896,
+        "f1": 0.4656084656084656,
+        "fpr": 0.0,
+        "pr_auc_average_precision": 0.6104941839927905,
+        "roc_auc": 0.8772766928939428,
+        "alerts": 2244,
+        "alerts_per_1000_windows": 18.822661007565973,
+        "confusion_matrix": {
+          "tn": 111823,
+          "fp": 0,
+          "fn": 5151,
+          "tp": 2244
+        },
+        "projected_precision_at_assumed_prevalence": {
+          "0.01": 1.0,
+          "0.001": 1.0,
+          "0.0001": 1.0
+        }
+      }
+    },
+    {
+      "test_dataset": "UWF-ZeekDataSum25-2",
+      "training_datasets": [
+        "UWF-ZeekDataFall22",
+        "UWF-ZeekData22",
+        "UWF-ZeekData24",
+        "UWF-ZeekDataFall24-2",
+        "UWF-ZeekDataSum25-1"
+      ],
+      "source_ip_counts": {
+        "train": 107,
+        "validation": 27,
+        "test": 31
+      },
+      "threshold_met_validation_fpr_budget": true,
+      "validation": {
+        "windows": 41599,
+        "attack_windows": 6448,
+        "attack_prevalence": 0.155003726051107,
+        "threshold": 0.95,
+        "precision": 0.9913941480206541,
+        "recall": 0.9826302729528535,
+        "f1": 0.986992756445206,
+        "fpr": 0.0015646781030411653,
+        "pr_auc_average_precision": 0.9977284941632157,
+        "roc_auc": 0.9993847264262872,
+        "alerts": 6391,
+        "alerts_per_1000_windows": 153.63350080530782,
+        "confusion_matrix": {
+          "tn": 35096,
+          "fp": 55,
+          "fn": 112,
+          "tp": 6336
+        },
+        "projected_precision_at_assumed_prevalence": {
+          "0.01": 0.8638254213025821,
+          "0.001": 0.38598947481119716,
+          "0.0001": 0.059095461673312255
+        }
+      },
+      "test": {
+        "windows": 112758,
+        "attack_windows": 624,
+        "attack_prevalence": 0.005533975416378439,
+        "threshold": 0.95,
+        "precision": 0.9494949494949495,
+        "recall": 0.6025641025641025,
+        "f1": 0.7372549019607844,
+        "fpr": 0.00017835803592130842,
+        "pr_auc_average_precision": 0.8773507673772346,
+        "roc_auc": 0.9983647154869196,
+        "alerts": 396,
+        "alerts_per_1000_windows": 3.511945937317086,
+        "confusion_matrix": {
+          "tn": 112114,
+          "fp": 20,
+          "fn": 248,
+          "tp": 376
+        },
+        "projected_precision_at_assumed_prevalence": {
+          "0.01": 0.9715304222987359,
+          "0.001": 0.7717821360257195,
+          "0.0001": 0.2525451227573033
+        }
+      }
+    }
+  ],
+  "fit_seconds_total": 17.554999899934046,
+  "test_inference_seconds_total": 6.697553800069727,
+  "library_versions": {
+    "scikit_learn": "1.6.1",
+    "lightgbm": "4.7.0"
+  },
+  "limitations": [
+    "Each test fold is a held-out UWF dataset; source IPs are excluded from the development split if they occur in that held-out dataset.",
+    "Each UWF source dataset was sampled to 120k benign and 80k attack events; production prevalence is unknown.",
+    "This evaluates a newly trained candidate, not the checked-in registry artifact.",
+    "UWF datasets are related public datasets, not independent AES tenant telemetry.",
+    "Evaluation does not validate ECS feature parity or cross-domain correlation."
+  ]
+}

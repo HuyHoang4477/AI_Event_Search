@@ -1,0 +1,20 @@
+{
+    "domain": "authentication",
+    "model_class": "Pipeline",
+    "model_version": "v2.0.0",
+    "features": [
+        "total_attempts",
+        "failed_attempts",
+        "success_attempts",
+        "failed_ratio",
+        "unique_users_targeted",
+        "unique_hosts_targeted",
+        "privileged_ratio",
+        "success_after_failures_flag",
+        "login_hour",
+        "is_off_hours"
+    ],
+    "decision_threshold": 0.5,
+    "schema_version": "v1.0.0",
+    "extra_config": {}
+}

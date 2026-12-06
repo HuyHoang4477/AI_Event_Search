@@ -435,6 +435,31 @@ GROUP BY event_category""", user.tenant_id)}
     return out
 
 
+def ml_shadow_summary(hours: int, user: CurrentUser) -> dict:
+    """Tóm tắt các batch mới ghi; không phụ thuộc tuổi của event replay."""
+    tenant = _esc(user.tenant_id)
+    rows = _q(f"""
+SELECT shadow.model_name, shadow.model_version, count() AS windows_scored,
+       countIf(shadow.would_alert = 1) AS would_alert,
+       round(100.0 * countIf(shadow.would_alert = 1) / greatest(count(), 1), 2) AS alert_rate_pct,
+       max(shadow.threshold) AS decision_threshold,
+       round(avg(shadow.score), 4) AS avg_score,
+       round(quantile(0.95)(shadow.score), 4) AS p95_score,
+       min(shadow.window_start) AS first_window, max(shadow.window_end) AS last_window,
+       max(shadow.scored_at) AS last_scored_at
+FROM soc.soc_ml_shadow_scores AS shadow FINAL
+WHERE shadow.tenant_id = '{tenant}'
+  AND shadow.scored_at >= now() - INTERVAL 30 DAY
+GROUP BY shadow.model_name, shadow.model_version
+ORDER BY shadow.model_name, shadow.model_version
+""", user.tenant_id)
+    cols = ("model_name", "model_version", "windows_scored", "would_alert",
+            "alert_rate_pct", "decision_threshold", "avg_score", "p95_score", "first_window",
+            "last_window", "last_scored_at")
+    return {"mode": "shadow", "affects_alerts": False,
+            "items": [dict(zip(cols, row)) for row in rows]}
+
+
 _OV_TTL = 20.0
 _ov_cache: dict[tuple, tuple[float, dict]] = {}
 
@@ -487,6 +512,7 @@ def overview(hours: int = Query(24, ge=1, le=720),
         "recent": lambda: recent(8, source, hide_system, user)["items"],
         "previous": lambda: previous_period(hours, user, source, hide_system),
         "signals": lambda: signals(hours, user),
+        "ml_shadow": lambda: ml_shadow_summary(hours, user),
         "sources": lambda: source_cards(hours, user),
         "attention": lambda: attention(hours, source, hide_system, user),
         "hidden_system": lambda: hidden_system(hours, source, user) if hide_system else 0,

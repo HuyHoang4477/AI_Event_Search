@@ -9,10 +9,22 @@ import { collectorAction, createEnrollCode, listCollectors, renameCollector } fr
 // Địa chỉ API mà agent trên máy khác gọi tới. Biến build trống / tương đối thì
 // không có địa chỉ dùng được → để chỗ trống cho người dùng điền.
 const API_URL = (process.env.NEXT_PUBLIC_API_GATEWAY_URL || "").replace(/\/+$/, "");
-const URL_PLACEHOLDER = !/^https?:\/\//.test(API_URL);
-const SERVER_URL = URL_PLACEHOLDER ? "http://<IP-may-chu>:8000" : API_URL;
-// localhost chỉ đúng khi agent chạy ngay trên máy server; máy ảo/máy khác phải dùng IP.
-const URL_LOOPBACK = /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(SERVER_URL);
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
+
+function initialServerUrl() {
+  if (typeof window === "undefined") return API_URL;
+  try {
+    const configured = new URL(API_URL || window.location.origin);
+    // Nếu UI được mở qua IP LAN nhưng API build đang trỏ localhost, dùng cùng host
+    // của UI cho agent cài trên máy khác trong mạng.
+    if (LOOPBACK_HOSTS.has(configured.hostname) && !LOOPBACK_HOSTS.has(window.location.hostname)) {
+      return `${window.location.protocol}//${window.location.hostname}:8000`;
+    }
+    return API_URL || `${window.location.protocol}//${window.location.hostname}:8000`;
+  } catch {
+    return API_URL;
+  }
+}
 
 const OS = {
   windows: { label: "Windows", hint: "Đăng nhập Windows" },
@@ -25,10 +37,10 @@ function osOf(sourceKey) {
 
 // Một lệnh duy nhất: script cài và mã agent đều tải từ server. Mã cài đặt dùng chung cho
 // mọi máy (Windows lẫn Linux) trong 24 giờ; agent tự báo tên máy khi đăng ký.
-function installCommand(os, code) {
+function installCommand(os, code, serverUrl) {
   return os === "windows"
-    ? `& ([scriptblock]::Create((irm "${SERVER_URL}/api/collectors/install.ps1"))) -Url "${SERVER_URL}" -Code "${code}"`
-    : `curl -fsSL "${SERVER_URL}/api/collectors/install.sh" | sudo bash -s -- --url "${SERVER_URL}" --code "${code}"`;
+    ? `& ([scriptblock]::Create((irm "${serverUrl}/api/collectors/install.ps1"))) -Url "${serverUrl}" -Code "${code}"`
+    : `curl -fsSL "${serverUrl}/api/collectors/install.sh" | sudo bash -s -- --url "${serverUrl}" --code "${code}"`;
 }
 
 function expiresText(iso) {
@@ -150,10 +162,10 @@ function askAiHref(item) {
   return `/search?q=${encodeURIComponent(q)}&source=${encodeURIComponent(item.source_key)}`;
 }
 
-function uninstallCommand(os) {
+function uninstallCommand(os, serverUrl) {
   return os === "windows"
-    ? `& ([scriptblock]::Create((irm "${SERVER_URL}/api/collectors/install.ps1"))) -Uninstall`
-    : `curl -fsSL "${SERVER_URL}/api/collectors/install.sh" | sudo bash -s -- --uninstall`;
+    ? `& ([scriptblock]::Create((irm "${serverUrl}/api/collectors/install.ps1"))) -Uninstall`
+    : `curl -fsSL "${serverUrl}/api/collectors/install.sh" | sudo bash -s -- --uninstall`;
 }
 
 /** Câu mô tả tình trạng bằng lời thường + các bước khắc phục (null = máy đang ổn). */
@@ -197,7 +209,7 @@ function Diagnosis({ item }) {
   );
 }
 
-function RemoveModal({ item, pending, onConfirm, onClose }) {
+function RemoveModal({ item, serverUrl, pending, onConfirm, onClose }) {
   const os = osOf(item.source_key);
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onClose();
@@ -215,7 +227,7 @@ function RemoveModal({ item, pending, onConfirm, onClose }) {
             <p className="mt-1">
               {os === "windows" ? "Mở PowerShell bằng Run as administrator trên máy này, dán lệnh rồi Enter." : "Mở Terminal trên máy này, dán lệnh rồi Enter."}
             </p>
-            <div className="mt-2"><CopyBlock text={uninstallCommand(os)} /></div>
+            <div className="mt-2"><CopyBlock text={uninstallCommand(os, serverUrl)} /></div>
           </li>
           <li>
             <div className="font-semibold text-slate-900">2. Gỡ khỏi danh sách</div>
@@ -363,11 +375,13 @@ function GuideModal({ initialOs, onClose }) {
 // ── Trang ────────────────────────────────────────────────────────────
 export default function CollectorsPage() {
   const [os, setOs] = useState("windows");
+  const [serverUrl, setServerUrl] = useState(API_URL);
   const [enroll, setEnroll] = useState(null);       // { code, expires_at }
   const [guide, setGuide] = useState(null);         // null | "windows" | "linux"
   const [menu, setMenu] = useState(null);           // id máy đang mở menu ⋯
   const [removing, setRemoving] = useState(null);   // máy đang mở hộp thoại Gỡ máy
   const [showRemoved, setShowRemoved] = useState(false);
+  useEffect(() => setServerUrl(initialServerUrl()), []);
   const user = useQuery({ queryKey: ["current-user"], queryFn: me });
   const isAdmin = user.data?.role === "admin";
   const collectors = useQuery({
@@ -414,7 +428,7 @@ export default function CollectorsPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       {guide && <GuideModal initialOs={guide} onClose={() => setGuide(null)} />}
-      {removing && <RemoveModal item={removing} pending={action.isPending} onClose={() => setRemoving(null)}
+      {removing && <RemoveModal item={removing} serverUrl={serverUrl.replace(/\/+$/, "")} pending={action.isPending} onClose={() => setRemoving(null)}
         onConfirm={() => action.mutate({ item: removing, action: "revoke" })} />}
 
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -449,6 +463,15 @@ export default function CollectorsPage() {
           <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Cần quyền Quản trị viên để thêm máy.</p>
         ) : (
           <div className="mt-4 space-y-4">
+            <div>
+              <label htmlFor="collector-server-url" className="block text-sm font-medium text-slate-800">Địa chỉ máy chủ AES mà máy thu log kết nối tới</label>
+              <input id="collector-server-url" type="url" inputMode="url" value={serverUrl}
+                onChange={(e) => setServerUrl(e.target.value)} placeholder="http://192.168.1.10:8000"
+                className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100" />
+              <p className="mt-1.5 text-xs leading-5 text-slate-500">
+                Cài trên chính máy chạy Docker: dùng <code>http://localhost:8000</code>. Cài trên máy Linux/Windows khác: nhập IP LAN hoặc tên miền của máy chạy AES, ví dụ <code>http://192.168.1.10:8000</code>. Hai máy phải truy cập được cổng 8000.
+              </p>
+            </div>
             <div className="grid grid-cols-2 gap-3">
               {Object.entries(OS).map(([k, v]) => (
                 <button type="button" key={k} onClick={() => setOs(k)} aria-pressed={os === k}
@@ -480,14 +503,8 @@ export default function CollectorsPage() {
               {os === "windows" ? "Mở PowerShell bằng quyền Admin, dán lệnh rồi Enter." : "Mở Terminal, dán lệnh rồi Enter."}{" "}
               <button onClick={() => setGuide(os)} className="font-medium text-teal-700 hover:underline">Xem từng bước</button>
             </p>
-            <div className="mt-3"><CopyBlock text={installCommand(os, enroll.code)} /></div>
-            {URL_PLACEHOLDER && <p className="mt-2 text-xs text-amber-700">Thay &lt;IP-may-chu&gt; bằng địa chỉ server trước khi chạy.</p>}
-            {URL_LOOPBACK && (
-              <p className="mt-2 text-xs text-amber-700">
-                Lệnh đang trỏ về localhost, chỉ chạy được ngay trên máy server. Cài cho máy ảo hoặc máy khác: thay
-                localhost trong lệnh bằng địa chỉ IP của máy server và mở cổng 8000.
-              </p>
-            )}
+            <div className="mt-3"><CopyBlock text={installCommand(os, enroll.code, serverUrl.trim().replace(/\/+$/, ""))} /></div>
+            {!/^https?:\/\//i.test(serverUrl.trim()) && <p className="mt-2 text-xs text-rose-700">Địa chỉ cần bắt đầu bằng http:// hoặc https:// trước khi chạy lệnh.</p>}
             <p className="mt-2 text-xs text-slate-500">
               Dùng được cho nhiều máy tới {expiresText(enroll.expires_at)}.
             </p>

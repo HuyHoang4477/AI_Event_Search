@@ -1,0 +1,2662 @@
+[
+  {
+    "incident_id": "inc-0b84fb1148",
+    "entity_key": "172.17.130.196",
+    "severity": "MEDIUM",
+    "risk_score": 0.0084,
+    "num_domains": 2,
+    "domains": [
+      "dns",
+      "web"
+    ],
+    "mitre_tactics": [
+      "Command and Control",
+      "Initial Access"
+    ],
+    "mitre_techniques": [
+      "T1071.004",
+      "T1190"
+    ],
+    "num_detections": 64,
+    "start_time": "2022-01-19T15:30:31+00:00",
+    "end_time": "2022-01-19T15:44:52+00:00",
+    "detection_ids": [
+      "det-dns-e5cc8eb7d8",
+      "det-web-bfbf547de1",
+      "det-web-1fcb21091f",
+      "det-web-c0976a8dfd",
+      "det-web-21d9d60e6d",
+      "det-web-076f642c48",
+      "det-web-52f2b2959d",
+      "det-web-7523b0daa8",
+      "det-web-f44027d68a",
+      "det-web-a46ce3377f",
+      "det-web-db3552eaf5",
+      "det-web-cfaa12f6b7",
+      "det-web-cde74b1c83",
+      "det-web-51bb04dc21",
+      "det-web-8eb21497dd",
+      "det-web-ba698eafb1",
+      "det-web-e05fd66f93",
+      "det-web-36ca0c0e18",
+      "det-web-a20746bd8e",
+      "det-web-b4dcec305c"
+    ]
+  },
+  {
+    "incident_id": "inc-2e5e1c2f6d",
+    "entity_key": "10.35.35.118",
+    "severity": "MEDIUM",
+    "risk_score": 0.0084,
+    "num_domains": 2,
+    "domains": [
+      "dns",
+      "web"
+    ],
+    "mitre_tactics": [
+      "Command and Control",
+      "Initial Access"
+    ],
+    "mitre_techniques": [
+      "T1071.004",
+      "T1190"
+    ],
+    "num_detections": 57,
+    "start_time": "2022-01-19T08:37:32+00:00",
+    "end_time": "2022-01-19T08:43:38+00:00",
+    "detection_ids": [
+      "det-dns-0957874343",
+      "det-web-d3375cf8c8",
+      "det-web-fa8ec81e03",
+      "det-web-971245a6fc",
+      "det-web-ffe529f14e",
+      "det-web-0bbb28aee4",
+      "det-web-ff983533dd",
+      "det-web-53974c57c2",
+      "det-web-8c0d94e440",
+      "det-web-6ab5f380ba",
+      "det-web-325aacab0b",
+      "det-web-10479d362a",
+      "det-web-341aa0e06a",
+      "det-web-300b31621f",
+      "det-web-84d23b43b6",
+      "det-web-3ecd579fef",
+      "det-web-3f4a4e7de0",
+      "det-web-a538e628c5",
+      "det-web-24d2777c34",
+      "det-web-c5798c3ff1"
+    ]
+  },
+  {
+    "incident_id": "inc-dae2d954ae",
+    "entity_key": "10.35.32.164",
+    "severity": "MEDIUM",
+    "risk_score": 0.0003,
+    "num_domains": 2,
+    "domains": [
+      "dns",
+      "web"
+    ],
+    "mitre_tactics": [
+      "Command and Control",
+      "Initial Access"
+    ],
+    "mitre_techniques": [
+      "T1071.004",
+      "T1190"
+    ],
+    "num_detections": 23,
+    "start_time": "2022-01-19T11:53:32+00:00",
+    "end_time": "2022-01-19T11:59:45+00:00",
+    "detection_ids": [
+      "det-dns-06af54b1c2",
+      "det-dns-093edf148c",
+      "det-dns-9581b662e4",
+      "det-dns-443dff5daf",
+      "det-dns-37d79d7ab9",
+      "det-dns-12f9d4a5c7",
+      "det-dns-68ae88c2dc",
+      "det-dns-120dcb92ed",
+      "det-dns-85dac49942",
+      "det-dns-5daa0c0e82",
+      "det-dns-c81a64dee1",
+      "det-dns-871020c8df",
+      "det-dns-9373d5aeb5",
+      "det-dns-dbdc391563",
+      "det-dns-b738dca635",
+      "det-dns-71a734ce4a",
+      "det-dns-4269b4dd8d",
+      "det-dns-30020a82b9",
+      "det-dns-c9b98aa66d",
+      "det-dns-a8b50d4c98"
+    ]
+  },
+  {
+    "incident_id": "inc-3b1b23f33d",
+    "entity_key": "172.17.130.196",
+    "severity": "MEDIUM",
+    "risk_score": 0.0001,
+    "num_domains": 2,
+    "domains": [
+      "dns",
+      "web"
+    ],
+    "mitre_tactics": [
+      "Command and Control",
+      "Initial Access"
+    ],
+    "mitre_techniques": [
+      "T1071.004",
+      "T1190"
+    ],
+    "num_detections": 23,
+    "start_time": "2022-01-19T10:46:00+00:00",
+    "end_time": "2022-01-19T10:59:47+00:00",
+    "detection_ids": [
+      "det-dns-435f11fc31",
+      "det-dns-e7e56279d5",
+      "det-dns-eb2881f828",
+      "det-dns-e42f7e672a",
+      "det-dns-5d46afb31d",
+      "det-dns-3daebf8c11",
+      "det-dns-fad1abe4d2",
+      "det-dns-6a6ee4bc07",
+      "det-dns-474a400253",
+      "det-dns-813afc2db1",
+      "det-dns-ce6c5e583b",
+      "det-dns-c9ac2a0ad4",
+      "det-dns-49c2be7ddc",
+      "det-dns-e7cc0cd6e1",
+      "det-web-1b7cb3b7c7",
+      "det-web-cf280df7b8",
+      "det-web-5226deeda7",
+      "det-web-1983d3c961",
+      "det-web-b0d2a357e9",
+      "det-web-825954d532"
+    ]
+  },
+  {
+    "incident_id": "inc-03e89bb9d0",
+    "entity_key": "172.17.130.196",
+    "severity": "MEDIUM",
+    "risk_score": 0.0,
+    "num_domains": 2,
+    "domains": [
+      "dns",
+      "web"
+    ],
+    "mitre_tactics": [
+      "Command and Control",
+      "Initial Access"
+    ],
+    "mitre_techniques": [
+      "T1071.004",
+      "T1190"
+    ],
+    "num_detections": 19,
+    "start_time": "2022-01-19T14:00:29+00:00",
+    "end_time": "2022-01-19T14:14:54+00:00",
+    "detection_ids": [
+      "det-dns-0452d68d36",
+      "det-dns-d78f5e8195",
+      "det-dns-c20c355039",
+      "det-dns-b16c4a12a2",
+      "det-dns-e81257d7da",
+      "det-dns-c3e1fd37d4",
+      "det-dns-6e4e19e82c",
+      "det-dns-00929bd9e1",
+      "det-dns-bb0109985b",
+      "det-dns-bb03214aa1",
+      "det-web-11cc612db9",
+      "det-web-c8965b0ab3",
+      "det-web-6da6e98e7f",
+      "det-web-318601a0af",
+      "det-web-44fe2a95e9",
+      "det-web-2b8a1f4e38",
+      "det-web-d83863b02b",
+      "det-web-4dbccc7f94",
+      "det-web-3d685449b9"
+    ]
+  },
+  {
+    "incident_id": "inc-7523b63206",
+    "entity_key": "172.17.130.196",
+    "severity": "MEDIUM",
+    "risk_score": 0.0,
+    "num_domains": 2,
+    "domains": [
+      "dns",
+      "web"
+    ],
+    "mitre_tactics": [
+      "Command and Control",
+      "Initial Access"
+    ],
+    "mitre_techniques": [
+      "T1071.004",
+      "T1190"
+    ],
+    "num_detections": 18,
+    "start_time": "2022-01-19T09:30:06+00:00",
+    "end_time": "2022-01-19T09:39:00+00:00",
+    "detection_ids": [
+      "det-dns-70d4b8dd90",
+      "det-web-77b3ad6493",
+      "det-web-7f4ed208f4",
+      "det-web-65d8df1cc1",
+      "det-web-abb3d7c59c",
+      "det-web-9fb6056b1d",
+      "det-web-30a065cec7",
+      "det-web-601af5b5be",
+      "det-web-fd6ee3e5aa",
+      "det-web-a0646cef93",
+      "det-web-0ae24303b6",
+      "det-web-bfc2cbc3a3",
+      "det-web-bd76304247",
+      "det-web-7a8def2057",
+      "det-web-8b65073694",
+      "det-web-2ffe4ba84a",
+      "det-web-f16d9b2ca2",
+      "det-web-8b9fbd150f"
+    ]
+  },
+  {
+    "incident_id": "inc-46aba65a82",
+    "entity_key": "172.17.130.196",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "web"
+    ],
+    "mitre_tactics": [
+      "Reconnaissance"
+    ],
+    "mitre_techniques": [
+      "T1595.002"
+    ],
+    "num_detections": 370,
+    "start_time": "2022-01-18T12:33:57+00:00",
+    "end_time": "2022-01-18T12:33:58+00:00",
+    "detection_ids": [
+      "det-web-841531b154",
+      "det-web-0787223152",
+      "det-web-960bdbfe51",
+      "det-web-3ba79c3576",
+      "det-web-7abc397386",
+      "det-web-1b3efc97fa",
+      "det-web-c345eed54a",
+      "det-web-a7f642f435",
+      "det-web-8e543c9169",
+      "det-web-fad0966a63",
+      "det-web-f66e78672c",
+      "det-web-a852db763b",
+      "det-web-6051c035c1",
+      "det-web-4c6f6baf0c",
+      "det-web-38dbf1353c",
+      "det-web-f148e935ff",
+      "det-web-963f0a0436",
+      "det-web-dc4b00904b",
+      "det-web-468d7a1454",
+      "det-web-3db3c08c62"
+    ]
+  },
+  {
+    "incident_id": "inc-49b61b8d59",
+    "entity_key": "143.88.2.10",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "none"
+    ],
+    "num_detections": 36,
+    "start_time": "2022-02-10T17:48:10+00:00",
+    "end_time": "2022-02-10T17:50:30+00:00",
+    "detection_ids": [
+      "det-net-b8303b9040",
+      "det-net-97f56b1fdf",
+      "det-net-1c3bf991a1",
+      "det-net-a63dde4a84",
+      "det-net-99b37c5733",
+      "det-net-d638a8ae5c",
+      "det-net-028fcf637f",
+      "det-net-e2621865bf",
+      "det-net-47dec13812",
+      "det-net-0e4976951e",
+      "det-net-17b45483a1",
+      "det-net-9ffefd9f63",
+      "det-net-ee52d9e359",
+      "det-net-0d22df0604",
+      "det-net-5e8e87cc6e",
+      "det-net-0f523c0ede",
+      "det-net-5a1231bdba",
+      "det-net-f257d134d2",
+      "det-net-e77dd180c3",
+      "det-net-2eef974297"
+    ]
+  },
+  {
+    "incident_id": "inc-fe1d6df21f",
+    "entity_key": "143.88.2.10",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access",
+      "Discovery"
+    ],
+    "mitre_techniques": [
+      "T1046",
+      "none"
+    ],
+    "num_detections": 26,
+    "start_time": "2022-02-12T14:33:40+00:00",
+    "end_time": "2022-02-12T14:41:20+00:00",
+    "detection_ids": [
+      "det-net-f33fe9ba23",
+      "det-net-630575a9a5",
+      "det-net-072e99ad82",
+      "det-net-8dce1fca64",
+      "det-net-0a98949d1e",
+      "det-net-ca5f3e0f50",
+      "det-net-5b70ec032d",
+      "det-net-8723f465ba",
+      "det-net-b9e07766bd",
+      "det-net-c00de29a34",
+      "det-net-146f8e7883",
+      "det-net-4ce08c88c4",
+      "det-net-9f9b024702",
+      "det-net-4ee0792b1a",
+      "det-net-14ac6c6278",
+      "det-net-4b4a0e51a4",
+      "det-net-ce8154f31d",
+      "det-net-fd61e258da",
+      "det-net-7fd02bbc5e",
+      "det-net-abf9382a02"
+    ]
+  },
+  {
+    "incident_id": "inc-2c1b401f7b",
+    "entity_key": "143.88.2.10",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access",
+      "Discovery"
+    ],
+    "mitre_techniques": [
+      "T1046",
+      "none"
+    ],
+    "num_detections": 20,
+    "start_time": "2022-02-12T13:49:30+00:00",
+    "end_time": "2022-02-12T14:00:00+00:00",
+    "detection_ids": [
+      "det-net-89c11ba83c",
+      "det-net-bb427071f0",
+      "det-net-0f752885f9",
+      "det-net-c40deb6ffd",
+      "det-net-e5be3ab333",
+      "det-net-7c7c714972",
+      "det-net-790330c331",
+      "det-net-1521516047",
+      "det-net-1b763eb7a3",
+      "det-net-e58c87fa41",
+      "det-net-74c306275d",
+      "det-net-890b1c21ab",
+      "det-net-97d6c1130e",
+      "det-net-da1dd65e13",
+      "det-net-5f15a2dda9",
+      "det-net-8123546b6f",
+      "det-net-644a968faf",
+      "det-net-78768f0918",
+      "det-net-4da2617c69",
+      "det-net-c5083cd04e"
+    ]
+  },
+  {
+    "incident_id": "inc-d141f33699",
+    "entity_key": "143.88.4.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1595"
+    ],
+    "num_detections": 11,
+    "start_time": "2024-03-24T06:07:00+00:00",
+    "end_time": "2024-03-24T06:12:50+00:00",
+    "detection_ids": [
+      "det-net-d46a470e7e",
+      "det-net-eddb881a71",
+      "det-net-2528772433",
+      "det-net-201f9213ba",
+      "det-net-bc19ddc426",
+      "det-net-b8e781791d",
+      "det-net-c63a94c282",
+      "det-net-0a03fabcf3",
+      "det-net-143ce19054",
+      "det-net-1133ae6404",
+      "det-net-c2ef39fe68"
+    ]
+  },
+  {
+    "incident_id": "inc-219a4f8575",
+    "entity_key": "143.88.4.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1595"
+    ],
+    "num_detections": 11,
+    "start_time": "2024-03-24T13:11:30+00:00",
+    "end_time": "2024-03-24T13:14:40+00:00",
+    "detection_ids": [
+      "det-net-f233a3aced",
+      "det-net-6933eb6b6b",
+      "det-net-df914b8d9e",
+      "det-net-764bfecaab",
+      "det-net-54786d7669",
+      "det-net-6bf54546dc",
+      "det-net-e78abcfbcd",
+      "det-net-02d8bf9653",
+      "det-net-90cce383ff",
+      "det-net-68cce7fa1f",
+      "det-net-fa992e6af7"
+    ]
+  },
+  {
+    "incident_id": "inc-e923f3b89b",
+    "entity_key": "143.88.5.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access",
+      "Discovery"
+    ],
+    "mitre_techniques": [
+      "T1046",
+      "T1587"
+    ],
+    "num_detections": 10,
+    "start_time": "2022-09-21T19:13:20+00:00",
+    "end_time": "2022-09-21T19:15:00+00:00",
+    "detection_ids": [
+      "det-net-21fea46421",
+      "det-net-cc565887e2",
+      "det-net-0bbb1b5695",
+      "det-net-83d0218449",
+      "det-net-6dcd7b691e",
+      "det-net-362b92f4b3",
+      "det-net-6e77eddfa9",
+      "det-net-897b0117b6",
+      "det-net-9b1dd7694c",
+      "det-net-90cd83bb9b"
+    ]
+  },
+  {
+    "incident_id": "inc-2f20a56857",
+    "entity_key": "143.88.5.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Discovery"
+    ],
+    "mitre_techniques": [
+      "T1046"
+    ],
+    "num_detections": 10,
+    "start_time": "2022-09-21T19:34:20+00:00",
+    "end_time": "2022-09-21T19:36:00+00:00",
+    "detection_ids": [
+      "det-net-269a737d50",
+      "det-net-aeb5b578a6",
+      "det-net-dc1ce2de8e",
+      "det-net-c9d8cea2ff",
+      "det-net-797414aee7",
+      "det-net-51a9cf20ae",
+      "det-net-57ef354595",
+      "det-net-2970e3089e",
+      "det-net-bc1fcd4c1d",
+      "det-net-460096f698"
+    ]
+  },
+  {
+    "incident_id": "inc-3cbbf2dc01",
+    "entity_key": "143.88.2.10",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "none"
+    ],
+    "num_detections": 7,
+    "start_time": "2022-02-12T14:00:00+00:00",
+    "end_time": "2022-02-12T14:02:20+00:00",
+    "detection_ids": [
+      "det-net-3eb5c8ff4d",
+      "det-net-a402b37711",
+      "det-net-f0a20fb7bf",
+      "det-net-68c94bdf56",
+      "det-net-2770f772ae",
+      "det-net-d82adba940",
+      "det-net-77cbfba76d"
+    ]
+  },
+  {
+    "incident_id": "inc-0822566edf",
+    "entity_key": "143.88.4.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1595"
+    ],
+    "num_detections": 7,
+    "start_time": "2024-03-24T05:10:50+00:00",
+    "end_time": "2024-03-24T05:12:00+00:00",
+    "detection_ids": [
+      "det-net-2da06555e2",
+      "det-net-0358684d47",
+      "det-net-2d29174d2a",
+      "det-net-0f4c1ff4b7",
+      "det-net-7f426e1534",
+      "det-net-e685eeb822",
+      "det-net-757182fc68"
+    ]
+  },
+  {
+    "incident_id": "inc-be2f7367e4",
+    "entity_key": "143.88.1.18",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1595"
+    ],
+    "num_detections": 6,
+    "start_time": "2024-03-24T12:41:00+00:00",
+    "end_time": "2024-03-24T12:42:40+00:00",
+    "detection_ids": [
+      "det-net-b75c5bb5fd",
+      "det-net-9d0a260f7a",
+      "det-net-6269c4ff7d",
+      "det-net-2d5f7f4839",
+      "det-net-a32edcf589",
+      "det-net-64db5173da"
+    ]
+  },
+  {
+    "incident_id": "inc-a49c4b31e5",
+    "entity_key": "143.88.4.15",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "none"
+    ],
+    "num_detections": 6,
+    "start_time": "2022-02-19T12:48:20+00:00",
+    "end_time": "2022-02-19T12:56:00+00:00",
+    "detection_ids": [
+      "det-net-5853253597",
+      "det-net-2643ccc944",
+      "det-net-19bf239220",
+      "det-net-c9ba54e974",
+      "det-net-92bb14bb3f",
+      "det-net-cbf72c4402"
+    ]
+  },
+  {
+    "incident_id": "inc-b4c5b65e17",
+    "entity_key": "143.88.2.10",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access",
+      "Discovery"
+    ],
+    "mitre_techniques": [
+      "T1046",
+      "none"
+    ],
+    "num_detections": 5,
+    "start_time": "2022-02-12T13:16:40+00:00",
+    "end_time": "2022-02-12T13:29:20+00:00",
+    "detection_ids": [
+      "det-net-b73e3ec843",
+      "det-net-37d169cbfb",
+      "det-net-99bca7f407",
+      "det-net-9054425c2b",
+      "det-net-d5e88ef590"
+    ]
+  },
+  {
+    "incident_id": "inc-937683fc6d",
+    "entity_key": "143.88.1.18",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1595"
+    ],
+    "num_detections": 4,
+    "start_time": "2024-03-24T07:54:10+00:00",
+    "end_time": "2024-03-24T07:55:20+00:00",
+    "detection_ids": [
+      "det-net-85cad9afc0",
+      "det-net-a051f03de3",
+      "det-net-beb9079280",
+      "det-net-f1f6efbd2e"
+    ]
+  },
+  {
+    "incident_id": "inc-6e409eda92",
+    "entity_key": "143.88.12.12",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1595"
+    ],
+    "num_detections": 4,
+    "start_time": "2024-03-24T08:20:20+00:00",
+    "end_time": "2024-03-24T08:27:50+00:00",
+    "detection_ids": [
+      "det-net-6308c0eb8c",
+      "det-net-2eb22cc4ad",
+      "det-net-967b3839d1",
+      "det-net-19629a988c"
+    ]
+  },
+  {
+    "incident_id": "inc-19e62c68d9",
+    "entity_key": "143.88.12.12",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1595"
+    ],
+    "num_detections": 4,
+    "start_time": "2024-03-24T10:12:50+00:00",
+    "end_time": "2024-03-24T10:14:50+00:00",
+    "detection_ids": [
+      "det-net-583a5fcb81",
+      "det-net-2572fe8569",
+      "det-net-50d4638acf",
+      "det-net-881374049f"
+    ]
+  },
+  {
+    "incident_id": "inc-7abc09bdbe",
+    "entity_key": "143.88.14.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1595"
+    ],
+    "num_detections": 4,
+    "start_time": "2024-03-24T02:18:40+00:00",
+    "end_time": "2024-03-24T02:26:50+00:00",
+    "detection_ids": [
+      "det-net-81f82349bd",
+      "det-net-62f4c8b680",
+      "det-net-a203e896d4",
+      "det-net-720295d982"
+    ]
+  },
+  {
+    "incident_id": "inc-f93dfd17df",
+    "entity_key": "143.88.15.10",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1595"
+    ],
+    "num_detections": 4,
+    "start_time": "2024-03-24T07:48:10+00:00",
+    "end_time": "2024-03-24T07:51:00+00:00",
+    "detection_ids": [
+      "det-net-05d0535546",
+      "det-net-35df690cc0",
+      "det-net-c402b474e3",
+      "det-net-18d2d8f8e3"
+    ]
+  },
+  {
+    "incident_id": "inc-406c99ebfb",
+    "entity_key": "143.88.2.17",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1595"
+    ],
+    "num_detections": 4,
+    "start_time": "2024-03-24T03:12:50+00:00",
+    "end_time": "2024-03-24T03:14:10+00:00",
+    "detection_ids": [
+      "det-net-5d123ec9c9",
+      "det-net-ea4ee57831",
+      "det-net-a14bba78ad",
+      "det-net-d4dfbea667"
+    ]
+  },
+  {
+    "incident_id": "inc-faf097490c",
+    "entity_key": "143.88.3.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1190"
+    ],
+    "num_detections": 4,
+    "start_time": "2024-03-24T11:51:10+00:00",
+    "end_time": "2024-03-24T11:56:50+00:00",
+    "detection_ids": [
+      "det-net-ef92bfc568",
+      "det-net-46c2029bb4",
+      "det-net-397c24c5a6",
+      "det-net-552c2c0225"
+    ]
+  },
+  {
+    "incident_id": "inc-aa5b28ff4f",
+    "entity_key": "143.88.7.10",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "none"
+    ],
+    "num_detections": 4,
+    "start_time": "2022-02-11T12:04:10+00:00",
+    "end_time": "2022-02-11T12:06:10+00:00",
+    "detection_ids": [
+      "det-net-76d6448bc6",
+      "det-net-0e51e60082",
+      "det-net-3ab65ca94e",
+      "det-net-d561b45575"
+    ]
+  },
+  {
+    "incident_id": "inc-8f578f0af6",
+    "entity_key": "143.88.7.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1595"
+    ],
+    "num_detections": 4,
+    "start_time": "2024-03-24T01:16:20+00:00",
+    "end_time": "2024-03-24T01:22:10+00:00",
+    "detection_ids": [
+      "det-net-71eb7f2018",
+      "det-net-689ed0634a",
+      "det-net-9db27d5f0d",
+      "det-net-abd07918f7"
+    ]
+  },
+  {
+    "incident_id": "inc-91de892c24",
+    "entity_key": "143.88.7.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1595"
+    ],
+    "num_detections": 4,
+    "start_time": "2024-03-24T05:46:10+00:00",
+    "end_time": "2024-03-24T05:51:30+00:00",
+    "detection_ids": [
+      "det-net-1c3cd46dbe",
+      "det-net-7bb2bdd392",
+      "det-net-e3fa834dd5",
+      "det-net-b71be14039"
+    ]
+  },
+  {
+    "incident_id": "inc-ec73712bee",
+    "entity_key": "143.88.9.12",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1595"
+    ],
+    "num_detections": 4,
+    "start_time": "2024-03-24T06:04:40+00:00",
+    "end_time": "2024-03-24T06:08:10+00:00",
+    "detection_ids": [
+      "det-net-6ac0a00adb",
+      "det-net-5fd0816c47",
+      "det-net-c6ce194482",
+      "det-net-354bbc2af3"
+    ]
+  },
+  {
+    "incident_id": "inc-9e23a63e0d",
+    "entity_key": "143.88.1.18",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1595"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T03:09:30+00:00",
+    "end_time": "2024-03-24T03:14:30+00:00",
+    "detection_ids": [
+      "det-net-8c0b0dfd14",
+      "det-net-89b79fc7aa",
+      "det-net-9d9b2f5a2b"
+    ]
+  },
+  {
+    "incident_id": "inc-50111933de",
+    "entity_key": "143.88.1.18",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T09:31:00+00:00",
+    "end_time": "2024-03-24T09:31:30+00:00",
+    "detection_ids": [
+      "det-net-8a23736a0b",
+      "det-net-520391b87e",
+      "det-net-5b504c4df5"
+    ]
+  },
+  {
+    "incident_id": "inc-3415a64647",
+    "entity_key": "143.88.1.18",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1078",
+      "T1110"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T10:08:40+00:00",
+    "end_time": "2024-03-24T10:10:00+00:00",
+    "detection_ids": [
+      "det-net-1a3b1a6905",
+      "det-net-2efd6c688b",
+      "det-net-808524647a"
+    ]
+  },
+  {
+    "incident_id": "inc-613d857897",
+    "entity_key": "143.88.1.18",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T11:37:20+00:00",
+    "end_time": "2024-03-24T11:37:50+00:00",
+    "detection_ids": [
+      "det-net-bf365bc324",
+      "det-net-bbd059f65e",
+      "det-net-01ba0e192f"
+    ]
+  },
+  {
+    "incident_id": "inc-a642ab520e",
+    "entity_key": "143.88.1.18",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1078",
+      "T1110"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T13:25:40+00:00",
+    "end_time": "2024-03-24T13:26:20+00:00",
+    "detection_ids": [
+      "det-net-3e3609cced",
+      "det-net-2a65b91490",
+      "det-net-eed26dd654"
+    ]
+  },
+  {
+    "incident_id": "inc-dc1ad23a4f",
+    "entity_key": "143.88.12.12",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1190",
+      "T1595"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T07:22:20+00:00",
+    "end_time": "2024-03-24T07:27:00+00:00",
+    "detection_ids": [
+      "det-net-0f8cd0811a",
+      "det-net-f88ddf90c3",
+      "det-net-c63ff86f6f"
+    ]
+  },
+  {
+    "incident_id": "inc-8ebc28008f",
+    "entity_key": "143.88.13.12",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1595"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T06:32:10+00:00",
+    "end_time": "2024-03-24T06:34:20+00:00",
+    "detection_ids": [
+      "det-net-8deefb6eb4",
+      "det-net-317132e174",
+      "det-net-5c422d80d0"
+    ]
+  },
+  {
+    "incident_id": "inc-eb43d277b5",
+    "entity_key": "143.88.13.12",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T08:17:50+00:00",
+    "end_time": "2024-03-24T08:18:20+00:00",
+    "detection_ids": [
+      "det-net-02a680f3fc",
+      "det-net-507c3bb902",
+      "det-net-a1d38544d7"
+    ]
+  },
+  {
+    "incident_id": "inc-ffc56a9ad0",
+    "entity_key": "143.88.13.12",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1595"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T10:49:10+00:00",
+    "end_time": "2024-03-24T10:50:50+00:00",
+    "detection_ids": [
+      "det-net-844eabc12e",
+      "det-net-903017e0d4",
+      "det-net-c8f5b1aa5a"
+    ]
+  },
+  {
+    "incident_id": "inc-d06e258589",
+    "entity_key": "143.88.13.12",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T11:29:00+00:00",
+    "end_time": "2024-03-24T11:29:30+00:00",
+    "detection_ids": [
+      "det-net-6bb66b968c",
+      "det-net-055bc48868",
+      "det-net-6cc1cb7b0d"
+    ]
+  },
+  {
+    "incident_id": "inc-ff31bf66bf",
+    "entity_key": "143.88.14.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1595"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T04:39:10+00:00",
+    "end_time": "2024-03-24T04:43:00+00:00",
+    "detection_ids": [
+      "det-net-d337db84b4",
+      "det-net-82d71d4a00",
+      "det-net-d6c0045664"
+    ]
+  },
+  {
+    "incident_id": "inc-f58072d86f",
+    "entity_key": "143.88.14.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1595"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T09:19:20+00:00",
+    "end_time": "2024-03-24T09:21:40+00:00",
+    "detection_ids": [
+      "det-net-7aa5a40628",
+      "det-net-3a0d5ca3f2",
+      "det-net-003e79a24a"
+    ]
+  },
+  {
+    "incident_id": "inc-7e81edcfad",
+    "entity_key": "143.88.15.10",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1190"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T05:49:50+00:00",
+    "end_time": "2024-03-24T05:53:40+00:00",
+    "detection_ids": [
+      "det-net-0c7b69f70b",
+      "det-net-2b943d622f",
+      "det-net-7ebc21882c"
+    ]
+  },
+  {
+    "incident_id": "inc-5d8038b9dc",
+    "entity_key": "143.88.2.10",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access",
+      "Discovery"
+    ],
+    "mitre_techniques": [
+      "T1046",
+      "none"
+    ],
+    "num_detections": 3,
+    "start_time": "2022-02-12T13:30:50+00:00",
+    "end_time": "2022-02-12T13:31:20+00:00",
+    "detection_ids": [
+      "det-net-b304c8393a",
+      "det-net-ff4f2dc8c9",
+      "det-net-57cf9c3e98"
+    ]
+  },
+  {
+    "incident_id": "inc-5bb0cd4e42",
+    "entity_key": "143.88.3.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1078",
+      "T1110"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T01:20:20+00:00",
+    "end_time": "2024-03-24T01:21:50+00:00",
+    "detection_ids": [
+      "det-net-1aa1bdc9a1",
+      "det-net-6d0eca44b9",
+      "det-net-94f229d5e7"
+    ]
+  },
+  {
+    "incident_id": "inc-a5ee79fd87",
+    "entity_key": "143.88.3.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1190"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T03:02:50+00:00",
+    "end_time": "2024-03-24T03:13:00+00:00",
+    "detection_ids": [
+      "det-net-7c2a55b3df",
+      "det-net-cc4d4e80c7",
+      "det-net-ce5052e285"
+    ]
+  },
+  {
+    "incident_id": "inc-01daaa66fe",
+    "entity_key": "143.88.3.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T06:08:00+00:00",
+    "end_time": "2024-03-24T06:08:30+00:00",
+    "detection_ids": [
+      "det-net-2d94b6776c",
+      "det-net-19f8f9085a",
+      "det-net-3fd96641d7"
+    ]
+  },
+  {
+    "incident_id": "inc-e3915523e0",
+    "entity_key": "143.88.3.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T08:39:10+00:00",
+    "end_time": "2024-03-24T08:39:40+00:00",
+    "detection_ids": [
+      "det-net-49069a9c96",
+      "det-net-8de3cd75d2",
+      "det-net-58d8de2055"
+    ]
+  },
+  {
+    "incident_id": "inc-8caa4ddb84",
+    "entity_key": "143.88.3.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T09:47:20+00:00",
+    "end_time": "2024-03-24T09:47:50+00:00",
+    "detection_ids": [
+      "det-net-e96a33eb99",
+      "det-net-34d35ba275",
+      "det-net-cecd9cf938"
+    ]
+  },
+  {
+    "incident_id": "inc-47426aa647",
+    "entity_key": "143.88.3.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T10:40:00+00:00",
+    "end_time": "2024-03-24T10:40:30+00:00",
+    "detection_ids": [
+      "det-net-e1fbf3960f",
+      "det-net-fb5358a07b",
+      "det-net-8c3195121b"
+    ]
+  },
+  {
+    "incident_id": "inc-be52e483a9",
+    "entity_key": "143.88.3.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T12:29:00+00:00",
+    "end_time": "2024-03-24T12:29:30+00:00",
+    "detection_ids": [
+      "det-net-6c55643a97",
+      "det-net-54c574fa47",
+      "det-net-bb523c8f67"
+    ]
+  },
+  {
+    "incident_id": "inc-7f1fee30e9",
+    "entity_key": "143.88.3.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T13:27:00+00:00",
+    "end_time": "2024-03-24T13:27:30+00:00",
+    "detection_ids": [
+      "det-net-f5c57282aa",
+      "det-net-896e04882a",
+      "det-net-80dd105667"
+    ]
+  },
+  {
+    "incident_id": "inc-8db0ca0f66",
+    "entity_key": "143.88.4.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1190"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T07:18:20+00:00",
+    "end_time": "2024-03-24T07:19:50+00:00",
+    "detection_ids": [
+      "det-net-cecb465ceb",
+      "det-net-386144a552",
+      "det-net-1421573287"
+    ]
+  },
+  {
+    "incident_id": "inc-cb89a63233",
+    "entity_key": "143.88.4.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1078",
+      "T1110"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T09:00:50+00:00",
+    "end_time": "2024-03-24T09:11:20+00:00",
+    "detection_ids": [
+      "det-net-6bfd66fc3f",
+      "det-net-cb2263f60d",
+      "det-net-cc575c26e5"
+    ]
+  },
+  {
+    "incident_id": "inc-16f66e10ed",
+    "entity_key": "143.88.4.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T12:08:50+00:00",
+    "end_time": "2024-03-24T12:09:20+00:00",
+    "detection_ids": [
+      "det-net-f7c27ac7db",
+      "det-net-86f34b7c6b",
+      "det-net-e616508222"
+    ]
+  },
+  {
+    "incident_id": "inc-7ea129942a",
+    "entity_key": "143.88.5.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1595"
+    ],
+    "num_detections": 3,
+    "start_time": "2022-09-15T20:21:00+00:00",
+    "end_time": "2022-09-15T20:22:00+00:00",
+    "detection_ids": [
+      "det-net-ddaa1ee449",
+      "det-net-269d446b17",
+      "det-net-6a70f3fd12"
+    ]
+  },
+  {
+    "incident_id": "inc-c7822c5cc1",
+    "entity_key": "143.88.5.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1587"
+    ],
+    "num_detections": 3,
+    "start_time": "2022-09-21T20:54:30+00:00",
+    "end_time": "2022-09-21T20:56:30+00:00",
+    "detection_ids": [
+      "det-net-f527472245",
+      "det-net-944fcb9f8b",
+      "det-net-2bcbe671a7"
+    ]
+  },
+  {
+    "incident_id": "inc-10ce7177a6",
+    "entity_key": "143.88.5.14",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1595"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T05:52:30+00:00",
+    "end_time": "2024-03-24T05:59:00+00:00",
+    "detection_ids": [
+      "det-net-6b70b7849d",
+      "det-net-0d8927df16",
+      "det-net-ccfcfbd2ef"
+    ]
+  },
+  {
+    "incident_id": "inc-5fe96f257d",
+    "entity_key": "143.88.5.14",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1595"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T09:55:00+00:00",
+    "end_time": "2024-03-24T09:56:50+00:00",
+    "detection_ids": [
+      "det-net-1b943f438f",
+      "det-net-581c691ee3",
+      "det-net-0928a3630b"
+    ]
+  },
+  {
+    "incident_id": "inc-a3ecdec805",
+    "entity_key": "143.88.6.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1595"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T04:48:10+00:00",
+    "end_time": "2024-03-24T04:58:40+00:00",
+    "detection_ids": [
+      "det-net-c75184e0e0",
+      "det-net-dca42b4a15",
+      "det-net-6a3997c024"
+    ]
+  },
+  {
+    "incident_id": "inc-12ef395e4f",
+    "entity_key": "143.88.7.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1595"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T08:10:40+00:00",
+    "end_time": "2024-03-24T08:13:00+00:00",
+    "detection_ids": [
+      "det-net-51b211a309",
+      "det-net-151c878176",
+      "det-net-b5ad227509"
+    ]
+  },
+  {
+    "incident_id": "inc-10674216c7",
+    "entity_key": "143.88.8.12",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1595"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T09:48:00+00:00",
+    "end_time": "2024-03-24T09:58:40+00:00",
+    "detection_ids": [
+      "det-net-733b5d3483",
+      "det-net-66f2f9b8d9",
+      "det-net-621b91c5a9"
+    ]
+  },
+  {
+    "incident_id": "inc-90ae2f74fd",
+    "entity_key": "143.88.8.12",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1595"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T10:38:40+00:00",
+    "end_time": "2024-03-24T10:40:20+00:00",
+    "detection_ids": [
+      "det-net-b54ab65fde",
+      "det-net-1cfbe1c087",
+      "det-net-a1a9e716d9"
+    ]
+  },
+  {
+    "incident_id": "inc-fd69a0caa9",
+    "entity_key": "143.88.9.12",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1566"
+    ],
+    "num_detections": 3,
+    "start_time": "2022-09-28T16:11:00+00:00",
+    "end_time": "2022-09-28T16:13:10+00:00",
+    "detection_ids": [
+      "det-net-f756b9e9fa",
+      "det-net-b57f9f3efb",
+      "det-net-5325453e9a"
+    ]
+  },
+  {
+    "incident_id": "inc-231df5e23f",
+    "entity_key": "143.88.9.12",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1595"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T02:18:20+00:00",
+    "end_time": "2024-03-24T02:28:30+00:00",
+    "detection_ids": [
+      "det-net-33691bfe5c",
+      "det-net-1974280ab8",
+      "det-net-a9d6c943ea"
+    ]
+  },
+  {
+    "incident_id": "inc-3902ee4326",
+    "entity_key": "143.88.9.12",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1595"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T07:46:30+00:00",
+    "end_time": "2024-03-24T07:59:50+00:00",
+    "detection_ids": [
+      "det-net-2729d36717",
+      "det-net-7cfdca9586",
+      "det-net-8480d51bfc"
+    ]
+  },
+  {
+    "incident_id": "inc-dfe9b86998",
+    "entity_key": "143.88.9.12",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1595"
+    ],
+    "num_detections": 3,
+    "start_time": "2024-03-24T10:07:20+00:00",
+    "end_time": "2024-03-24T10:08:50+00:00",
+    "detection_ids": [
+      "det-net-59b83a16ef",
+      "det-net-2ddb53b42d",
+      "det-net-ba390cc758"
+    ]
+  },
+  {
+    "incident_id": "inc-ab74ccdfec",
+    "entity_key": "143.88.1.10",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1190",
+      "T1587"
+    ],
+    "num_detections": 2,
+    "start_time": "2022-10-18T22:15:20+00:00",
+    "end_time": "2022-10-18T22:17:10+00:00",
+    "detection_ids": [
+      "det-net-1dad922ccd",
+      "det-net-b2419c3af9"
+    ]
+  },
+  {
+    "incident_id": "inc-a227a59c72",
+    "entity_key": "143.88.1.18",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 2,
+    "start_time": "2024-03-24T01:28:30+00:00",
+    "end_time": "2024-03-24T01:28:50+00:00",
+    "detection_ids": [
+      "det-net-a34872bc98",
+      "det-net-2518cb3098"
+    ]
+  },
+  {
+    "incident_id": "inc-c7cf7b7e0c",
+    "entity_key": "143.88.1.18",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 2,
+    "start_time": "2024-03-24T02:41:00+00:00",
+    "end_time": "2024-03-24T02:41:20+00:00",
+    "detection_ids": [
+      "det-net-8d32bb9460",
+      "det-net-9f198bbccb"
+    ]
+  },
+  {
+    "incident_id": "inc-8e691208ac",
+    "entity_key": "143.88.1.18",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 2,
+    "start_time": "2024-03-24T04:51:30+00:00",
+    "end_time": "2024-03-24T04:51:50+00:00",
+    "detection_ids": [
+      "det-net-b2c61c52de",
+      "det-net-961a2c7c9e"
+    ]
+  },
+  {
+    "incident_id": "inc-60bef134eb",
+    "entity_key": "143.88.1.18",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 2,
+    "start_time": "2024-03-24T05:11:20+00:00",
+    "end_time": "2024-03-24T05:11:40+00:00",
+    "detection_ids": [
+      "det-net-fdc624858b",
+      "det-net-4394e604eb"
+    ]
+  },
+  {
+    "incident_id": "inc-3a59d217f8",
+    "entity_key": "143.88.1.18",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 2,
+    "start_time": "2024-03-24T06:31:20+00:00",
+    "end_time": "2024-03-24T06:31:40+00:00",
+    "detection_ids": [
+      "det-net-e1f739358d",
+      "det-net-4d0fd7c1e6"
+    ]
+  },
+  {
+    "incident_id": "inc-c434ed0e15",
+    "entity_key": "143.88.10.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1210"
+    ],
+    "num_detections": 2,
+    "start_time": "2022-09-25T21:10:40+00:00",
+    "end_time": "2022-09-25T21:12:30+00:00",
+    "detection_ids": [
+      "det-net-f2f4447768",
+      "det-net-d5e874855c"
+    ]
+  },
+  {
+    "incident_id": "inc-aee35fa597",
+    "entity_key": "143.88.10.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1059"
+    ],
+    "num_detections": 2,
+    "start_time": "2022-10-05T18:14:30+00:00",
+    "end_time": "2022-10-05T18:15:00+00:00",
+    "detection_ids": [
+      "det-net-ff93cc9919",
+      "det-net-56b088c2d9"
+    ]
+  },
+  {
+    "incident_id": "inc-c58ec94a33",
+    "entity_key": "143.88.13.12",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 2,
+    "start_time": "2024-03-24T00:58:50+00:00",
+    "end_time": "2024-03-24T00:59:10+00:00",
+    "detection_ids": [
+      "det-net-eee4e73d08",
+      "det-net-dada808ea3"
+    ]
+  },
+  {
+    "incident_id": "inc-e5c8f250a0",
+    "entity_key": "143.88.13.12",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 2,
+    "start_time": "2024-03-24T01:05:30+00:00",
+    "end_time": "2024-03-24T01:05:50+00:00",
+    "detection_ids": [
+      "det-net-1da6ed9663",
+      "det-net-8e72e1d2e4"
+    ]
+  },
+  {
+    "incident_id": "inc-00909d212d",
+    "entity_key": "143.88.13.12",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 2,
+    "start_time": "2024-03-24T02:03:40+00:00",
+    "end_time": "2024-03-24T02:04:00+00:00",
+    "detection_ids": [
+      "det-net-3b725dc059",
+      "det-net-90a6c42d08"
+    ]
+  },
+  {
+    "incident_id": "inc-1e7e482832",
+    "entity_key": "143.88.13.12",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 2,
+    "start_time": "2024-03-24T03:44:40+00:00",
+    "end_time": "2024-03-24T03:45:00+00:00",
+    "detection_ids": [
+      "det-net-e108f3d2b8",
+      "det-net-06018c2d2d"
+    ]
+  },
+  {
+    "incident_id": "inc-afd339b983",
+    "entity_key": "143.88.13.12",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 2,
+    "start_time": "2024-03-24T04:56:50+00:00",
+    "end_time": "2024-03-24T04:57:10+00:00",
+    "detection_ids": [
+      "det-net-af1c660304",
+      "det-net-fe0b21c848"
+    ]
+  },
+  {
+    "incident_id": "inc-bf599b69c0",
+    "entity_key": "143.88.13.12",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 2,
+    "start_time": "2024-03-24T05:02:40+00:00",
+    "end_time": "2024-03-24T05:03:00+00:00",
+    "detection_ids": [
+      "det-net-0ecb9cb2f7",
+      "det-net-18af0f3f64"
+    ]
+  },
+  {
+    "incident_id": "inc-6494ef51a5",
+    "entity_key": "143.88.13.12",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 2,
+    "start_time": "2024-03-24T07:53:40+00:00",
+    "end_time": "2024-03-24T07:54:00+00:00",
+    "detection_ids": [
+      "det-net-9527354202",
+      "det-net-e5a2bf7df7"
+    ]
+  },
+  {
+    "incident_id": "inc-1bc02743fb",
+    "entity_key": "143.88.13.12",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 2,
+    "start_time": "2024-03-24T09:51:20+00:00",
+    "end_time": "2024-03-24T09:51:40+00:00",
+    "detection_ids": [
+      "det-net-c37673629d",
+      "det-net-72477203b1"
+    ]
+  },
+  {
+    "incident_id": "inc-235aaa306a",
+    "entity_key": "143.88.13.12",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 2,
+    "start_time": "2024-03-24T12:29:10+00:00",
+    "end_time": "2024-03-24T12:29:30+00:00",
+    "detection_ids": [
+      "det-net-7cc11d41a1",
+      "det-net-0b95df4ec8"
+    ]
+  },
+  {
+    "incident_id": "inc-0cfd758ecc",
+    "entity_key": "143.88.13.12",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 2,
+    "start_time": "2024-03-24T13:06:30+00:00",
+    "end_time": "2024-03-24T13:06:50+00:00",
+    "detection_ids": [
+      "det-net-8c058ffebf",
+      "det-net-2bb87ebded"
+    ]
+  },
+  {
+    "incident_id": "inc-040ae58658",
+    "entity_key": "143.88.14.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 2,
+    "start_time": "2024-03-24T01:44:10+00:00",
+    "end_time": "2024-03-24T01:44:30+00:00",
+    "detection_ids": [
+      "det-net-1bba11dc7f",
+      "det-net-6afd20581f"
+    ]
+  },
+  {
+    "incident_id": "inc-1100bef67d",
+    "entity_key": "143.88.14.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 2,
+    "start_time": "2024-03-24T03:45:50+00:00",
+    "end_time": "2024-03-24T03:46:10+00:00",
+    "detection_ids": [
+      "det-net-aa81a79898",
+      "det-net-f7b301accf"
+    ]
+  },
+  {
+    "incident_id": "inc-c31db43fc1",
+    "entity_key": "143.88.14.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 2,
+    "start_time": "2024-03-24T05:04:50+00:00",
+    "end_time": "2024-03-24T05:05:10+00:00",
+    "detection_ids": [
+      "det-net-c3095c77da",
+      "det-net-9d4a90af4b"
+    ]
+  },
+  {
+    "incident_id": "inc-367a8103ab",
+    "entity_key": "143.88.14.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 2,
+    "start_time": "2024-03-24T06:19:50+00:00",
+    "end_time": "2024-03-24T06:20:10+00:00",
+    "detection_ids": [
+      "det-net-0e30860e80",
+      "det-net-fd855d98cf"
+    ]
+  },
+  {
+    "incident_id": "inc-807602e468",
+    "entity_key": "143.88.14.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 2,
+    "start_time": "2024-03-24T07:29:40+00:00",
+    "end_time": "2024-03-24T07:30:00+00:00",
+    "detection_ids": [
+      "det-net-854085d34f",
+      "det-net-71e7aa5f5a"
+    ]
+  },
+  {
+    "incident_id": "inc-fc64a27c4f",
+    "entity_key": "143.88.14.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 2,
+    "start_time": "2024-03-24T08:49:50+00:00",
+    "end_time": "2024-03-24T08:50:10+00:00",
+    "detection_ids": [
+      "det-net-592d3c6b75",
+      "det-net-d094c14a9f"
+    ]
+  },
+  {
+    "incident_id": "inc-05c5e4084f",
+    "entity_key": "143.88.14.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 2,
+    "start_time": "2024-03-24T10:02:20+00:00",
+    "end_time": "2024-03-24T10:02:40+00:00",
+    "detection_ids": [
+      "det-net-4446ca3c65",
+      "det-net-ae84711766"
+    ]
+  },
+  {
+    "incident_id": "inc-74a942902c",
+    "entity_key": "143.88.14.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 2,
+    "start_time": "2024-03-24T11:40:10+00:00",
+    "end_time": "2024-03-24T11:40:30+00:00",
+    "detection_ids": [
+      "det-net-6750fe6c03",
+      "det-net-249a300237"
+    ]
+  },
+  {
+    "incident_id": "inc-da024833b4",
+    "entity_key": "143.88.14.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 2,
+    "start_time": "2024-03-24T12:50:40+00:00",
+    "end_time": "2024-03-24T12:51:00+00:00",
+    "detection_ids": [
+      "det-net-d171b793c9",
+      "det-net-026446c9ef"
+    ]
+  },
+  {
+    "incident_id": "inc-4af4d01a92",
+    "entity_key": "143.88.14.11",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 2,
+    "start_time": "2024-03-24T13:35:10+00:00",
+    "end_time": "2024-03-24T13:35:30+00:00",
+    "detection_ids": [
+      "det-net-bb99647767",
+      "det-net-9e78ab9251"
+    ]
+  },
+  {
+    "incident_id": "inc-49b0748e24",
+    "entity_key": "143.88.15.10",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 2,
+    "start_time": "2024-03-24T00:44:30+00:00",
+    "end_time": "2024-03-24T00:44:50+00:00",
+    "detection_ids": [
+      "det-net-3c61c43a82",
+      "det-net-9db5bf5df4"
+    ]
+  },
+  {
+    "incident_id": "inc-c5b2e1c07d",
+    "entity_key": "143.88.15.10",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1595"
+    ],
+    "num_detections": 2,
+    "start_time": "2024-03-24T01:20:00+00:00",
+    "end_time": "2024-03-24T01:20:20+00:00",
+    "detection_ids": [
+      "det-net-40b594e364",
+      "det-net-df1d4a3474"
+    ]
+  },
+  {
+    "incident_id": "inc-ea688c44d7",
+    "entity_key": "143.88.15.10",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 2,
+    "start_time": "2024-03-24T06:31:10+00:00",
+    "end_time": "2024-03-24T06:31:30+00:00",
+    "detection_ids": [
+      "det-net-8961d96011",
+      "det-net-fd8da5171c"
+    ]
+  },
+  {
+    "incident_id": "inc-d6271f70d7",
+    "entity_key": "143.88.15.10",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110",
+      "T1595"
+    ],
+    "num_detections": 2,
+    "start_time": "2024-03-24T08:38:20+00:00",
+    "end_time": "2024-03-24T08:44:10+00:00",
+    "detection_ids": [
+      "det-net-e261e77cb2",
+      "det-net-36c5faf1c7"
+    ]
+  },
+  {
+    "incident_id": "inc-5d2b6e62c7",
+    "entity_key": "143.88.15.10",
+    "severity": "HIGH",
+    "risk_score": 1.0,
+    "num_domains": 1,
+    "domains": [
+      "network"
+    ],
+    "mitre_tactics": [
+      "Credential Access"
+    ],
+    "mitre_techniques": [
+      "T1110"
+    ],
+    "num_detections": 2,
+    "start_time": "2024-03-24T10:36:20+00:00",
+    "end_time": "2024-03-24T10:36:40+00:00",
+    "detection_ids": [
+      "det-net-c535b4346c",
+      "det-net-2452ee3984"
+    ]
+  }
+]

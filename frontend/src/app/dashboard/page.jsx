@@ -783,6 +783,45 @@ export default function DashboardPage() {
         dong={() => setMoTinHieu(null)}
       />
 
+      <Khung
+        title="ML Shadow · thử nghiệm"
+        ghiChu="Hiện batch đã chấm trong 30 ngày gần nhất; thời gian event được ghi bên dưới. Không tạo cảnh báo, không ảnh hưởng AI."
+        loi={err.ml_shadow}
+      >
+        {(d?.ml_shadow?.items ?? []).length === 0 ? (
+          <p className="py-5 text-center text-sm text-slate-500">
+            Chưa có kết quả shadow trong khoảng này. Chạy batch shadow để bắt đầu thu thập số liệu.
+          </p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {(d?.ml_shadow?.items ?? []).map((item) => (
+              <div key={`${item.model_name}:${item.model_version}`} className="rounded-xl border border-slate-200 p-3">
+                <div className="text-xs font-medium text-slate-700">
+                  {item.model_name} · {item.model_version}
+                </div>
+                <div className="mt-2 text-2xl font-semibold tabular-nums text-slate-950">
+                  {Number(item.windows_scored ?? 0).toLocaleString("vi-VN")}
+                </div>
+                <div className="text-xs text-slate-500">cửa sổ được chấm</div>
+                <div className="mt-2 text-sm text-amber-700">
+                  {Number(item.would_alert ?? 0).toLocaleString("vi-VN")} vượt ngưỡng
+                  {` ${Number(item.decision_threshold ?? 0).toFixed(2)} · ${Number(item.alert_rate_pct ?? 0).toLocaleString("vi-VN")}%`}
+                </div>
+                <div className="mt-1 text-xs text-slate-500">
+                  Điểm trung bình {Number(item.avg_score ?? 0).toFixed(3)} · p95 {Number(item.p95_score ?? 0).toFixed(3)}
+                </div>
+                <div className="mt-1 text-xs text-slate-500">
+                  Event: {gioMay(item.first_window)} – {gioMay(item.last_window)}
+                </div>
+                <div className="mt-1 text-xs text-slate-500">
+                  Batch ghi lúc {gioMay(item.last_scored_at)}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Khung>
+
       <Khung title="Sự kiện theo thời gian" loi={err.timeline}>
         {tl.length === 0 ? (
           <p className="py-8 text-center text-xs text-slate-500">Không có sự kiện trong khoảng này.</p>

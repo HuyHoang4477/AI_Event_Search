@@ -36,6 +36,14 @@ dev = [
     "pytest-asyncio>=0.24",
     "pytest-cov>=7.1.0",
 ]
+ml = [
+    "joblib>=1.6.0",
+    "lightgbm>=4.7.0",
+    "polars>=2.2.0",
+    "scikit-learn==1.6.1",
+    "scipy>=1.18.1",
+    "xgboost>=3.4.1",
+]
 [tool.pytest.ini_options]
 # Them thu muc goc vao duong dan import de `from app...` chay duoc trong test
 # ma khong can cai package hay dat PYTHONPATH thu cong.

@@ -1,0 +1,24 @@
+{
+    "domain": "network",
+    "model_class": "LightGBM",
+    "model_version": "v2.0.0",
+    "features": [
+        "connection_count",
+        "unique_dst_ports",
+        "connections_per_second",
+        "failed_connection_ratio",
+        "total_source_bytes",
+        "total_destination_bytes",
+        "avg_source_bytes",
+        "std_source_bytes",
+        "mean_duration",
+        "std_duration",
+        "dst_port_diversity",
+        "dominant_dst_port"
+    ],
+    "decision_threshold": 0.525,
+    "schema_version": "v1.0.0",
+    "extra_config": {
+        "window_size_seconds": 30
+    }
+}

@@ -1,0 +1,60 @@
+{
+  "domain": "network",
+  "model_class": "LightGBM",
+  "model_version": "v2.1.0-shadow",
+  "artifact_status": "experimental_shadow_only",
+  "artifact_sha256": "df09c9bc2d13b562a5f735aa84b9ecc474d7eb624bf493944c1e6a5e4975d9b5",
+  "features": [
+    "connection_count",
+    "unique_dst_ports",
+    "connections_per_second",
+    "failed_connection_ratio",
+    "total_source_bytes",
+    "total_destination_bytes",
+    "avg_source_bytes",
+    "std_source_bytes",
+    "mean_duration",
+    "std_duration",
+    "dst_port_diversity",
+    "dominant_dst_port"
+  ],
+  "decision_threshold": 0.95,
+  "score_semantics": "positive-class probability; interpreted as attack score, not calibrated production probability",
+  "schema_version": "v1.0.0",
+  "feature_version": "net_win_v2.0",
+  "extra_config": {
+    "window_size_seconds": 30
+  },
+  "training_data": {
+    "path": "notebooks\\Unified_SOC_ML\\02_unified_events_parquet\\unified_network.parquet",
+    "events": 1200000,
+    "windows": 497587,
+    "attack_event_prevalence": 0.4,
+    "datasets": [
+      "UWF-ZeekData22",
+      "UWF-ZeekData24",
+      "UWF-ZeekDataFall22",
+      "UWF-ZeekDataFall24-2",
+      "UWF-ZeekDataSum25-1",
+      "UWF-ZeekDataSum25-2"
+    ],
+    "warning": "Source datasets were sampled to 40% attack events; not production prevalence."
+  },
+  "evaluation": {
+    "protocol": "leave-one-dataset-out with source-IP-disjoint train/validation",
+    "status": "failed_false_positive_gate",
+    "note": "Candidate is for shadow scoring only; it must not drive alerts or Security Agent decisions.",
+    "threshold_source": "0.95 from validation folds with target FPR <= 1%",
+    "observed_aggregate_test_fpr": 0.040866998701008024,
+    "observed_fold_test_fpr_range": [
+      0.00010549079592805528,
+      0.1318
+    ]
+  },
+  "library_versions": {
+    "scikit_learn": "1.6.1",
+    "lightgbm": "4.7.0",
+    "joblib": "1.6.0"
+  },
+  "fit_seconds": 4.74951910006348
+}

@@ -18,6 +18,7 @@ import {
 } from "recharts";
 
 import { dashOverview, me } from "@/lib/api/chat";
+import { exportSummaryAndDownload } from "@/lib/api/reports";
 import { docDash, luuDash } from "@/lib/dash-cache";
 
 /**
@@ -531,6 +532,21 @@ export default function DashboardPage() {
   const [nguonChon, setNguonChon] = useState("");
   const [anHeThong, setAnHeThong] = useState(true);
   const [moTinHieu, setMoTinHieu] = useState(null);   // technique_id đang xem chi tiết
+  const [xuatPdf, setXuatPdf] = useState(false);
+
+  async function taiBaoCaoTongQuan() {
+    setXuatPdf(true);
+    try {
+      await exportSummaryAndDownload({
+        hours: gio,
+        source: nguonChon,
+        hideSystem: anHeThong,
+        format: "pdf",
+      });
+    } finally {
+      setXuatPdf(false);
+    }
+  }
 
   // Người dùng hiện tại: chỉ để dựng khoá bản lưu (tenant + user), dùng chung
   // cache với app-shell nên không tốn thêm request.
@@ -634,6 +650,14 @@ export default function DashboardPage() {
           title="Khoảng thời gian được tính lùi từ sự kiện mới nhất, không phải từ giờ hiện tại."
         >
           {tong?.anchored_to && <span>Dữ liệu tới {gioMay(tong.anchored_to)}</span>}
+          <button
+            type="button"
+            onClick={taiBaoCaoTongQuan}
+            disabled={xuatPdf}
+            className="rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 font-medium text-teal-800 hover:bg-teal-100 disabled:opacity-50"
+          >
+            {xuatPdf ? "Đang xuất…" : "Xuất PDF"}
+          </button>
           <button
             type="button"
             onClick={() => ov.refetch()}

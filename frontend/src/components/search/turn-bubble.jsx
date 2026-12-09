@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { approveRun, drilldown, getRun, isTerminal, rejectRun } from "@/lib/api/chat";
+import { exportInvestigationAndDownload } from "@/lib/api/reports";
 import { AgentSteps } from "./agent-steps";
 import { ApprovalPanel } from "./approval-panel";
 import { AnswerPanel } from "./answer-panel";
@@ -66,6 +67,20 @@ export function TurnBubble({ initialRun, onFollowUp }) {
     mutationFn: (row) => drilldown(run.run_id, row),
     onSuccess: (data) => setDd(data)
   });
+
+  const [exportingFmt, setExportingFmt] = useState(null);
+  const [exportErr, setExportErr] = useState("");
+  async function xuatBaoCao(fmt) {
+    setExportErr("");
+    setExportingFmt(fmt);
+    try {
+      await exportInvestigationAndDownload({ runId: run.run_id, format: fmt });
+    } catch {
+      setExportErr("Không xuất được báo cáo. Kiểm tra kết nối máy chủ.");
+    } finally {
+      setExportingFmt(null);
+    }
+  }
 
   const running = ["planning", "executing", "analyzing"].includes(run.status);
   // Bước cuối ĐÃ XONG cho biết bước nào đang chạy: chart xong → đang viết câu
@@ -252,6 +267,29 @@ export function TurnBubble({ initialRun, onFollowUp }) {
           <div role="status" aria-live="polite" className="flex items-center gap-2 text-sm text-slate-500">
             <span className="h-2 w-2 animate-pulse rounded-full bg-teal-500" />
             {dangLam}
+          </div>
+        )}
+
+        {run.status === "done" && (
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <span className="text-[11px] font-medium text-slate-500">Xuất báo cáo:</span>
+            {["pdf", "md", "json"].map((fmt) => (
+              <button
+                key={fmt}
+                type="button"
+                disabled={Boolean(exportingFmt)}
+                onClick={() => xuatBaoCao(fmt)}
+                className={
+                  "rounded-lg border px-2.5 py-1 text-[11px] font-medium uppercase transition disabled:opacity-50 " +
+                  (fmt === "pdf"
+                    ? "border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-100"
+                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50")
+                }
+              >
+                {exportingFmt === fmt ? "Đang tạo…" : fmt}
+              </button>
+            ))}
+            {exportErr && <span className="text-[11px] text-rose-600">{exportErr}</span>}
           </div>
         )}
 

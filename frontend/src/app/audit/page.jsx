@@ -4,6 +4,7 @@ import { Fragment, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { listAudit } from "@/lib/api/chat";
+import { downloadAuditCsv } from "@/lib/api/reports";
 
 /**
  * Nhật ký kiểm toán — hạng mục giao nộp của đề tài.
@@ -22,7 +23,9 @@ const HANH_DONG = {
   approve: { nhan: "Duyệt", cls: "bg-emerald-50 text-emerald-700" },
   reject: { nhan: "Từ chối", cls: "bg-rose-50 text-rose-700" },
   drilldown: { nhan: "Đào sâu", cls: "bg-violet-50 text-violet-700" },
-  search: { nhan: "Tra cứu", cls: "bg-amber-50 text-amber-700" }
+  search: { nhan: "Tra cứu", cls: "bg-amber-50 text-amber-700" },
+  report_export: { nhan: "Xuất báo cáo", cls: "bg-indigo-50 text-indigo-700" },
+  report_download: { nhan: "Tải báo cáo", cls: "bg-sky-50 text-sky-700" }
 };
 
 function ChipHanhDong({ action }) {
@@ -62,6 +65,16 @@ function DoTre({ ms }) {
 export default function AuditPage() {
   const [moId, setMoId] = useState(null);
   const [loc, setLoc] = useState("");
+  const [exportingCsv, setExportingCsv] = useState(false);
+
+  async function xuatCsv() {
+    setExportingCsv(true);
+    try {
+      await downloadAuditCsv(loc || null, 1000);
+    } finally {
+      setExportingCsv(false);
+    }
+  }
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["audit", loc],
@@ -79,16 +92,26 @@ export default function AuditPage() {
             <strong>đã chuẩn hoá</strong> — đúng thứ cơ sở dữ liệu thực sự chạy.
           </p>
         </div>
-        <select
-          value={loc}
-          onChange={(e) => setLoc(e.target.value)}
-          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] text-slate-700 outline-none focus:border-teal-500"
-        >
-          <option value="">Mọi hành động</option>
-          {Object.entries(HANH_DONG).map(([k, v]) => (
-            <option key={k} value={k}>{v.nhan}</option>
-          ))}
-        </select>
+        <div className="flex items-center gap-2">
+          <select
+            value={loc}
+            onChange={(e) => setLoc(e.target.value)}
+            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] text-slate-700 outline-none focus:border-teal-500"
+          >
+            <option value="">Mọi hành động</option>
+            {Object.entries(HANH_DONG).map(([k, v]) => (
+              <option key={k} value={k}>{v.nhan}</option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={xuatCsv}
+            disabled={exportingCsv}
+            className="rounded-lg border border-teal-200 bg-teal-50 px-3 py-1.5 text-[11px] font-medium text-teal-800 hover:bg-teal-100 disabled:opacity-50"
+          >
+            {exportingCsv ? "Đang xuất…" : "Xuất CSV"}
+          </button>
+        </div>
       </div>
 
       {isError && (

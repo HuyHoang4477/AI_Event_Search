@@ -25,3 +25,7 @@ yarn.lock
 
 # Log mẫu tải từ elastic/integrations (Elastic License 2.0) — chỉ để kiểm cục bộ, không commit.
 datasets/raw/_vendor/
+
+# Playwright E2E artifacts
+frontend/playwright-report/
+frontend/test-results/

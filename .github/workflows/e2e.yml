@@ -1,0 +1,83 @@
+# Chạy Playwright E2E tự động khi mở PR vào main hoặc khi merge (push) vào main.
+# Dựng đủ stack (PostgreSQL + ClickHouse + Backend + Frontend) bằng Docker Compose
+# với AUTH_REQUIRED=false (chỉ cho môi trường test CI), sau đó chạy trình duyệt
+# Chromium thật kiểm thử toàn bộ luồng người dùng cốt lõi.
+name: e2e-playwright
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  playwright:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Chuẩn bị .env cho môi trường CI E2E
+        run: |
+          cp .env.example .env
+          echo "AUTH_REQUIRED=false" >> .env
+          echo "NEXT_PUBLIC_API_GATEWAY_URL=http://127.0.0.1:8000" >> .env
+
+      - name: Dựng toàn bộ stack (ClickHouse + Postgres + Backend + Frontend)
+        run: docker compose up -d --build postgres clickhouse backend frontend
+
+      - name: Chờ Backend và Frontend sẵn sàng
+        run: |
+          for ((i = 0; i < 60; i++)); do
+            if curl -fsS http://127.0.0.1:8000/api/health >/dev/null 2>&1 \
+               && curl -fsS http://127.0.0.1:5173/dashboard >/dev/null 2>&1; then
+              echo "Stack ready!"
+              exit 0
+            fi
+            sleep 5
+          done
+          docker compose logs --tail 80 backend frontend
+          exit 1
+
+      - name: Nạp dữ liệu mẫu cho E2E
+        run: |
+          docker compose exec -T backend uv run python -m app.data.migrate --fixture
+
+      - name: Cài dependencies frontend và trình duyệt Chromium Playwright
+        working-directory: frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+
+      - name: Chạy Playwright E2E tests
+        working-directory: frontend
+        env:
+          E2E_BASE_URL: http://127.0.0.1:5173
+        run: pnpm test:e2e
+
+      - name: Lưu Playwright report khi có lỗi
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: frontend/playwright-report/
+          retention-days: 7
+
+      - name: Dọn dẹp Docker Compose
+        if: always()
+        run: docker compose down -v

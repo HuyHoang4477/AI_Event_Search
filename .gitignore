@@ -29,3 +29,6 @@ datasets/raw/_vendor/
 # Playwright E2E artifacts
 frontend/playwright-report/
 frontend/test-results/
+
+# Local dev LLM prompt debug logs
+app/.debug_logs/

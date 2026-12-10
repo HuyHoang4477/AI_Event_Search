@@ -24,6 +24,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
+from app.llm.prompt_log import log_llm_turn
 from app.llm.usage import record_usage
 from app.llm.base import (BaseProvider, LLMResult, LLMUnavailable, Message,
                           StructuredMode, ToolCallResult, ToolInvocation,
@@ -75,18 +76,34 @@ class OpenAICompatProvider(BaseProvider):
     def _chat(self, messages: list[Message], temperature: float,
               max_tokens: int, **kw) -> tuple[Any, int]:
         t0 = time.perf_counter()
+        dumped = [m.model_dump() for m in messages]
+        tools_arg = kw.get("tools")
+        extra_arg = {k: v for k, v in kw.items() if k != "tools"}
         try:
             r = self._client.chat.completions.create(
                 model=self.model,
-                messages=[m.model_dump() for m in messages],
+                messages=dumped,
                 temperature=temperature, max_tokens=max_tokens, **kw)
         except Exception as e:  # noqa: BLE001
+            ms = int((time.perf_counter() - t0) * 1000)
             record_usage(None, None)
+            log_llm_turn(
+                provider=self.name, model=self.model, messages=dumped,
+                tools=tools_arg, extra_params=extra_arg,
+                latency_ms=ms, error=f"{type(e).__name__}: {str(e)[:200]}",
+            )
             raise LLMUnavailable(f"{type(e).__name__}: {str(e)[:200]}") from None
+        ms = int((time.perf_counter() - t0) * 1000)
         usage = getattr(r, "usage", None)
-        record_usage(getattr(usage, "prompt_tokens", None),
-                     getattr(usage, "completion_tokens", None))
-        return r, int((time.perf_counter() - t0) * 1000)
+        p_tok = getattr(usage, "prompt_tokens", None)
+        c_tok = getattr(usage, "completion_tokens", None)
+        record_usage(p_tok, c_tok)
+        log_llm_turn(
+            provider=self.name, model=self.model, messages=dumped,
+            tools=tools_arg, extra_params=extra_arg,
+            prompt_tokens=p_tok, completion_tokens=c_tok, latency_ms=ms,
+        )
+        return r, ms
 
     def _result(self, r: Any, ms: int, mode: StructuredMode | None,
                 text: str | None = None) -> LLMResult:
@@ -200,16 +217,32 @@ class AnthropicProvider(BaseProvider):
     def _send(self, messages: list[Message], temperature: float,
               max_tokens: int, **kw) -> tuple[Any, int]:
         sys_text, turns = self._split(messages)
+        dumped = [m.model_dump() for m in messages]
+        tools_arg = kw.get("tools")
+        extra_arg = {k: v for k, v in kw.items() if k != "tools"}
         t0 = time.perf_counter()
         try:
             r = self._client.messages.create(
                 model=self.model, system=sys_text or None, messages=turns,
                 temperature=temperature, max_tokens=max_tokens, **kw)
         except Exception as e:  # noqa: BLE001
+            ms = int((time.perf_counter() - t0) * 1000)
             record_usage(None, None)
+            log_llm_turn(
+                provider=self.name, model=self.model, messages=dumped,
+                tools=tools_arg, extra_params=extra_arg,
+                latency_ms=ms, error=f"{type(e).__name__}: {str(e)[:200]}",
+            )
             raise LLMUnavailable(f"{type(e).__name__}: {str(e)[:200]}") from None
-        record_usage(*self._usage(r))
-        return r, int((time.perf_counter() - t0) * 1000)
+        ms = int((time.perf_counter() - t0) * 1000)
+        p_tok, c_tok = self._usage(r)
+        record_usage(p_tok, c_tok)
+        log_llm_turn(
+            provider=self.name, model=self.model, messages=dumped,
+            tools=tools_arg, extra_params=extra_arg,
+            prompt_tokens=p_tok, completion_tokens=c_tok, latency_ms=ms,
+        )
+        return r, ms
 
     def _usage(self, r: Any) -> tuple[int | None, int | None]:
         u = getattr(r, "usage", None)

@@ -149,9 +149,9 @@ CREATE TABLE IF NOT EXISTS chat_sessions (
     tenant_id   TEXT   NOT NULL REFERENCES tenants(id),
     user_id     BIGINT NOT NULL REFERENCES users(id),
     title       TEXT   NOT NULL DEFAULT '',
-    -- Ngữ cảnh mang theo giữa các lượt: 5 lượt gần nhất, tối đa 3 dòng kết quả
-    -- mỗi lượt, danh sách thực thể đã nhắc tới. CHỈ được dựng từ số liệu đã
-    -- tổng hợp — có test khẳng định kích thước dưới 8KB và không chứa cột
+    -- Ngữ cảnh mang theo giữa các lượt: 3 lượt gần nhất, tối đa 2 dòng kết quả
+    -- mỗi lượt và 8 thực thể mỗi loại. CHỈ dựng từ số liệu đã tổng hợp; ứng dụng
+    -- giới hạn toàn bộ ngữ cảnh ở 3KB và không chứa cột
     -- message hay raw_source. Không có trần thì đa lượt thành đường rò rỉ chậm.
     context_json JSONB NOT NULL DEFAULT '{}'::jsonb,
     turn_count   INT   NOT NULL DEFAULT 0,

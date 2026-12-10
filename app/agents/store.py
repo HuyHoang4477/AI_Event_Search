@@ -32,7 +32,7 @@ def save_run(s: RunState) -> None:
                               approved_by, approved_at, edited_sql, reject_reason,
                               result_json, chart_json, assessment_json,
                               context_used, evidence_verification,
-                              clarification_sugg, llm_calls, token_usage, answer_json,
+                              clarification_sugg, llm_calls, token_usage, answer_json, source_systems,
                               llm_provider, llm_model, error, updated_at)
             VALUES (%(id)s, %(session_id)s, %(tenant_id)s, %(parent)s,
                     %(turn)s, %(prompt)s, %(lang)s, %(status)s,
@@ -41,7 +41,7 @@ def save_run(s: RunState) -> None:
                     %(approved_by)s, %(approved_at)s, %(edited)s, %(reject)s,
                     %(result)s, %(chart)s, %(assessment)s,
                     %(ctx_used)s, %(evidence)s, %(sugg)s, %(llm_calls)s, %(usage)s,
-                    %(answer)s, %(provider)s, %(model)s, %(error)s, now())
+                    %(answer)s, %(sources)s, %(provider)s, %(model)s, %(error)s, now())
             ON CONFLICT (id) DO UPDATE SET
                 status          = EXCLUDED.status,
                 ir_json         = EXCLUDED.ir_json,
@@ -62,6 +62,7 @@ def save_run(s: RunState) -> None:
                 llm_calls       = EXCLUDED.llm_calls,
                 token_usage     = EXCLUDED.token_usage,
                 answer_json     = EXCLUDED.answer_json,
+                source_systems  = EXCLUDED.source_systems,
                 error          = EXCLUDED.error,
                 updated_at      = now()
             """,
@@ -81,7 +82,7 @@ def save_run(s: RunState) -> None:
              "sugg": _j(s.clarification_suggestions or None),
              "llm_calls": s.llm_calls,
              "usage": _j(s.token_usage.model_dump() if s.token_usage else None),
-             "answer": _j(s.answer),
+             "answer": _j(s.answer), "sources": _j(s.source_systems),
              "provider": s.llm_provider, "model": s.llm_model,
              "error": s.error})
 
@@ -128,6 +129,7 @@ def load_run(run_id: str, tenant_id: str) -> RunState | None:
         tenant_id=row["tenant_id"],
         parent_run_id=str(row["parent_run_id"]) if row["parent_run_id"] else None,
         turn_index=row["turn_index"], prompt=row["prompt"],
+        source_systems=row.get("source_systems") or [],
         language=row["language"], status=RunStatus(row["status"]),
         ir=row["ir_json"], sql=row["sql_generated"] or "",
         guardrail=row["guardrail_json"], plan_attempts=row["plan_attempts"],
@@ -179,6 +181,14 @@ def get_session_context(session_id: str, tenant_id: str) -> dict[str, Any]:
             "WHERE id = %s AND tenant_id = %s",
             (session_id, tenant_id)).fetchone()
     return dict(row) if row else {"context_json": {}, "turn_count": 0}
+
+
+def user_owns_session(session_id: str, tenant_id: str, user_id: int) -> bool:
+    with connection() as conn:
+        row = conn.execute(
+            "SELECT 1 FROM chat_sessions WHERE id = %s AND tenant_id = %s AND user_id = %s",
+            (session_id, tenant_id, user_id)).fetchone()
+    return row is not None
 
 
 def save_session_context(session_id: str, tenant_id: str,

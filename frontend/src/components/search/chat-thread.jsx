@@ -148,17 +148,9 @@ export function ChatThread() {
     mutationFn: (id) => getSession(id),
     onSuccess: (data, id) => {
       setSessionId(id);
-      setTurns(
-        (data.turns ?? []).map((t) => ({
-          run_id: t.run_id,
-          session_id: id,
-          turn_index: t.turn_index,
-          prompt: t.prompt,
-          status: t.status,
-          steps: [],
-          tool_calls: []
-        }))
-      );
+      setTurns((data.turns ?? []).map((t) => ({ ...t, session_id: id })));
+      const latest = data.turns?.at(-1);
+      if (latest?.source_systems) setNguon(latest.source_systems);
       setMoLichSu(false);
       setFallback(null);
     }

@@ -137,7 +137,7 @@ def narrate(provider: LLMProvider, *, prompt: str,
                               # Mô hình suy luận (deepseek-flash...) tính cả
                               # phần "nghĩ" vào max_tokens: 1400 từng làm JSON
                               # bị cắt giữa chừng (finish_reason=length).
-                              temperature=0.2, max_tokens=4096, max_attempts=3)
+                              temperature=0.2, max_tokens=4096, max_attempts=2)
     n: Narration = res.parsed
     return NarrationResult(
         narration=n,

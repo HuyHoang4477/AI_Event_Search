@@ -6,10 +6,10 @@ nhiều lượt mà không ai để ý. Cứ mỗi lượt thêm một ít, sau 
 
 Nên mọi chiều đều có trần CỨNG:
 
-    tối đa 5 lượt gần nhất
-    tối đa 3 dòng kết quả mỗi lượt
-    tối đa 20 thực thể mỗi loại
-    tối đa 8.000 byte toàn bộ ngữ cảnh
+    tối đa 3 lượt gần nhất
+    tối đa 2 dòng kết quả mỗi lượt
+    tối đa 8 thực thể mỗi loại
+    tối đa 3.000 byte toàn bộ ngữ cảnh
 
 Và ngữ cảnh CHỈ được dựng từ `AggregateResult` đã kiểm chứng. Kết quả của
 đường xem log thô (`/api/events/search`) không bao giờ đi vào đây — nó là một

@@ -132,15 +132,22 @@ def chat(req: ChatRequest, user: CurrentUser = Depends(current_user),
                          title=req.prompt[:80])
 
     sess = store.get_session_context(session_id, user.tenant_id)
-    g.session_context = sess.get("context_json") or {}
     g.source_systems = _validate_sources(req.source_systems, user.tenant_id)
-    g.now = data_max_timestamp(user.tenant_id, host=g.ch_host, port=g.ch_port)
+    g.session_context = sess.get("context_json") or {}
+    # Không mang entities/findings từ câu hỏi chạy trên scope khác vào lượt này.
+    prior_scope = g.session_context.get("source_systems", [])
+    if sorted(prior_scope or []) != sorted(g.source_systems):
+        g.session_context = {}
+        sess["context_json"] = {}
+    g.now = data_max_timestamp(user.tenant_id, source_systems=g.source_systems,
+                               host=g.ch_host, port=g.ch_port)
 
     turn = store.next_turn_index(session_id, user.tenant_id)
     parent = None
     if turn > 1:
         runs = store.list_runs(session_id, user.tenant_id)
-        prev = [r for r in runs if r["status"] == "needs_clarification"]
+        prev = ([r for r in runs if r["status"] == "needs_clarification"]
+                if sorted(prior_scope or []) == sorted(g.source_systems) else [])
         if prev:
             # Lượt này trả lời câu hỏi làm rõ của lượt trước (mục 8B.5).
             parent = str(prev[-1]["id"])
@@ -148,7 +155,7 @@ def chat(req: ChatRequest, user: CurrentUser = Depends(current_user),
     state = RunState(session_id=session_id, tenant_id=user.tenant_id,
                      user_id=user.user_id, prompt=req.prompt,
                      language=req.language, turn_index=turn,
-                     parent_run_id=parent)
+                     parent_run_id=parent, source_systems=g.source_systems)
     g.save = store.save_run
     state = run_graph(state, g)
     log.info("investigation.plan_complete run=%s status=%s attempts=%d "
@@ -196,9 +203,13 @@ def approve_run(run_id: str, req: ApproveRequest, bg: BackgroundTasks,
              run_id, bool(req.edited_sql))
 
     g.save = store.save_run
-    g.now = data_max_timestamp(user.tenant_id, host=g.ch_host, port=g.ch_port)
+    g.source_systems = s.source_systems
+    g.now = data_max_timestamp(user.tenant_id, source_systems=s.source_systems,
+                               host=g.ch_host, port=g.ch_port)
     sess = store.get_session_context(s.session_id, user.tenant_id)
     g.session_context = sess.get("context_json") or {}
+    if sorted(g.session_context.get("source_systems", []) or []) != sorted(s.source_systems):
+        g.session_context = {}
 
     # Trả 202 ngay, chạy nền. Frontend chuyển sang hỏi lại GET /api/runs/{id}.
     #
@@ -274,6 +285,8 @@ def list_sessions(limit: int = 30,
 @router.get("/sessions/{session_id}")
 def get_session(session_id: str,
                 user: CurrentUser = Depends(current_user)) -> dict:
+    if not store.user_owns_session(session_id, user.tenant_id, user.user_id):
+        raise HTTPException(404, "không có phiên này")
     runs = store.list_runs(session_id, user.tenant_id)
     if not runs:
         raise HTTPException(404, "không có phiên này")
@@ -281,9 +294,8 @@ def get_session(session_id: str,
     return {
         "session_id": session_id,
         "turn_count": sess.get("turn_count", 0),
-        "turns": [{"run_id": str(r["id"]), "turn_index": r["turn_index"],
-                   "prompt": r["prompt"], "status": r["status"],
-                   "created_at": r["created_at"].isoformat()} for r in runs],
+        "turns": [store.load_run(str(r["id"]), user.tenant_id).public()
+                  for r in runs],
         # Chỉ trả phần TÓM TẮT ngữ cảnh, không trả nguyên khối: nó chứa dữ liệu
         # của các lượt trước và không cần lộ hết ra giao diện.
         "context_summary": {
@@ -348,6 +360,10 @@ def _finish_turn(state: RunState, sess: dict, g: GraphContext) -> None:
     """
     if state.status not in {RunStatus.DONE, RunStatus.NEEDS_CLARIFICATION}:
         return
-    ctx = ctxmod.update_context(sess.get("context_json") or {}, state, g.cfg)
+    previous = sess.get("context_json") or {}
+    if sorted(previous.get("source_systems", []) or []) != sorted(state.source_systems):
+        previous = {}
+    ctx = ctxmod.update_context(previous, state, g.cfg)
+    ctx["source_systems"] = state.source_systems
     store.save_session_context(state.session_id, state.tenant_id, ctx,
                                state.turn_index)

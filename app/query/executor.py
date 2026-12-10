@@ -181,7 +181,8 @@ def invalidate_now_cache(tenant: str | None = None) -> None:
             log.warning("executor.hook_failed hook=%s", getattr(fn, "__name__", fn))
 
 
-def data_max_timestamp(tenant: str, *, host: str | None = None,
+def data_max_timestamp(tenant: str, *, source_systems: list[str] | None = None,
+                       host: str | None = None,
                        port: int | None = None) -> dt.datetime:
     """Sự kiện mới nhất trong bảng — dùng làm "bây giờ" (mục 4.4).
 
@@ -190,14 +191,21 @@ def data_max_timestamp(tenant: str, *, host: str | None = None,
 
     Có bộ đệm 30 giây theo khách hàng: `max(timestamp)` quét cả bảng (khoá sắp
     xếp bắt đầu bằng event_category) và từng được gọi ở MỖI request chat, MỖI
-    lần duyệt và 5 lần mỗi lần mở dashboard. Nạp dữ liệu mới thì xoá đệm.
+    lần duyệt và 5 lần mỗi lần mở dashboard. Đệm tách theo nguồn được chọn;
+    nạp dữ liệu mới thì xoá đệm.
     """
-    key = (tenant, host, port)
+    sources = tuple(sorted(set(source_systems or [])))
+    key = (tenant, sources, host, port)
     hit = _now_cache.get(key)
     if hit and time.monotonic() - hit[0] < _NOW_TTL:
         return hit[1]
     user, password = settings.clickhouse_ai_credentials(tenant)
-    res, _ = _run("SELECT max(timestamp) FROM soc.soc_unified_events",
+    where = ""
+    if sources:
+        literals = ", ".join("'" + x.replace(chr(92), chr(92) * 2).replace("'", chr(92) + "'") + "'"
+                              for x in sources)
+        where = f" WHERE source_system IN ({literals})"
+    res, _ = _run("SELECT max(timestamp) FROM soc.soc_unified_events" + where,
                   user, password, host, port)
     v = res.result_rows[0][0] if res.result_rows else None
     if v is None:

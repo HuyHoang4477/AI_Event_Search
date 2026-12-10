@@ -115,18 +115,6 @@ SELECT source_system,
        uniqExactIf(destination_port, destination_port > 0)   AS so_cong_dich
 FROM soc.soc_unified_events {w}
 GROUP BY source_system ORDER BY so_su_kien DESC LIMIT 10""")
-        p.breakdown = run(f"""
-SELECT source_system, event_category, event_action, event_outcome,
-       count() AS so_su_kien
-FROM soc.soc_unified_events {w}
-GROUP BY source_system, event_category, event_action, event_outcome
-ORDER BY so_su_kien DESC LIMIT 25""")
-        p.ports = run(f"""
-SELECT source_system, network_transport, destination_port,
-       count() AS so_su_kien
-FROM soc.soc_unified_events {w + (' AND' if w else 'WHERE')} destination_port > 0
-GROUP BY source_system, network_transport, destination_port
-ORDER BY so_su_kien DESC LIMIT 10""")
         # Nguồn này CÓ loại thông tin nào — để gợi ý câu hỏi trả lời được, và
         # để lời diễn giải nói đúng "log này dùng để điều tra gì".
         p.features = run(f"""

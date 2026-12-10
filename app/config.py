@@ -177,14 +177,14 @@ class Settings(BaseSettings):
     llm_rate_user_per_day: int = Field(default=300, ge=1)
     llm_rate_tenant_per_day: int = Field(default=3000, ge=1)
 
-    chat_max_turns_in_context: int = 5
-    chat_max_rows_per_turn: int = 3
-    chat_max_entities_per_type: int = 20
-    chat_max_context_bytes: int = 8000
+    chat_max_turns_in_context: int = 3
+    chat_max_rows_per_turn: int = 2
+    chat_max_entities_per_type: int = 8
+    chat_max_context_bytes: int = 3000
 
     # ── Vòng lặp công cụ (mục 7) ────────────────────────────────────
-    data_agent_max_tool_calls: int = 5
-    security_agent_max_tool_calls: int = 8
+    data_agent_max_tool_calls: int = 2
+    security_agent_max_tool_calls: int = 2
 
     # ── LLM (mục 6) ─────────────────────────────────────────────────
     llm_provider: str = "openai_compat"

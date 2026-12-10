@@ -59,9 +59,9 @@ def test_registry_phat_hien_cong_cu_bi_cam():
         reg.assert_read_only()
 
 
-def test_du_8_cong_cu_va_2_cong_cu_ket_thuc():
+def test_nam_cong_cu_mac_dinh_va_hai_cong_cu_ket_thuc():
     reg = build_data_registry()
-    assert len(reg.names()) == 8, reg.names()
+    assert len(reg.names()) == 5, reg.names()
     assert reg.terminal_names() == {"submit_query", "ask_clarification"}
 
 
@@ -82,33 +82,6 @@ def test_moi_cong_cu_co_mo_ta_va_vi_du():
 # ══════════════════════════════════════════════════════════════════════
 # Công cụ chạy không cần cơ sở dữ liệu
 # ══════════════════════════════════════════════════════════════════════
-
-def test_list_columns_loc_theo_vai_tro():
-    reg = build_data_registry()
-    t = reg.get("list_columns")
-    args, err = validate_args(t, {"table": "soc_unified_events",
-                                  "role": "measure"})
-    assert args is not None, err
-    r = t.run(args, ctx())
-    assert r.ok and "measure" in r.content
-
-
-def test_describe_column_goi_y_cot_gan_dung_khi_go_sai():
-    reg = build_data_registry()
-    t = reg.get("describe_column")
-    args, _ = validate_args(t, {"column": "src_ip"})
-    r = t.run(args, ctx())
-    assert not r.ok
-    assert "source_ip" in r.content
-
-
-def test_describe_column_canh_bao_cot_van_ban():
-    reg = build_data_registry()
-    t = reg.get("describe_column")
-    args, _ = validate_args(t, {"column": "message"})
-    r = t.run(args, ctx())
-    assert r.ok and "CHỈ lọc" in r.content
-
 
 def test_get_distinct_values_tu_choi_cot_van_ban_va_dinh_danh():
     """Công cụ gần nhất với việc lộ dữ liệu, nên có hàng rào riêng."""
@@ -196,13 +169,13 @@ def test_che_do_goi_cong_cu_that_thi_nhac_lai_danh_sach_khi_ten_la():
     out = run_agent_loop(p, reg, [], ctx(), max_tool_calls=5)
     assert out.status == "clarify"
     nhac = [m for m in out.messages if "Không có công cụ" in m.content]
-    assert nhac and "list_columns" in nhac[0].content
+    assert nhac and "get_time_bounds" in nhac[0].content
 
 
 def test_sai_tham_so_la_luot_sua_khong_phai_ngoai_le():
     reg = build_data_registry()
     p = FakeProvider([
-        _call("describe_column", khong_ton_tai=1),   # thiếu 'column'
+        _call("get_distinct_values"),  # thiếu column
         _call("ask_clarification", question="?"),
     ])
     out = run_agent_loop(p, reg, [], ctx(), max_tool_calls=5)
@@ -212,7 +185,7 @@ def test_sai_tham_so_la_luot_sua_khong_phai_ngoai_le():
 
 def test_can_ngan_sach_thi_ep_ket_thuc_chu_khong_bo_cuoc_im_lang():
     reg = build_data_registry()
-    p = FakeProvider([_call("list_columns")] * 3
+    p = FakeProvider([_call("get_distinct_values", column="event_category")] * 3
                      + [_call("ask_clarification", question="hết lượt rồi")])
     out = run_agent_loop(p, reg, [], ctx(), max_tool_calls=3)
     assert out.status == "clarify", out.status
@@ -222,7 +195,7 @@ def test_can_ngan_sach_thi_ep_ket_thuc_chu_khong_bo_cuoc_im_lang():
 
 def test_khong_ket_thuc_duoc_thi_bao_ro_ly_do():
     reg = build_data_registry()
-    p = FakeProvider([_call("list_columns")] * 5)
+    p = FakeProvider([_call("get_distinct_values", column="event_category")] * 5)
     out = run_agent_loop(p, reg, [], ctx(), max_tool_calls=3)
     assert out.status == "budget"
     assert "không kết thúc được" in out.text
@@ -231,12 +204,12 @@ def test_khong_ket_thuc_duoc_thi_bao_ro_ly_do():
 def test_moi_luot_deu_duoc_ghi_lai():
     """Nhật ký này nuôi màn hình 'tác tử đang suy nghĩ' của giao diện."""
     reg = build_data_registry()
-    p = FakeProvider([_call("list_columns"),
-                      _call("describe_column", column="source_ip"),
+    p = FakeProvider([_call("get_distinct_values", column="event_category"),
+                      _call("get_distinct_values", column="event_outcome"),
                       _call("ask_clarification", question="?")])
     out = run_agent_loop(p, reg, [], ctx(), max_tool_calls=5)
     assert [c.tool_name for c in out.calls] == [
-        "list_columns", "describe_column", "ask_clarification"]
+        "get_distinct_values", "get_distinct_values", "ask_clarification"]
     assert all(c.seq > 0 for c in out.calls)
 
 
@@ -248,7 +221,7 @@ def test_che_do_gia_lap_them_huong_dan_vao_prompt():
     out = run_agent_loop(p, reg, [], ctx(), max_tool_calls=3)
     huong_dan = [m for m in out.messages if "công cụ" in m.content]
     assert huong_dan
-    assert "preview_query" in huong_dan[0].content
+    assert "get_time_bounds" in huong_dan[0].content
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -300,16 +273,11 @@ GOOD_IR = {
 def test_data_agent_dung_cong_cu_roi_nop_phieu():
     from app.agents.data_agent import plan
 
-    p = FakeProvider([
-        _call("get_time_bounds", table="soc_unified_events"),
-        _call("preview_query", ir=GOOD_IR),
-        _call("submit_query", ir=GOOD_IR),
-    ])
+    p = FakeProvider([_call("submit_query", ir=GOOD_IR)])
     r = plan("IP nào đăng nhập hỏng nhiều nhất?", p, tenant="acme", now=NOW,
              cat=CAT, cfg=Settings(), ch_port=18456)
     assert r.status == "ready", r.error
-    assert [c.tool_name for c in r.tool_calls] == [
-        "get_time_bounds", "preview_query", "submit_query"]
+    assert [c.tool_name for c in r.tool_calls] == ["submit_query"]
     assert "tenant_id = 'acme'" in r.sql, "bộ dịch phải tự chèn bộ lọc khách hàng"
     assert "bucket BETWEEN" in r.sql, "bộ dịch phải tự chèn ràng buộc thời gian"
     assert all(c["verdict"] == "pass" for c in r.guardrail.checks)
@@ -328,17 +296,3 @@ def test_data_agent_chan_cung_khi_gom_nhom_theo_cot_van_ban():
              cfg=Settings(), ch_port=18456)
     assert r.status == "failed"
     assert "TEXT_DIMENSION" in r.error
-
-
-@needs_ch
-def test_preview_query_bao_khi_khong_co_dong_nao():
-    """Công cụ đáng giá nhất: tác tử tự biết bộ lọc sai trước khi nộp."""
-    reg = build_data_registry()
-    t = reg.get("preview_query")
-    ir = {**GOOD_IR,
-          "filters": [{"field": "source_ip", "op": "eq", "value": "1.2.3.4"}]}
-    args, err = validate_args(t, {"ir": ir})
-    assert args is not None, err
-    r = t.run(args, ctx())
-    assert r.ok
-    assert "0 dòng" in r.content and "CẢNH BÁO" in r.content

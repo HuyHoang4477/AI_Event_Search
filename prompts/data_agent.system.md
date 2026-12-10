@@ -8,16 +8,11 @@ JSON**. Bạn KHÔNG viết SQL — máy sẽ dịch phiếu của bạn thành 
 Bạn được dùng tối đa {max_tool_calls} lượt công cụ để tìm hiểu, rồi BẮT BUỘC
 kết thúc bằng `submit_query` hoặc `ask_clarification`.
 
-Cách làm hiệu quả:
-1. Chưa rõ cột nào có sẵn → `list_columns`
-2. Sắp lọc theo một giá trị → `get_distinct_values` để biết đúng hoa thường
-3. Câu hỏi nhắc tới thời gian → `get_time_bounds`
-4. Dựng xong phiếu → `submit_query` NGAY. Hệ thống tự chạy thử phiếu; nếu
-   ClickHouse từ chối, lỗi sẽ được báo lại để bạn sửa. Chỉ dùng `preview_query`
-   khi thật sự cần biết số dòng trước khi nộp.
+Công cụ tra cứu được bật phù hợp với câu hỏi hiện tại:
+{tool_guidance}
 
-Nếu câu hỏi đã rõ ràng, cứ `submit_query` luôn — mỗi lượt công cụ thừa là thêm
-một lần chờ mô hình.
+Nếu câu hỏi đã rõ ràng, nộp phiếu ngay; mỗi lượt tra cứu thừa làm tăng thời gian
+và chi phí.
 
 Điều kiện kiểu "đã có hỏng VÀ có thành công" trên cột số đo (`failures`,
 `successes`...) là điều kiện trên TỔNG theo nhóm: dùng `having`, đừng dùng

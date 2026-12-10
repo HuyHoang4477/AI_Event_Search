@@ -68,6 +68,8 @@ class RunState(BaseModel):
     # Chat đa lượt
     turn_index: int = 1
     parent_run_id: str | None = None
+    # Dataset được chuyên viên chọn cho chính lượt này; [] nghĩa là tất cả.
+    source_systems: list[str] = Field(default_factory=list)
 
     prompt: str
     language: str = "vi"
@@ -139,6 +141,7 @@ class RunState(BaseModel):
             "session_id": self.session_id,
             "turn_index": self.turn_index,
             "parent_run_id": self.parent_run_id,
+            "source_systems": self.source_systems,
             "status": self.status.value,
             "prompt": self.prompt,
             "plan": {"ir": self.ir} if self.ir else None,

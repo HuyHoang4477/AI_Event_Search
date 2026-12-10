@@ -280,10 +280,10 @@ def test_ngu_canh_khong_bao_gio_chua_cot_van_ban():
     assert '"message"' not in blob
 
 
-def test_chi_giu_toi_da_3_dong_moi_luot():
+def test_chi_giu_toi_da_2_dong_moi_luot():
     ctx = ctxmod.update_context({}, _fake_done_turn(1), CFG)
     rows = ctx["turns"][0]["top_rows"]
-    assert len(rows) == 3, "dòng thứ 4 phải bị cắt"
+    assert len(rows) == 2, "các dòng vượt giới hạn phải bị cắt"
     assert ctx["turns"][0]["result_shape"]["row_count"] == 4, \
         "nhưng SỐ LƯỢNG thật vẫn phải nêu"
 

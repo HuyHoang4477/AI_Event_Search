@@ -272,3 +272,14 @@ def test_loc_theo_cot_van_ban_van_duoc_phep():
     r = validate_ir(ir(filters=[{"field": "message", "op": "contains",
                                  "value": "sudo"}]), CAT)
     assert r.passed, [str(v) for v in r.violations]
+
+def test_l3_chap_nhan_countif_clickhouse():
+    sql = (
+        "SELECT source_ip, count() AS total, "
+        "countIf(network_connection_state = 'S0') AS unanswered_s0 "
+        "FROM soc.soc_unified_events "
+        "WHERE timestamp >= now() - INTERVAL 1 DAY "
+        "GROUP BY source_ip HAVING count() >= 5 LIMIT 50"
+    )
+    rep = assert_aggregate_only(sql, CAT, TABLE)
+    assert not rep.violations, rep.violations

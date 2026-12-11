@@ -393,8 +393,8 @@ def _has_time_bound(root: exp.Expression) -> bool:
 def _is_aggregate(node: exp.Expression) -> bool:
     if isinstance(node, AGG_NODES):
         return True
-    if isinstance(node, _ANON_TYPES):
-        return _func_name(node) in AGG_FUNC_NAMES
+    if isinstance(node, (exp.Func, *_ANON_TYPES)) and _func_name(node) in AGG_FUNC_NAMES:
+        return True
     if isinstance(node, exp.Quantile):
         return True
     # Biểu thức bọc quanh một aggregate vẫn tính là aggregate:

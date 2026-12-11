@@ -13,17 +13,35 @@ param(
     [string]$Token = "",
     [string]$Code = "",
     [string]$Backfill = "24h",
+    [string]$Source = "winsec_logon",
     [switch]$Uninstall
 )
 
-$TaskName = "AES Collector"
 $AppDir   = Join-Path $env:ProgramFiles "AESCollector"
 $PyDir    = Join-Path $AppDir "python"
 $PyExe    = Join-Path $PyDir "python.exe"
 $DataDir  = Join-Path $env:ProgramData "AESCollector"
-$ConfFile = Join-Path $DataDir "collector.env"
-$StateDir = Join-Path $DataDir "state"
-$LogFile  = Join-Path $DataDir "logs\agent.log"
+
+switch ($Source) {
+    "winsec_logon" {
+        $TaskName = "AES Collector"
+        $ConfFile = Join-Path $DataDir "collector.env"
+        $StateDir = Join-Path $DataDir "state"
+        $LogFile  = Join-Path $DataDir "logs\agent.log"
+        $TaskDesc = "AI Event Search: gửi log đăng nhập Windows về máy chủ"
+    }
+    "win_network" {
+        $TaskName = "AES Collector Network"
+        $ConfFile = Join-Path $DataDir "win_network.env"
+        $StateDir = Join-Path $DataDir "state-network"
+        $LogFile  = Join-Path $DataDir "logs\agent-network.log"
+        $TaskDesc = "AI Event Search: gửi log kết nối mạng Windows (5156/5157) về máy chủ"
+    }
+    default {
+        Write-Host "[LOI] -Source phải là winsec_logon hoặc win_network" -ForegroundColor Red
+        throw "AES_FAIL"
+    }
+}
 
 # Python bản nhúng (embeddable) chính thức của python.org; kiểm SHA-256 trước khi dùng.
 $PyVersion = "3.12.10"
@@ -110,10 +128,15 @@ function Main {
     }
 
     if ($Uninstall) {
-        Step "Gỡ collector"
+        Step "Gỡ collector ($TaskName)"
         if (Stop-Agent) { Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false }
-        Remove-Item -Recurse -Force $AppDir, $DataDir -ErrorAction SilentlyContinue
-        Ok "Đã gỡ. Máy này không còn gửi log."
+        Remove-Item -Force $ConfFile, $LogFile -ErrorAction SilentlyContinue
+        Remove-Item -Recurse -Force $StateDir -ErrorAction SilentlyContinue
+        $other = Get-ScheduledTask -TaskName "AES Collector*" -ErrorAction SilentlyContinue
+        if (-not $other) {
+            Remove-Item -Recurse -Force $AppDir, $DataDir -ErrorAction SilentlyContinue
+        }
+        Ok "Đã gỡ tác vụ $TaskName."
         return
     }
 
@@ -147,15 +170,24 @@ function Main {
     # Dùng SID để chạy đúng cả trên Windows tiếng Việt (tên nhóm khác nhau theo ngôn ngữ).
     & icacls $DataDir /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" | Out-Null
     if ($LASTEXITCODE -ne 0) { Fail "Không đặt được quyền cho $DataDir" }
-    @(
+    $envLines = @(
         "# Do install.ps1 tạo. Sửa xong: chạy lại lệnh cài hoặc khởi động lại máy",
         "AES_URL=$u",
         $(if ($t) { "AES_COLLECTOR_TOKEN=$t" } else { "# AES_COLLECTOR_TOKEN do bước đăng ký máy ghi vào" }),
-        "AES_SOURCE=winsec_logon",
+        "AES_SOURCE=$Source",
         "AES_STATE_DIR=$StateDir",
         "AES_LOG_FILE=$LogFile",
         "AES_BACKFILL=$Backfill"
-    ) | Set-Content -Path $ConfFile -Encoding UTF8
+    )
+    if ($Source -eq "win_network") {
+        $envLines += "AES_WIN_NET_SKIP_LOOPBACK=1"
+        $audit = (& auditpol /get /subcategory:"{0CCE9226-69AE-11D9-BED3-505054503030}" 2>&1) -join " "
+        if ($audit -match "No Auditing") {
+            Write-Host "[CANH BAO] Audit 'Filtering Platform Connection' (5156/5157) dang tat." -ForegroundColor Yellow
+            Write-Host '           De ghi log ket noi mang, chay: auditpol /set /subcategory:"{0CCE9226-69AE-11D9-BED3-505054503030}" /success:enable /failure:enable' -ForegroundColor Yellow
+        }
+    }
+    $envLines | Set-Content -Path $ConfFile -Encoding UTF8
 
     $ErrorActionPreference = "Continue"     # agent ghi log ra stderr; không coi đó là lỗi
     if ($Code) {
@@ -184,7 +216,7 @@ function Main {
         -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
     Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger @($atStartup, $watchdog) `
         -Principal $principal -Settings $settings `
-        -Description "AI Event Search: gửi log đăng nhập Windows về máy chủ" -Force | Out-Null
+        -Description $TaskDesc -Force | Out-Null
     Start-ScheduledTask -TaskName $TaskName
     Start-Sleep -Seconds 3
     if ((Get-ScheduledTask -TaskName $TaskName).State -ne "Running") {

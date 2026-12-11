@@ -53,6 +53,50 @@ class IngestResult:
     rows_skipped_duplicate: int = 0     # chế độ append: đã có sẵn nên bỏ qua
     error: str = ""
     job_id: int | None = None
+    event_breakdown: dict[str, Any] = field(default_factory=dict)
+
+
+def classify_event_scope(category: object, action: object, outcome: object) -> str:
+    """Chính sách auth_core_v1: tách đăng nhập có kết quả khỏi ngữ cảnh phiên."""
+    category = str(category or "").strip().lower()
+    action = str(action or "").strip().lower()
+    outcome = str(outcome or "").strip().lower()
+    if not category:
+        return "unclassified"
+    if category != "authentication":
+        return "outside_authentication"
+    if action not in {"logoff", "session"} and outcome in {"success", "failure"}:
+        return "authentication"
+    return "authentication_context"
+
+
+def _event_breakdown(rows: list[dict], rows_unparsed: int, rows_in: int) -> dict:
+    groups: dict[tuple[str, str, str, str, str, str], int] = {}
+    scope = {"authentication": 0, "authentication_context": 0,
+             "outside_authentication": 0, "unclassified": 0}
+    for row in rows:
+        category = str(row.get("event_category") or "").strip().lower()
+        action = str(row.get("event_action") or "").strip().lower()
+        outcome = str(row.get("event_outcome") or "").strip().lower()
+        classification = classify_event_scope(category, action, outcome)
+        scope[classification] += 1
+        event_code = str(row.get("event_code") or "").strip()
+        failure_reason = str(row.get("auth_failure_reason") or "").strip().lower()
+        key = (classification, category, action, outcome, event_code, failure_reason)
+        groups[key] = groups.get(key, 0) + 1
+    return {
+        "rows_in": rows_in,
+        "parsed": len(rows),
+        "unparsed": rows_unparsed,
+        "classification_policy": "auth_core_v1",
+        "scope": scope,
+        "groups": [
+            {"classification": k[0], "event_category": k[1],
+             "event_action": k[2], "event_outcome": k[3],
+             "event_code": k[4], "auth_failure_reason": k[5], "count": count}
+            for k, count in sorted(groups.items())
+        ],
+    }
 
 
 def to_utc(v: Any) -> Any:
@@ -200,6 +244,8 @@ def ingest(*, rule: spec.MappingRule, data: Iterable, tenant: str,
 
     try:
         rows, unparsed, st = map_rows(rule, data, tenant, year_hint)
+        event_breakdown = (_event_breakdown(rows, len(unparsed), st.total)
+                           if collector_id is not None else {})
         if collector_id is not None:
             for row in rows:
                 row["agent_id"] = agent_id
@@ -277,7 +323,7 @@ def ingest(*, rule: spec.MappingRule, data: Iterable, tenant: str,
         drift=[i.to_dict() for i in drift],
         cast_failures={c: {"count": n, "sample": st.cast_samples.get(c, "")}
                        for c, n in (st.cast_failures or {}).items()},
-        job_id=job_id)
+        job_id=job_id, event_breakdown=event_breakdown)
 
     if blocking:
         log.warning("pipeline.blocked tenant=%s source=%s job_id=%s reasons=%s",
@@ -285,7 +331,8 @@ def ingest(*, rule: spec.MappingRule, data: Iterable, tenant: str,
         registry.finish_job(job_id, rows_in=st.total, rows_out=0,
                             rows_unparsed=len(unparsed),
                             parse_rate=st.parse_rate, status="failed",
-                            error="; ".join(blocking))
+                            error="; ".join(blocking),
+                            event_breakdown=event_breakdown)
         res.error = ("Không đạt kiểm chất lượng mức 'error', không nạp: "
                      + ", ".join(blocking))
         return res
@@ -297,7 +344,8 @@ def ingest(*, rule: spec.MappingRule, data: Iterable, tenant: str,
         registry.finish_job(job_id, rows_in=st.total, rows_out=0,
                             rows_unparsed=len(unparsed),
                             parse_rate=st.parse_rate, status="success",
-                            error="chạy thử, chưa ghi")
+                            error="chạy thử, chưa ghi",
+                            event_breakdown=event_breakdown)
         return res
 
     # ── Ghi vào ClickHouse ──────────────────────────────────────────
@@ -334,13 +382,15 @@ def ingest(*, rule: spec.MappingRule, data: Iterable, tenant: str,
             rows = [r for r in rows if r["event_id"] not in have]
             res.rows_skipped_duplicate = len(have)
             res.rows_out = len(rows)
+            event_breakdown["duplicates"] = len(have)
             log.info("pipeline.append.skip_existing tenant=%s source=%s skipped=%d "
                      "remaining=%d", tenant, rule.id, len(have), len(rows))
     if not rows:
         registry.finish_job(job_id, rows_in=st.total, rows_out=0,
                             rows_unparsed=len(unparsed),
                             parse_rate=st.parse_rate, status="success",
-                            error="mọi sự kiện đã có sẵn, không ghi thêm")
+                            error="mọi sự kiện đã có sẵn, không ghi thêm",
+                            event_breakdown=event_breakdown)
         if collector_id is not None:
             registry.update_agent_collector(collector_id, events=0)
         return res
@@ -359,7 +409,8 @@ def ingest(*, rule: spec.MappingRule, data: Iterable, tenant: str,
 
     registry.finish_job(job_id, rows_in=st.total, rows_out=len(rows),
                         rows_unparsed=len(unparsed),
-                        parse_rate=st.parse_rate, status="success")
+                        parse_rate=st.parse_rate, status="success",
+                        event_breakdown=event_breakdown)
     moi_nhat = max((r["timestamp"] for r in rows if r.get("timestamp")),
                    default=None)
     if collector_id is not None:

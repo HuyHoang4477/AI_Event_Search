@@ -25,3 +25,13 @@ export async function renameCollector(id, hostName) {
   const { data } = await apiClient.patch(`/api/collectors/${id}`, { host_name: hostName });
   return data;
 }
+
+export async function collectorBatches(id) {
+  const { data } = await apiClient.get("/api/collectors/" + id + "/batches");
+  return data;
+}
+
+export async function collectorEvents(id, limit = 50) {
+  const { data } = await apiClient.get("/api/collectors/" + id + "/events", { params: { limit } });
+  return data;
+}

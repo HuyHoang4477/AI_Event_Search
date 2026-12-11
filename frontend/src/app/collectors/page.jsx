@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { me } from "@/lib/api/chat";
-import { collectorAction, createEnrollCode, listCollectors, renameCollector } from "@/lib/api/collectors";
+import { collectorAction, collectorBatches, collectorEvents, createEnrollCode, listCollectors, renameCollector } from "@/lib/api/collectors";
 
 // Địa chỉ API mà agent trên máy khác gọi tới. Biến build trống / tương đối thì
 // không có địa chỉ dùng được → để chỗ trống cho người dùng điền.
@@ -27,20 +27,33 @@ function initialServerUrl() {
 }
 
 const OS = {
-  windows: { label: "Windows", hint: "Đăng nhập Windows" },
-  linux: { label: "Linux", hint: "Đăng nhập SSH" }
+  windows: { label: "Windows (Auth)", hint: "Đăng nhập Windows" },
+  win_network: { label: "Windows (Network)", hint: "Kết nối mạng 5156/5157" },
+  linux: { label: "Linux (Auth)", hint: "Đăng nhập SSH" },
+  zeek: { label: "Zeek (Linux)", hint: "Network conn.log" }
 };
 
 function osOf(sourceKey) {
-  return sourceKey === "sshd_auth" ? "linux" : "windows";
+  if (sourceKey === "sshd_auth") return "linux";
+  if (sourceKey === "zeek_conn") return "zeek";
+  if (sourceKey === "win_network") return "win_network";
+  return "windows";
 }
 
-// Một lệnh duy nhất: script cài và mã agent đều tải từ server. Mã cài đặt dùng chung cho
-// mọi máy (Windows lẫn Linux) trong 24 giờ; agent tự báo tên máy khi đăng ký.
-function installCommand(os, code, serverUrl) {
-  return os === "windows"
-    ? `& ([scriptblock]::Create((irm "${serverUrl}/api/collectors/install.ps1"))) -Url "${serverUrl}" -Code "${code}"`
-    : `curl -fsSL "${serverUrl}/api/collectors/install.sh" | sudo bash -s -- --url "${serverUrl}" --code "${code}"`;
+function shellArg(value) {
+  return "'" + String(value).replace(/'/g, "'\\''") + "'";
+}
+
+function installCommand(os, code, serverUrl, zeekLogFile) {
+  if (os === "windows" || os === "win_network") {
+    const srcArg = os === "win_network" ? ' -Source "win_network"' : "";
+    return '& ([scriptblock]::Create((irm "' + serverUrl + '/api/collectors/install.ps1"))) -Url "' + serverUrl + '" -Code "' + code + '"' + srcArg;
+  }
+  const zeekArgs = os === "zeek"
+    ? " --source zeek_conn --zeek-log-file " + shellArg(zeekLogFile)
+    : "";
+  return "curl -fsSL " + shellArg(serverUrl + "/api/collectors/install.sh") +
+    " | sudo bash -s -- --url " + shellArg(serverUrl) + " --code " + shellArg(code) + zeekArgs;
 }
 
 function expiresText(iso) {
@@ -65,9 +78,9 @@ function statusOf(item) {
 
 // Mã lỗi agent gửi lên ("MÃ: chi tiết") → câu hướng dẫn cho người không rành kỹ thuật.
 const ERROR_TEXT = {
-  NO_PERMISSION: "Agent không có quyền đọc nhật ký đăng nhập. Windows: chạy lại lệnh cài trong PowerShell bằng Run as administrator. Linux: lệnh cài phải có sudo.",
+  NO_PERMISSION: "Agent không có quyền đọc file log. Windows: chạy lại lệnh cài trong PowerShell bằng Run as administrator. Linux: lệnh cài phải có sudo.",
   NO_JOURNAL_ACCESS: "Không đọc được nhật ký hệ thống (journald). Chạy lại lệnh cài có sudo.",
-  LOG_NOT_FOUND: "Không tìm thấy file log đăng nhập trên máy này.",
+  LOG_NOT_FOUND: "Không tìm thấy file log cần thu thập trên máy này.",
   CANNOT_REACH_SERVER: "Máy không kết nối được tới máy chủ. Kiểm tra mạng của máy đó.",
   PAUSED: "Máy đang tạm dừng. Bấm ⋯ → Tiếp tục gửi.",
   MAPPING_OUTDATED: "Hệ thống chưa sẵn sàng nhận loại log này. Hãy báo quản trị viên.",
@@ -92,6 +105,203 @@ function ErrorNote({ raw }) {
         <summary className="cursor-pointer list-none hover:underline">Chi tiết kỹ thuật</summary>
         <p className="mt-1 break-all font-mono">{err.detail}</p>
       </details>
+    </div>
+  );
+}
+
+
+const BREAKDOWN_LABEL = {
+  authentication: "Authentication cốt lõi",
+  authentication_context: "Ngữ cảnh phiên/auth",
+  outside_authentication: "Ngoài authentication",
+  unclassified: "Chưa phân loại"
+};
+
+function formatEventSummary(ev) {
+  if (ev.event_category === "network") {
+    const src = ev.source_ip ? (ev.source_port ? `${ev.source_ip}:${ev.source_port}` : ev.source_ip) : "-";
+    const dst = ev.destination_ip ? (ev.destination_port ? `${ev.destination_ip}:${ev.destination_port}` : ev.destination_ip) : "-";
+    const proto = (ev.network_transport || "net").toUpperCase();
+    const state = ev.network_connection_state || ev.event_outcome || "";
+    const proc = ev.process_name ? ` · ${ev.process_name}` : "";
+    return `${proto} ${src} → ${dst}${state ? ` · ${state}` : ""}${proc}`;
+  }
+  const parts = [
+    ev.event_action || ev.event_category || "event",
+    ev.event_code ? `#${ev.event_code}` : "",
+    ev.user_name ? `user=${ev.user_name}` : "",
+    ev.auth_failure_reason || "",
+    ev.source_ip ? `ip=${ev.source_ip}` : ""
+  ].filter(Boolean);
+  return parts.join(" · ");
+}
+
+function outcomeBadge(ev) {
+  const v = (ev.event_outcome || ev.network_connection_state || "").toLowerCase();
+  if (v === "failure" || v === "blocked" || v === "rej") return "bg-rose-100 text-rose-800";
+  if (v === "success" || v === "allowed" || v === "sf") return "bg-emerald-100 text-emerald-800";
+  return "bg-slate-200 text-slate-700";
+}
+
+function CollectorLiveLogs({ item }) {
+  const [open, setOpen] = useState(false);
+  const [auto, setAuto] = useState(true);
+  const feed = useQuery({
+    queryKey: ["collector-events", item.id],
+    queryFn: () => collectorEvents(item.id, 50),
+    enabled: open,
+    refetchInterval: open && auto ? 5000 : false,
+    staleTime: 0
+  });
+  const rows = feed.data?.items ?? [];
+
+  return (
+    <div className="mt-2">
+      <button onClick={() => setOpen(!open)} aria-expanded={open}
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-teal-700 hover:underline">
+        <span className={`h-1.5 w-1.5 rounded-full ${open && auto ? "animate-pulse bg-emerald-500" : "bg-teal-600"}`} />
+        {open ? "Ẩn log trực tiếp" : "Xem log trực tiếp (Live)"}
+      </button>
+      {open && (
+        <div className="mt-2 rounded-lg border border-slate-200 bg-slate-950 p-3 text-slate-100">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2 text-[11px]">
+            <span className="inline-flex items-center gap-1.5 text-slate-300">
+              <span className={`h-2 w-2 rounded-full ${auto ? "animate-pulse bg-emerald-400" : "bg-slate-500"}`} />
+              {auto ? "Tự cập nhật mỗi 5 giây (50 sự kiện gần nhất)" : "Đã tạm dừng tự cập nhật"}
+            </span>
+            <span className="flex items-center gap-2">
+              <button onClick={() => setAuto(!auto)}
+                className="rounded border border-slate-700 px-2 py-0.5 text-slate-200 hover:bg-slate-800">
+                {auto ? "Tạm dừng" : "Tiếp tục Live"}
+              </button>
+              <button onClick={() => feed.refetch()} disabled={feed.isFetching}
+                className="rounded border border-slate-700 px-2 py-0.5 text-slate-200 hover:bg-slate-800 disabled:opacity-50">
+                {feed.isFetching ? "Đang tải…" : "Làm mới"}
+              </button>
+            </span>
+          </div>
+          {feed.isLoading && <p className="text-xs text-slate-400">Đang tải luồng log…</p>}
+          {feed.isError && <p className="text-xs text-rose-400">Không tải được luồng log.</p>}
+          {feed.data?.available === false && (
+            <p className="text-xs text-amber-300">ClickHouse chưa sẵn sàng: {feed.data.error}</p>
+          )}
+          {feed.data?.available && rows.length === 0 && (
+            <p className="text-xs text-slate-400">Chưa có sự kiện nào được lưu cho collector này.</p>
+          )}
+          {rows.length > 0 && (
+            <div className="max-h-72 space-y-1.5 overflow-y-auto pr-1 font-mono text-[11px]">
+              {rows.map((ev, i) => (
+                <div key={`${ev.timestamp}-${i}`} className="rounded bg-slate-900/90 px-2.5 py-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="shrink-0 text-slate-400">
+                      {ev.timestamp ? new Date(ev.timestamp).toLocaleString("vi-VN") : ""}
+                    </span>
+                    <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${outcomeBadge(ev)}`}>
+                      {ev.event_outcome || ev.network_connection_state || "context"}
+                    </span>
+                    <span className="text-slate-100">{formatEventSummary(ev)}</span>
+                  </div>
+                  {ev.message && (
+                    <p className="mt-1 truncate text-[10px] text-slate-400" title={ev.message}>
+                      {ev.message}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CollectorBreakdown({ item }) {
+  const [open, setOpen] = useState(false);
+  const batches = useQuery({
+    queryKey: ["collector-batches", item.id],
+    queryFn: () => collectorBatches(item.id),
+    enabled: open,
+    staleTime: 15000
+  });
+  return (
+    <div className="mt-2">
+      <button onClick={() => setOpen(!open)} aria-expanded={open}
+        className="text-xs font-medium text-teal-700 hover:underline">
+        {open ? "Ẩn breakdown log" : "Xem breakdown log"}
+      </button>
+      {open && (
+        <div className="mt-2 space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+          <p className="text-[11px] text-slate-500">
+            Authentication cốt lõi gồm logon có outcome success/failure. Logoff, session và log không có outcome được giữ riêng làm ngữ cảnh; unparsed chưa phân loại.
+          </p>
+          {batches.isLoading && <p className="text-xs text-slate-500">Đang tải các batch…</p>}
+          {batches.isError && <p className="text-xs text-rose-700">Không tải được breakdown.</p>}
+          {batches.data?.overall_breakdown?.available && (() => {
+            const summary = batches.data.overall_breakdown;
+            const scope = summary.scope || {};
+            return (
+              <div className="rounded-md border border-teal-200 bg-white p-3">
+                <div className="flex flex-wrap justify-between gap-2 text-xs">
+                  <strong className="text-slate-800">Tổng log đã lưu của collector</strong>
+                  <span className="text-slate-500">{summary.rows ?? 0} sự kiện · chính sách {summary.classification_policy}</span>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                  <span className="text-emerald-700">Auth cốt lõi: {scope.authentication ?? 0}</span>
+                  <span className="text-sky-700">Ngữ cảnh phiên: {scope.authentication_context ?? 0}</span>
+                  <span className="text-slate-600">Ngoài auth: {scope.outside_authentication ?? 0}</span>
+                  <span className="text-amber-700">Chưa phân loại: {scope.unclassified ?? 0}</span>
+                </div>
+                {(summary.groups || []).length > 0 && <details className="mt-2 border-t border-slate-100 pt-2">
+                  <summary className="cursor-pointer text-[11px] text-teal-700">Xem breakdown theo loại sự kiện</summary>
+                  <ul className="mt-2 space-y-1">
+                    {summary.groups.map((group, index) => <li key={index} className="flex flex-wrap justify-between gap-2 text-[11px] text-slate-600">
+                      <span>{BREAKDOWN_LABEL[group.classification] || group.classification}: {group.event_category || "(category rỗng)"} / {group.event_action || "(action rỗng)"} / {group.event_outcome || "(outcome rỗng)"}{group.event_code ? " / Event " + group.event_code : ""}{group.auth_failure_reason ? " / " + group.auth_failure_reason : ""}</span>
+                      <strong className="text-slate-800">{group.count}</strong>
+                    </li>)}
+                  </ul>
+                </details>}
+              </div>
+            );
+          })()}
+          {batches.data?.overall_breakdown?.available === false && <p className="text-xs text-amber-700">Không tải được tổng hợp log đã lưu: {batches.data.overall_breakdown.error}</p>}
+          {batches.data?.items?.length === 0 && <p className="text-xs text-slate-500">Chưa có batch collector.</p>}
+          {batches.data?.items?.map((batch) => {
+            const summary = batch.event_breakdown || {};
+            const scope = summary.scope || {};
+            return (
+              <div key={batch.id} className="rounded-md bg-white p-3">
+                <div className="flex flex-wrap justify-between gap-2 text-xs">
+                  <strong className="text-slate-800">Batch #{batch.id}</strong>
+                  <span className="text-slate-500">{batch.started_at ? new Date(batch.started_at).toLocaleString("vi-VN") : ""}</span>
+                </div>
+                <div className="mt-1 text-xs text-slate-600">
+                  Đọc {batch.rows_in} · parse được {summary.parsed ?? batch.rows_out} · nhận mới {batch.rows_out} · trùng {summary.duplicates ?? 0} · unparsed {batch.rows_unparsed}
+                  {batch.parse_rate != null && " · parse " + (batch.parse_rate * 100).toFixed(1) + "%"}
+                </div>
+                {summary.classification_policy || (summary.groups || []).length > 0 ? (
+                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                    <span className="text-emerald-700">Auth cốt lõi: {scope.authentication ?? 0}</span>
+                    <span className="text-sky-700">Ngữ cảnh phiên: {scope.authentication_context ?? 0}</span>
+                    <span className="text-slate-600">Ngoài auth: {scope.outside_authentication ?? 0}</span>
+                    <span className="text-amber-700">Chưa phân loại: {scope.unclassified ?? 0}</span>
+                  </div>
+                ) : <p className="mt-2 text-[11px] text-amber-700">Batch lịch sử chưa lưu breakdown; xem tổng log đã lưu của collector ở phía trên.</p>}
+                {(summary.groups || []).length > 0 && (
+                  <ul className="mt-2 space-y-1 border-t border-slate-100 pt-2">
+                    {summary.groups.map((group, index) => (
+                      <li key={index} className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+                        <span>{BREAKDOWN_LABEL[group.classification] || group.classification}: {group.event_category || "(category rỗng)"} / {group.event_action || "(action rỗng)"} / {group.event_outcome || "(outcome rỗng)"}{group.event_code ? " / Event " + group.event_code : ""}{group.auth_failure_reason ? " / " + group.auth_failure_reason : ""}</span>
+                        <strong className="text-slate-800">{group.count}</strong>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
@@ -158,14 +368,19 @@ function duration(iso) {
 /** Mở Điều tra, điền sẵn câu hỏi về đúng máy này (tên máy THẬT agent báo, không phải tên hiển thị). */
 function askAiHref(item) {
   const host = item.observer_host || item.host_name;
-  const q = `Máy ${host} có những lượt đăng nhập nào trong 24 giờ qua? Có gì bất thường không?`;
+  const q = (item.source_key === "zeek_conn" || item.source_key === "win_network")
+    ? "Các kết nối network từ máy " + host + " trong 24 giờ qua có dấu hiệu quét cổng hoặc bất thường nào không?"
+    : "Máy " + host + " có những lượt đăng nhập nào trong 24 giờ qua? Có gì bất thường không?";
   return `/search?q=${encodeURIComponent(q)}&source=${encodeURIComponent(item.source_key)}`;
 }
 
 function uninstallCommand(os, serverUrl) {
-  return os === "windows"
-    ? `& ([scriptblock]::Create((irm "${serverUrl}/api/collectors/install.ps1"))) -Uninstall`
-    : `curl -fsSL "${serverUrl}/api/collectors/install.sh" | sudo bash -s -- --uninstall`;
+  if (os === "windows" || os === "win_network") {
+    const srcArg = os === "win_network" ? ' -Source "win_network"' : "";
+    return `& ([scriptblock]::Create((irm "${serverUrl}/api/collectors/install.ps1"))) -Uninstall${srcArg}`;
+  }
+  const sourceArg = os === "zeek" ? " --source zeek_conn" : "";
+  return `curl -fsSL "${serverUrl}/api/collectors/install.sh" | sudo bash -s -- --uninstall${sourceArg}`;
 }
 
 /** Câu mô tả tình trạng bằng lời thường + các bước khắc phục (null = máy đang ổn). */
@@ -254,7 +469,7 @@ function CopyBlock({ text }) {
     setTimeout(() => setCopied(false), 2000);
   }
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
       <code className="min-w-0 flex-1 break-all rounded-lg bg-slate-900 px-3 py-2.5 font-mono text-xs leading-relaxed text-slate-100">{text}</code>
       <button onClick={copy} className="shrink-0 bg-teal-600 px-4 py-2 text-sm text-white hover:bg-teal-500 rounded-full">
         {copied ? "Đã chép ✓" : "Sao chép lệnh"}
@@ -282,12 +497,28 @@ const STEPS = {
       note: <>Lệnh tự tải mọi thứ cần thiết (agent và Python dùng riêng cho agent). Bạn không cần cài thêm phần mềm nào.</> },
     { title: "Xong", done: true, body: <>Thấy dòng <span className="font-mono font-semibold text-emerald-700">[OK] Đã cài xong</span> là hoàn tất, đóng cửa sổ được. Máy sẽ hiện trong danh sách với trạng thái <Ui>Đang gửi</Ui>.</> }
   ],
+  win_network: [
+    { title: "Bật ghi log kết nối mạng (WFP 5156/5157)", body: <>Mở PowerShell bằng quyền Admin và chạy lệnh sau để Windows ghi nhận kết nối mạng:<CopyBlock text={`auditpol /set /subcategory:"{0CCE9226-69AE-11D9-BED3-505054503030}" /success:enable /failure:enable`} /></>,
+      note: <>Cần mapping <span className="font-mono">win_network</span> đã được duyệt trước khi enroll. Chạy song song được với collector đăng nhập Windows.</> },
+    { title: "Tạo và dán lệnh cài vào PowerShell Admin", body: <>Ở mục <Ui>Thêm máy</Ui>, chọn <Ui>Windows (Network)</Ui>, bấm <Ui>Tạo lệnh cài</Ui> → <Ui>Sao chép lệnh</Ui>, dán vào PowerShell Admin rồi <Kbd>Enter</Kbd>. Tác vụ nền <span className="font-mono">AES Collector Network</span> chạy tách biệt với tác vụ đăng nhập.</> },
+    { title: "Kiểm tra sự kiện 5156/5157 và tạo lưu lượng thử", done: true, body: <>Thấy <span className="font-mono font-semibold text-emerald-700">[OK] Đã cài xong</span> là hoàn tất. Xem 5 sự kiện mới nhất trên máy hoặc tạo kết nối thử:<CopyBlock text={`Get-WinEvent -LogName Security -MaxEvents 5 -FilterXPath "*[System[(EventID=5156 or EventID=5157)]]"`} /><CopyBlock text={`Test-NetConnection -ComputerName 8.8.8.8 -Port 53`} /></>,
+      note: <>Đợi ~15 giây rồi bấm <Ui>Xem log trực tiếp (Live)</Ui> ngay trên trang này hoặc mở <Ui>Tổng quan</Ui>.</> }
+  ],
+  zeek: [
+    { title: "Cài và bật Zeek (Ubuntu 22.04 / 24.04 / WSL2)", body: <>Tự nhận đúng phiên bản Ubuntu và card mạng mặc định (VMware/VirtualBox/WSL2), cài không hỏi Postfix và tạo sẵn <span className="font-mono">conn.log</span>:<CopyBlock text={"VER=$(lsb_release -rs) && IFACE=$(ip route | awk '/default/ {print $5; exit}') && echo \"deb http://download.opensuse.org/repositories/security:/zeek/xUbuntu_${VER}/ /\" | sudo tee /etc/apt/sources.list.d/security:zeek.list && curl -fsSL \"https://download.opensuse.org/repositories/security:/zeek/xUbuntu_${VER}/Release.key\" | gpg --dearmor --yes | sudo tee /etc/apt/trusted.gpg.d/security_zeek.gpg >/dev/null && sudo apt update && sudo DEBIAN_FRONTEND=noninteractive apt install -y zeek-lts && sudo sed -i \"s/^interface=.*/interface=${IFACE}/\" /opt/zeek/etc/node.cfg && sudo /opt/zeek/bin/zeekctl deploy && curl -sI https://example.com >/dev/null || true"} /></>,
+      note: <>Đợi ~3 giây rồi kiểm tra file log đã sinh: <span className="font-mono">head -n 10 /opt/zeek/logs/current/conn.log</span>. Trên WSL2 cần bật <span className="font-mono">systemd=true</span> trong <span className="font-mono">/etc/wsl.conf</span>.</> },
+    { title: "Tạo lệnh cài và chạy với sudo", body: <>Ở mục <Ui>Thêm máy</Ui>, chọn <Ui>Zeek (Linux)</Ui>, nhập đường dẫn <span className="font-mono">conn.log</span>, bấm <Ui>Tạo lệnh cài</Ui> rồi dán vào Terminal. Dịch vụ <span className="font-mono">aes-collector-zeek</span> chạy song song với SSH collector.</>,
+      note: <>Tenant cần có mapping <span className="font-mono">zeek_conn</span> được duyệt trước khi enroll.</> },
+    { title: "Theo dõi log Zeek và thử quét cổng (T1046)", done: true, body: <>Xem log collector Zeek và thử sinh lưu lượng quét cổng:<CopyBlock text={`journalctl -u aes-collector-zeek -f`} /><CopyBlock text={`nmap -sT -p 22,80,443,8080,3306 127.0.0.1`} /></>,
+      note: <>Đợi ~15 giây rồi bấm <Ui>Xem log trực tiếp (Live)</Ui> trên dòng máy Zeek để thấy các flow mới nhất.</> }
+  ],
   linux: [
-    { title: "Tạo lệnh cài", body: <>Ở mục <Ui>Thêm máy</Ui>, chọn <Ui>Linux</Ui>, bấm <Ui>Tạo lệnh cài</Ui> rồi <Ui>Sao chép lệnh</Ui>.</>,
-      note: <>Không cần nhập tên máy: máy tự báo tên khi cài. Một lệnh dùng được cho nhiều máy trong 24 giờ.</> },
-    { title: "Mở Terminal và dán lệnh", body: <>Trên máy cần theo dõi, bấm <Kbd>Ctrl</Kbd> + <Kbd>Shift</Kbd> + <Kbd>V</Kbd> để dán lệnh cài, rồi <Kbd>Enter</Kbd>. Máy có thể hỏi mật khẩu của bạn (do lệnh <span className="font-mono">sudo</span>).</>,
-      note: <>Cần <span className="font-mono">python3</span> và <span className="font-mono">curl</span>, hầu hết máy Ubuntu/Debian đã có sẵn.</> },
-    { title: "Xong", done: true, body: <>Thấy dòng <span className="font-mono font-semibold text-emerald-700">✔ Đã cài xong</span> là hoàn tất, đóng Terminal được. Máy sẽ hiện trong danh sách với trạng thái <Ui>Đang gửi</Ui>.</> }
+    { title: "Chuẩn bị dịch vụ SSH (nếu chưa cài)", body: <>Trên máy Ubuntu/Debian hoặc WSL2 (đã bật systemd), cài và bật <span className="font-mono">openssh-server</span>:<CopyBlock text={`sudo apt update && sudo apt install -y openssh-server && sudo systemctl enable --now ssh`} /></> },
+    { title: "Tạo và chạy lệnh cài", body: <>Ở mục <Ui>Thêm máy</Ui>, chọn <Ui>Linux (Auth)</Ui>, bấm <Ui>Tạo lệnh cài</Ui> → <Ui>Sao chép lệnh</Ui>, dán vào Terminal rồi <Kbd>Enter</Kbd> (cần <span className="font-mono">sudo</span>).</>,
+      note: <>Cần <span className="font-mono">python3</span> và <span className="font-mono">curl</span>. Dịch vụ chạy dưới tên <span className="font-mono">aes-collector</span>.</> },
+    { title: "Theo dõi log trực tiếp trên máy Linux", body: <>Xem log của dịch vụ SSH và log gửi về của collector theo thời gian thực:<CopyBlock text={`journalctl -u ssh -f`} /><CopyBlock text={`journalctl -u aes-collector -f`} /></> },
+    { title: "Thử kịch bản đăng nhập sai & kiểm tra trên UI", done: true, body: <>Chạy lệnh sau và nhập mật khẩu sai 2–3 lần, sau đó thử đăng nhập đúng bằng <span className="font-mono">ssh localhost</span>:<CopyBlock text={`ssh -o PreferredAuthentications=password -o PubkeyAuthentication=no test_sai@localhost`} /></>,
+      note: <>Đợi ~15 giây (chu kỳ mặc định của agent) rồi bấm <Ui>Xem log trực tiếp (Live)</Ui> hoặc <Ui>Xem breakdown log</Ui> ngay trên trang này.</> }
   ]
 };
 
@@ -301,7 +532,7 @@ const FAQ = [
   ["“Mất kết nối” nghĩa là gì?",
     "Máy đang tắt, mất mạng, hoặc agent đã bị gỡ khỏi máy. Bật máy lên là tự kết nối lại. Nếu vẫn không được, bấm Tạo lệnh cài và chạy lại trên máy đó: hệ thống nhận ra máy cũ, không tạo thêm dòng mới."],
   ["Agent gửi những gì?",
-    "Chỉ nhật ký đăng nhập: thành công, thất bại, đăng xuất. Agent không đọc tài liệu hay dữ liệu cá nhân."],
+    "Agent chỉ đọc nguồn log bạn đã chọn (đăng nhập Windows/Linux hoặc network Zeek), không đọc tài liệu hay dữ liệu cá nhân khác."],
   ["Gỡ agent khỏi máy thế nào?",
     "Bấm ⋯ ở dòng của máy đó → Gỡ máy. Hộp thoại hiện sẵn lệnh gỡ agent cho đúng loại máy, kèm nút gỡ khỏi danh sách."]
 ];
@@ -348,7 +579,7 @@ function GuideModal({ initialOs, onClose }) {
                   <span className="text-[15px] font-semibold text-slate-900">{step.title}</span>
                   {step.tag && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500">{step.tag}</span>}
                 </div>
-                <p className="mt-1.5 text-sm leading-7 text-slate-600">{step.body}</p>
+                <div className="mt-1.5 space-y-2 text-sm leading-7 text-slate-600">{step.body}</div>
                 {step.note && <div className="mt-2.5 rounded-lg border-l-[3px] border-teal-600 bg-teal-50/60 px-3 py-2 text-[13px] leading-6 text-slate-600">{step.note}</div>}
               </div>
             </li>
@@ -376,6 +607,7 @@ function GuideModal({ initialOs, onClose }) {
 export default function CollectorsPage() {
   const [os, setOs] = useState("windows");
   const [serverUrl, setServerUrl] = useState(API_URL);
+  const [zeekLogFile, setZeekLogFile] = useState("/opt/zeek/logs/current/conn.log");
   const [enroll, setEnroll] = useState(null);       // { code, expires_at }
   const [guide, setGuide] = useState(null);         // null | "windows" | "linux"
   const [menu, setMenu] = useState(null);           // id máy đang mở menu ⋯
@@ -435,7 +667,7 @@ export default function CollectorsPage() {
         <div>
           <h1 className="font-display text-[28px] font-semibold leading-tight tracking-apple-tight text-slate-950">Thu log liên tục</h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500">
-            Nối các máy của bạn vào hệ thống. Cài một lần, log đăng nhập tự gửi về để bạn xem trên Tổng quan và hỏi AI.
+            Nối các máy của bạn vào hệ thống. Cài một lần, log được gửi liên tục để xem trên Tổng quan và hỏi AI.
             Trang này giúp thêm máy và cho biết máy nào còn đang gửi.
           </p>
           <ol className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-slate-500">
@@ -481,6 +713,14 @@ export default function CollectorsPage() {
                 </button>
               ))}
             </div>
+            {os === "zeek" && (
+              <div>
+                <label htmlFor="zeek-log-file" className="block text-sm font-medium text-slate-800">Đường dẫn Zeek conn.log</label>
+                <input id="zeek-log-file" value={zeekLogFile} onChange={(e) => setZeekLogFile(e.target.value)}
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm text-slate-900 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100" />
+                <p className="mt-1.5 text-xs text-slate-500">MVP thu conn.log TSV; collector cần quyền đọc file.</p>
+              </div>
+            )}
             {!enroll && (
               <button onClick={() => create.mutate()} disabled={create.isPending || !isAdmin}
                 className="bg-teal-600 px-5 py-2.5 text-sm text-white hover:bg-teal-500 disabled:opacity-50 rounded-full">
@@ -500,10 +740,10 @@ export default function CollectorsPage() {
               <button onClick={() => setEnroll(null)} className="text-xs text-slate-500 hover:text-slate-800">Đóng</button>
             </div>
             <p className="mt-1 text-sm text-slate-600">
-              {os === "windows" ? "Mở PowerShell bằng quyền Admin, dán lệnh rồi Enter." : "Mở Terminal, dán lệnh rồi Enter."}{" "}
+              {(os === "windows" || os === "win_network") ? "Mở PowerShell bằng quyền Admin, dán lệnh rồi Enter." : "Mở Terminal, dán lệnh rồi Enter."}{" "}
               <button onClick={() => setGuide(os)} className="font-medium text-teal-700 hover:underline">Xem từng bước</button>
             </p>
-            <div className="mt-3"><CopyBlock text={installCommand(os, enroll.code, serverUrl.trim().replace(/\/+$/, ""))} /></div>
+            <div className="mt-3"><CopyBlock text={installCommand(os, enroll.code, serverUrl.trim().replace(/\/+$/, ""), zeekLogFile.trim())} /></div>
             {!/^https?:\/\//i.test(serverUrl.trim()) && <p className="mt-2 text-xs text-rose-700">Địa chỉ cần bắt đầu bằng http:// hoặc https:// trước khi chạy lệnh.</p>}
             <p className="mt-2 text-xs text-slate-500">
               Dùng được cho nhiều máy tới {expiresText(enroll.expires_at)}.
@@ -549,6 +789,8 @@ export default function CollectorsPage() {
                           )}
                         </div>
                         {!gone && <Diagnosis item={item} />}
+                        {!gone && <CollectorLiveLogs item={item} />}
+                        {!gone && <CollectorBreakdown item={item} />}
                         {!gone && item.last_error && <ErrorNote raw={item.last_error} />}
                       </div>
                       <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${st.cls}`}>

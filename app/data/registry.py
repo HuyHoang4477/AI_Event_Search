@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import hashlib
 import datetime as dt
+import json
 from typing import Any
 
 # Cờ để chỉ cảnh báo MỘT lần thay vì mỗi nguồn một lần.
@@ -135,7 +136,8 @@ def start_job(tenant_id: str, source_id: int | None, rule_id: int | None,
 
 def finish_job(job_id: int | None, *, rows_in: int, rows_out: int,
                rows_unparsed: int, parse_rate: float,
-               status: str, error: str = "") -> None:
+               status: str, error: str = "",
+               event_breakdown: dict | None = None) -> None:
     if job_id is None:
         return
     try:
@@ -146,11 +148,14 @@ def finish_job(job_id: int | None, *, rows_in: int, rows_out: int,
                 UPDATE ingest_jobs
                    SET rows_in = %s, rows_out = %s, rows_unparsed = %s,
                        parse_rate = %s, status = %s, error = %s,
+                       event_breakdown = coalesce(%s::jsonb, event_breakdown),
                        finished_at = now()
                  WHERE id = %s
                 """,
                 (rows_in, rows_out, rows_unparsed, round(parse_rate, 4),
-                 status, error[:2000], job_id))
+                 status, error[:2000],
+                 json.dumps(event_breakdown) if event_breakdown is not None else None,
+                 job_id))
     except Exception as e:  # noqa: BLE001
         _warn(e)
 

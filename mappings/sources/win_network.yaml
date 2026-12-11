@@ -1,0 +1,83 @@
+# Windows Security Filtering Platform Connection (Event ID 5156 allowed, 5157 blocked).
+id: win_network
+version: 1
+display_name: "Kết nối mạng Windows (WFP 5156/5157)"
+
+observer:
+  vendor: Microsoft
+  product: Windows Filtering Platform
+  type: network
+
+parse:
+  format: jsonl
+
+map:
+  timestamp: {from: TimeCreated, parse: iso8601, type: datetime}
+
+  event_code: {from: EventCode, type: str}
+  event_kind: {const: flow}
+  event_category: {const: network}
+  event_action: {const: conn}
+
+  event_outcome:
+    from: EventCode
+    lookup:
+      "5156": success
+      "5157": failure
+    default: ""
+
+  network_connection_state:
+    from: EventCode
+    lookup:
+      "5156": allowed
+      "5157": blocked
+    default: ""
+
+  host_name: {from: Computer, transform: [lower], type: str}
+  observer_host: {from: Computer, transform: [lower], type: str}
+
+  source_ip: {from: SourceAddress, type: ip}
+  source_port: {from: SourcePort, type: uint16}
+  destination_ip: {from: DestAddress, type: ip}
+  destination_port: {from: DestPort, type: uint16}
+
+  network_transport:
+    from: Protocol
+    lookup:
+      "6": tcp
+      "17": udp
+      "1": icmp
+      "58": icmpv6
+      "tcp": tcp
+      "TCP": tcp
+      "udp": udp
+      "UDP": udp
+      "icmp": icmp
+      "ICMP": icmp
+    default: ""
+
+  network_direction:
+    from: Direction
+    lookup:
+      "%%14592": inbound
+      "%%14593": outbound
+      "inbound": inbound
+      "outbound": outbound
+    default: ""
+
+  process_name: {from: Application, transform: [null_dash, basename], type: str}
+  process_pid: {from: ProcessID, type: uint32, fallback: {from: ProcessId, type: uint32}}
+  message: {from: _raw, type: str}
+
+extra_fields:
+  mode: rest
+  prefix: "win_net."
+
+event_id:
+  strategy: hash
+  fields: [timestamp, host_name, source_ip, source_port, destination_ip, destination_port, network_transport, event_code, message]
+
+quality:
+  - {check: not_null, column: timestamp, threshold: 1.00, severity: error}
+  - {check: fill_rate, column: event_code, threshold: 1.00, severity: error}
+  - {check: enum_closed, column: event_outcome, values: ["success", "failure", ""], severity: error}

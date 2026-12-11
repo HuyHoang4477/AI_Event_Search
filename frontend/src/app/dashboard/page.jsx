@@ -220,7 +220,7 @@ function DaiNguon({ nguon, chon, setChon, nhanKy, tongSuKien }) {
 /** "Cần chú ý": nổi bật khi có việc; chỉ một dòng mảnh khi không có gì. */
 function CanChuY({ muc, tenNguon, tinHieu, nhanKy }) {
   const dong = [];
-  for (const m of muc ?? []) {
+  for (const [idx, m] of (muc ?? []).entries()) {
     if (m.kind === "failures") {
       dong.push({
         key: `f-${m.source_key}-${m.host}`,
@@ -235,11 +235,11 @@ function CanChuY({ muc, tenNguon, tinHieu, nhanKy }) {
       });
     } else if (m.kind === "collector_offline") {
       dong.push({
-        key: `o-${m.collector}`,
+        key: `o-${m.collector}-${m.source_key ?? ""}-${idx}`,
         bad: false,
         text: (
           <>
-            Collector <b>{m.collector}</b> <b>im lặng</b> từ {tuongDoi(m.last_seen_at)}
+            Collector <b>{m.collector}</b>{m.source_key ? ` (${m.source_key})` : ""} <b>im lặng</b> từ {tuongDoi(m.last_seen_at)}
           </>
         ),
         link: { href: "/collectors", nhan: "Xem collector" }
@@ -266,11 +266,11 @@ function CanChuY({ muc, tenNguon, tinHieu, nhanKy }) {
       });
     } else if (m.kind === "collector_error") {
       dong.push({
-        key: `e-${m.collector}`,
+        key: `e-${m.collector}-${m.source_key ?? ""}-${idx}`,
         bad: false,
         text: (
           <>
-            Collector <b>{m.collector}</b> báo lỗi: {m.error}
+            Collector <b>{m.collector}</b>{m.source_key ? ` (${m.source_key})` : ""} báo lỗi: {m.error}
           </>
         ),
         link: { href: "/collectors", nhan: "Xem collector" }

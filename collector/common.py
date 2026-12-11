@@ -66,6 +66,8 @@ class Config:
     backfill: Backfill = field(default_factory=lambda: Backfill(None))
     linux_mode: str = "journald"      # journald | file
     syslog_file: Path = Path("/var/log/auth.log")
+    zeek_log_file: Path = Path("/opt/zeek/logs/current/conn.log")
+    win_net_skip_loopback: bool = True
     verify_tls: bool = True
     timeout: float = 30.0
 

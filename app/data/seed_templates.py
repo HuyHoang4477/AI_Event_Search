@@ -60,6 +60,12 @@ MO_TA = {
     "zeek_json": ("Zeek JSON (conn / dns / http)",
                   "Tự nhận loại log khi file không có _path. conn_state S0/REJ "
                   "để phát hiện quét cổng. Bóc 100% log thật."),
+    "zeek_conn": ("Zeek conn.log (TSV)",
+                  "Nguồn collector network cho MVP; ánh xạ native TSV, IP/cổng, "
+                  "protocol, trạng thái, duration, bytes và packets."),
+    "win_network": ("Kết nối mạng Windows (WFP 5156/5157)",
+                    "Nguồn collector network cho Windows từ Security Event ID 5156/5157; "
+                    "ánh xạ IP/cổng, protocol, hướng kết nối, tiến trình và trạng thái allowed/blocked."),
     "paloalto": ("Palo Alto PAN-OS (syslog CSV)",
                  "TRAFFIC, THREAT, GLOBALPROTECT, AUTHENTICATION, CONFIG, audit "
                  "Panorama — mỗi loại một bố cục cột. Bóc 100% log thật."),

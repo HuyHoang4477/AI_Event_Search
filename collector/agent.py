@@ -27,13 +27,15 @@ from pathlib import Path
 
 from .common import Backfill, Config, iso
 from .sshd import SshdSource
+from .win_network import WindowsNetworkSource
 from .windows import WindowsSecuritySource
+from .zeek import ZeekConnSource
 
-AGENT_VERSION = "0.3.0"
+AGENT_VERSION = "0.5.0"
 log = logging.getLogger("aes-collector")
 
 # Thêm nguồn mới (sudo, auditd, EventID khác...) = viết lớp Source + đăng ký ở đây.
-SOURCES = {s.key: s for s in (SshdSource(), WindowsSecuritySource())}
+SOURCES = {s.key: s for s in (SshdSource(), WindowsSecuritySource(), WindowsNetworkSource(), ZeekConnSource())}
 BACKOFF_MIN, BACKOFF_MAX = 5.0, 300.0
 
 
@@ -44,11 +46,11 @@ class FatalError(Exception):
 # Mã lỗi gửi lên server ở đầu `error` ("MÃ: chi tiết") để giao diện hiện câu hướng dẫn
 # dễ hiểu; HINTS là câu in ra cửa sổ lệnh khi cài (người dùng đang nhìn vào đó).
 HINTS = {
-    "NO_PERMISSION": "Agent không có quyền đọc nhật ký đăng nhập. Windows: chạy lệnh cài trong "
+    "NO_PERMISSION": "Agent không có quyền đọc file log. Windows: chạy lệnh cài trong "
                      "PowerShell bằng 'Run as administrator'. Linux: lệnh cài phải có sudo.",
     "NO_JOURNAL_ACCESS": "Không đọc được journald. Chạy lại lệnh cài (có sudo); nếu máy ghi log "
                          "SSH ra file, thêm --mode file.",
-    "LOG_NOT_FOUND": "Không tìm thấy file log đăng nhập trên máy (vd. /var/log/auth.log).",
+    "LOG_NOT_FOUND": "Không tìm thấy file log trên máy; hãy kiểm tra đường dẫn cấu hình.",
     "CANNOT_REACH_SERVER": "Không kết nối được tới máy chủ. Kiểm tra mạng và địa chỉ máy chủ trong lệnh cài.",
     "PAUSED": "Máy này đang bị tạm dừng trên trang Thu log liên tục.",
     "MAPPING_OUTDATED": "Máy chủ chưa sẵn sàng nhận loại log này. Hãy báo quản trị viên.",
@@ -109,6 +111,8 @@ def load_config(argv: list[str] | None = None) -> tuple[Config, argparse.Namespa
                     help="đổi mã cài đặt lấy token riêng của máy, ghi vào file --config rồi thoát")
     ap.add_argument("--config", default=None,
                     help="file cấu hình KEY=VALUE (mặc định: biến AES_CONFIG)")
+    ap.add_argument("--zeek-log-file", default=None,
+                    help="đường dẫn file Zeek conn.log (mặc định: biến AES_ZEEK_LOG_FILE)")
     ap.add_argument("-v", "--verbose", action="store_true")
     a = ap.parse_args(argv)
     file_values: dict[str, str] = {}
@@ -144,6 +148,8 @@ def load_config(argv: list[str] | None = None) -> tuple[Config, argparse.Namespa
         batch_size=max(1, min(1000, a.batch_size or int(env("AES_BATCH_SIZE", "1000")))),
         backfill=backfill, linux_mode=env("AES_LINUX_MODE", "journald").lower(),
         syslog_file=Path(env("AES_SYSLOG_FILE", "/var/log/auth.log")),
+        zeek_log_file=Path(a.zeek_log_file or env("AES_ZEEK_LOG_FILE", "/opt/zeek/logs/current/conn.log")),
+        win_net_skip_loopback=env("AES_WIN_NET_SKIP_LOOPBACK", "1") not in {"0", "false", "no"},
         verify_tls=env("AES_VERIFY_TLS", "1") not in {"0", "false", "no"})
     return cfg, a
 

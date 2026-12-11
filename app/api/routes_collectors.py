@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 
 from app.api.deps import CurrentUser, current_user
 from app.data import pipeline
+from app.query.executor import QueryError, run_rows
 from app.data.mapping import spec
 from app.db.engine import connection, fetch_all, fetch_one
 
@@ -24,12 +25,14 @@ router = APIRouter(prefix="/api/collectors", tags=["collectors"])
 SUPPORTED = {
     "sshd_auth": "Linux SSH authentication (auth.log)",
     "winsec_logon": "Windows Security logon events",
+    "zeek_conn": "Zeek network connection log (conn.log)",
+    "win_network": "Windows network connections (Security 5156/5157)",
 }
 
 
 # Phiên bản mapping tối thiểu mà giao thức agent hiện tại cần (agent gửi dòng
 # đã chuẩn hoá ISO 8601 UTC kèm `aes_raw_ts`). Mapping cũ sẽ KHÔNG bóc được.
-MIN_RULE_VERSION = {"sshd_auth": 2}
+MIN_RULE_VERSION = {"sshd_auth": 2, "zeek_conn": 1, "win_network": 1}
 
 
 @functools.lru_cache(maxsize=64)
@@ -280,6 +283,100 @@ def list_collectors(user: CurrentUser = Depends(current_user)) -> dict:
     return {"items": items}
 
 
+@router.get("/{collector_id}/batches")
+def collector_batches(collector_id: int, user: CurrentUser = Depends(current_user)) -> dict:
+    rows = fetch_all(
+        "SELECT j.id, j.input_path, j.rows_in, j.rows_out, j.rows_unparsed, "
+        "j.parse_rate, j.status, j.error, j.started_at, j.finished_at, "
+        "j.event_breakdown "
+        "FROM ingest_jobs j JOIN collectors c ON c.id=j.collector_id "
+        "WHERE j.tenant_id=%s AND c.id=%s AND c.tenant_id=%s "
+        "ORDER BY j.started_at DESC LIMIT 20",
+        (user.tenant_id, collector_id, user.tenant_id))
+    items = []
+    for row in rows:
+        item = dict(row)
+        for key in ("started_at", "finished_at"):
+            item[key] = item[key].isoformat() if item[key] else None
+        item["parse_rate"] = float(item["parse_rate"]) if item["parse_rate"] is not None else None
+        item["event_breakdown"] = item.get("event_breakdown") or {}
+        items.append(item)
+    # Tổng hợp dữ liệu đã được nạp trước đây, không chỉ các batch có breakdown
+    # mới. Query chạy bằng tài khoản explorer riêng của tenant và chỉ trả nhóm đếm.
+    quote = lambda value: "'" + str(value).replace(chr(92), chr(92) * 2).replace(chr(39), chr(92) + chr(39)) + "'"
+    sql = (
+        "SELECT event_category, event_action, event_outcome, event_code, "
+        "auth_failure_reason, count() AS event_count "
+        "FROM soc.soc_unified_events WHERE tenant_id = " + quote(user.tenant_id) +
+        " AND collector_id = " + quote(collector_id) +
+        " GROUP BY event_category, event_action, event_outcome, event_code, "
+        "auth_failure_reason ORDER BY event_count DESC"
+    )
+    try:
+        result = run_rows(sql, user.tenant_id)
+        col = {name: i for i, name in enumerate(result.columns)}
+        overall_scope = {"authentication": 0, "authentication_context": 0,
+                         "outside_authentication": 0, "unclassified": 0}
+        overall_groups = []
+        overall_rows = 0
+        for values in result.rows:
+            group = {name: values[i] for name, i in col.items()}
+            count = int(group.pop("event_count") or 0)
+            classification = pipeline.classify_event_scope(
+                group.get("event_category"), group.get("event_action"),
+                group.get("event_outcome"))
+            group.update(classification=classification, count=count)
+            overall_scope[classification] += count
+            overall_rows += count
+            overall_groups.append(group)
+        overall = {"available": True, "rows": overall_rows,
+                   "classification_policy": "auth_core_v1",
+                   "scope": overall_scope, "groups": overall_groups}
+    except QueryError as exc:
+        overall = {"available": False, "error": str(exc)}
+    return {"items": items, "overall_breakdown": overall}
+
+
+@router.get("/{collector_id}/events")
+def collector_events(collector_id: int, limit: int = 50,
+                     user: CurrentUser = Depends(current_user)) -> dict:
+    """Trả các sự kiện gần nhất của collector để xem live tail ngay trên UI."""
+    exists = fetch_one(
+        "SELECT id FROM collectors WHERE id=%s AND tenant_id=%s",
+        (collector_id, user.tenant_id))
+    if exists is None:
+        raise HTTPException(404, "Không tìm thấy collector")
+    safe_limit = max(1, min(int(limit), 200))
+    quote = lambda value: "'" + str(value).replace(chr(92), chr(92) * 2).replace(chr(39), chr(92) + chr(39)) + "'"
+    sql = (
+        "SELECT timestamp, event_category, event_action, event_outcome, event_code, "
+        "user_name, auth_failure_reason, source_ip, source_port, destination_ip, "
+        "destination_port, network_transport, network_connection_state, process_name, message "
+        "FROM soc.soc_unified_events WHERE tenant_id = " + quote(user.tenant_id) +
+        " AND collector_id = " + quote(collector_id) +
+        f" ORDER BY timestamp DESC LIMIT {safe_limit}"
+    )
+    try:
+        result = run_rows(sql, user.tenant_id)
+        cols = result.columns
+        items = []
+        for values in result.rows:
+            row = {}
+            for i, name in enumerate(cols):
+                val = values[i]
+                if hasattr(val, "isoformat"):
+                    row[name] = (val.replace(tzinfo=timezone.utc).isoformat()
+                                 if getattr(val, "tzinfo", None) is None else val.isoformat())
+                elif val is None:
+                    row[name] = ""
+                else:
+                    row[name] = str(val)
+            items.append(row)
+        return {"available": True, "items": items}
+    except QueryError as exc:
+        return {"available": False, "items": [], "error": str(exc)}
+
+
 def _admin_collector(collector_id: int, user: CurrentUser):
     if user.role != "admin":
         raise HTTPException(403, "Chỉ quản trị viên mới được thao tác collector")
@@ -407,4 +504,5 @@ def ingest_batch(req: BatchRequest, authorization: str | None = Header(default=N
         raise HTTPException(422, {"message": result.error, "blocking": result.blocking})
     return {"ok": True, "accepted": result.rows_out, "unparsed": result.rows_unparsed,
             "duplicates": getattr(result, "rows_skipped_duplicate", 0),
+            "event_breakdown": result.event_breakdown,
             "job_id": result.job_id}

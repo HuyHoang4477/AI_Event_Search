@@ -1,0 +1,43 @@
+# Native Zeek conn.log TSV. The collector includes the #fields header in every batch.
+id: zeek_conn
+version: 1
+display_name: "Zeek network connections (conn.log)"
+
+observer:
+  vendor: Zeek
+  product: Zeek
+  type: network
+
+parse:
+  format: tsv
+  delimiter: "\\t"
+  has_header: true
+  on_no_match: keep_unparsed
+
+map:
+  timestamp: {from: ts, parse: epoch, type: datetime}
+  event_kind: {const: flow}
+  event_category: {const: network}
+  event_action: {const: conn}
+  source_ip: {from: id.orig_h, type: ip}
+  source_port: {from: id.orig_p, type: uint16}
+  destination_ip: {from: id.resp_h, type: ip}
+  destination_port: {from: id.resp_p, type: uint16}
+  network_transport: {from: proto, transform: [lower]}
+  network_protocol: {from: service, transform: [lower]}
+  network_connection_state: {from: conn_state}
+  network_duration: {from: duration, type: float}
+  source_bytes: {from: orig_ip_bytes, type: uint64, fallback: {from: orig_bytes, type: uint64}}
+  destination_bytes: {from: resp_ip_bytes, type: uint64, fallback: {from: resp_bytes, type: uint64}}
+  source_packets: {from: orig_pkts, type: uint64}
+  destination_packets: {from: resp_pkts, type: uint64}
+  message: {from: _raw}
+
+extra_fields: {mode: rest, prefix: "zeek."}
+
+event_id:
+  strategy: hash
+  fields: [timestamp, source_ip, source_port, destination_ip, destination_port, network_connection_state, message]
+
+quality:
+  - {check: parse_rate, threshold: 0.95, severity: error}

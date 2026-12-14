@@ -1,0 +1,18 @@
+{
+  "technique_id": "T1046",
+  "technique_name": "Network Service Discovery",
+  "clean_events_total": 4786244,
+  "clean_events_by_label": {
+    "Benign": 3024004,
+    "T1046": 1762240
+  },
+  "balanced_windows_total": 672319,
+  "balanced_windows_by_label": {
+    "Benign": 672254,
+    "T1046": 65
+  },
+  "unique_source_ips_by_label": {
+    "Benign": 152,
+    "T1046": 4
+  }
+}

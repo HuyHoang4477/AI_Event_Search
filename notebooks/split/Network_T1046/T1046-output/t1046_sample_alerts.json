@@ -1,0 +1,34 @@
+[
+  {
+    "alert_type": "MITRE_ATT&CK_DETECTION",
+    "technique_id": "T1046",
+    "technique_name": "Network Service Discovery",
+    "severity": "MEDIUM",
+    "confidence": 0.8467,
+    "threshold_used": 0.65,
+    "entity_id": "143.88.3.14",
+    "window_start": "2025-06-03 16:36:00+00:00",
+    "evidence": {
+      "conn_count": 69655,
+      "unique_dst_port_count": 22140,
+      "failed_conn_ratio": 1.0,
+      "scan_rate": 1160.9167
+    }
+  },
+  {
+    "alert_type": "MITRE_ATT&CK_DETECTION",
+    "technique_id": "T1046",
+    "technique_name": "Network Service Discovery",
+    "severity": "HIGH",
+    "confidence": 0.86,
+    "threshold_used": 0.65,
+    "entity_id": "143.88.3.14",
+    "window_start": "2025-06-03 16:37:00+00:00",
+    "evidence": {
+      "conn_count": 47951,
+      "unique_dst_port_count": 13384,
+      "failed_conn_ratio": 1.0,
+      "scan_rate": 799.1833
+    }
+  }
+]

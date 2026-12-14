@@ -1,0 +1,36 @@
+{
+  "technique": "T1046",
+  "technique_name": "Network Service Discovery",
+  "model_type": "RandomForestClassifier",
+  "window_seconds": 60,
+  "optimal_threshold": 0.65,
+  "oof_pr_auc": 0.9744,
+  "oof_roc_auc": 1.0,
+  "f1_score": 0.9474,
+  "precision": 1.0,
+  "recall": 0.9,
+  "fpr": 0.0,
+  "confusion_matrix": {
+    "TN": 161585,
+    "FP": 0,
+    "FN": 2,
+    "TP": 18
+  },
+  "feature_columns": [
+    "conn_count",
+    "unique_dst_ip_count",
+    "unique_dst_port_count",
+    "unique_service_count",
+    "failed_conn_count",
+    "failed_conn_ratio",
+    "conn_rate",
+    "avg_conn_duration",
+    "total_orig_bytes",
+    "total_resp_bytes",
+    "unique_dst_ip_port_count",
+    "dst_port_entropy",
+    "dst_ip_entropy",
+    "new_dst_port_ratio",
+    "conn_count_zscore"
+  ]
+}

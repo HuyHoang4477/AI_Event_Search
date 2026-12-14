@@ -220,6 +220,50 @@ uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 cd frontend && npm run dev                 # http://localhost:3000
 ```
 
+## Mô phỏng T1078 ngoại tuyến
+
+Sinh log xác thực tổng hợp và cửa sổ đặc trưng 300 giây, không kết nối hay gửi
+đăng nhập tới hệ thống nào:
+
+```bash
+uv run python scripts/generate_t1078_scenarios.py --seed 42
+```
+
+Kết quả mặc định nằm trong `data/processed/t1078_sensitivity/`: `events.jsonl`
+chứa sự kiện đã chuẩn hóa, `scenarios.jsonl` mô tả nhãn chuẩn, và `windows.csv`
+có 16 đặc trưng tương thích với notebook T1078. Các kịch bản gồm IP nguồn mới,
+đăng nhập ngoài giờ, cùng tài khoản từ nhiều IP, tăng đột biến hoạt động, chuỗi
+thất bại rồi thành công và một ca đối chứng bình thường. Có thể đổi thư mục bằng
+`--output-dir`. Script cũng tạo `linux-auth.log` theo định dạng OpenSSH và
+`windows-security.jsonl` theo trường Security 4624/4625, dùng IP dành riêng cho
+tài liệu/lab. Trường `RecordId` liên kết từng bản ghi Windows với `record_id`
+trong `events.jsonl` để tra lại nhãn/kịch bản.
+
+Trên Linux lab, có thể trỏ collector `sshd_auth` ở chế độ `file` vào
+`linux-auth.log` bằng tuỳ chọn `--log-file`; dùng `--backfill all` vì log mẫu có
+mốc thời gian cố định. Với Windows, collector `winsec_logon` đọc trực tiếp
+Security Event Log qua `Get-WinEvent` và không nhận file JSONL. Để kiểm tra file
+Windows tổng hợp qua cùng mapping mà chưa ghi dữ liệu, chạy:
+
+```bash
+uv run python -m app.data.load --mapping mappings/sources/winsec_logon.yaml --input data/processed/t1078_sensitivity/windows-security.jsonl --tenant acme --dry-run
+```
+
+Không ghi các bản ghi JSON tổng hợp vào Security Event Log thật; collector
+Windows chỉ nên dùng với log do Windows tạo trong máy lab được cấp phép.
+
+Nếu đã có bundle được notebook huấn luyện, có thể chấm cửa sổ và ghi xác suất,
+độ nhạy theo kịch bản cùng tỷ lệ báo động giả của ca đối chứng:
+
+```bash
+uv run --group ml python scripts/generate_t1078_scenarios.py --model-bundle models/t1078_detector_bundle.joblib
+```
+
+Kết quả này chỉ đo các kịch bản tổng hợp đã dựng, không đại diện cho hiệu năng
+trên dữ liệu thực. Kịch bản nhiều IP được giữ thành nhiều thực thể `source_ip`;
+mô hình hiện tại nhóm đặc trưng theo IP nguồn nên không đo được tương quan
+xuyên IP cho cùng một tài khoản.
+
 Chi tiết môi trường và biến cấu hình: [README_SETUP.md](README_SETUP.md).
 
 ⚠️ **Dùng `127.0.0.1`, không dùng `localhost`.** Đo được trên Windows:

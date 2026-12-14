@@ -1,0 +1,18 @@
+{
+  "technique_id": "T1078",
+  "technique_name": "Valid Accounts",
+  "clean_events_total": 6239,
+  "clean_events_by_label": {
+    "T1078": 6048,
+    "Benign": 191
+  },
+  "balanced_windows_total": 1771,
+  "balanced_windows_by_label": {
+    "T1078": 1680,
+    "Benign": 91
+  },
+  "unique_source_ips_by_label": {
+    "Benign": 9,
+    "T1078": 14
+  }
+}

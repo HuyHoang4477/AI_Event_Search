@@ -27,8 +27,8 @@ services:
     ports: !override
       - "127.0.0.1:8000:8000"
     command: >-
-      sh -c "uv run python -m app.db.migrate &&
-      uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2
+      sh -c "python -m app.db.migrate &&
+      uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2
       --proxy-headers --forwarded-allow-ips='*'"
 
   frontend:

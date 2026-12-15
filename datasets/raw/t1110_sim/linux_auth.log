@@ -1,0 +1,693 @@
+Mar  7 08:00:01 ssh-gw-01 sshd[21001]: Accepted publickey for dave from 10.0.0.28 port 43358 ssh2
+Mar  7 08:00:01 ssh-gw-01 sshd[21001]: pam_unix(sshd:session): session opened for user dave
+Mar  7 08:00:07 ssh-gw-01 sshd[21002]: Accepted publickey for ivan from 10.0.0.25 port 59349 ssh2
+Mar  7 08:00:07 ssh-gw-01 sshd[21002]: pam_unix(sshd:session): session opened for user ivan
+Mar  7 08:00:15 ssh-gw-01 sshd[21003]: Accepted publickey for alice from 10.0.0.25 port 47164 ssh2
+Mar  7 08:00:15 ssh-gw-01 sshd[21003]: pam_unix(sshd:session): session opened for user alice
+Mar  7 08:00:17 ssh-gw-01 sshd[21004]: Accepted publickey for judy from 10.0.0.21 port 58390 ssh2
+Mar  7 08:00:17 ssh-gw-01 sshd[21004]: pam_unix(sshd:session): session opened for user judy
+Mar  7 08:01:14 ssh-gw-01 sshd[21005]: Accepted publickey for judy from 10.0.0.37 port 40212 ssh2
+Mar  7 08:01:14 ssh-gw-01 sshd[21005]: pam_unix(sshd:session): session opened for user judy
+Mar  7 08:01:26 ssh-gw-01 sshd[21006]: Accepted publickey for carol from 10.0.0.47 port 51149 ssh2
+Mar  7 08:01:26 ssh-gw-01 sshd[21006]: pam_unix(sshd:session): session opened for user carol
+Mar  7 08:01:28 ssh-gw-01 sshd[21007]: Failed password for dave from 10.0.0.41 port 43349 ssh2
+Mar  7 08:01:33 ssh-gw-01 sshd[21008]: Accepted publickey for dave from 10.0.0.41 port 43350 ssh2
+Mar  7 08:01:33 ssh-gw-01 sshd[21008]: pam_unix(sshd:session): session opened for user dave
+Mar  7 08:01:34 ssh-gw-01 sshd[21009]: Accepted publickey for frank from 10.0.0.42 port 59782 ssh2
+Mar  7 08:01:34 ssh-gw-01 sshd[21009]: pam_unix(sshd:session): session opened for user frank
+Mar  7 08:02:29 ssh-gw-01 sshd[21010]: Accepted publickey for bob from 10.0.0.44 port 42582 ssh2
+Mar  7 08:02:29 ssh-gw-01 sshd[21010]: pam_unix(sshd:session): session opened for user bob
+Mar  7 08:02:34 ssh-gw-01 sshd[21011]: Accepted publickey for mallory from 10.0.0.59 port 51850 ssh2
+Mar  7 08:02:34 ssh-gw-01 sshd[21011]: pam_unix(sshd:session): session opened for user mallory
+Mar  7 08:03:02 ssh-gw-01 sshd[21012]: Accepted publickey for bob from 10.0.0.34 port 43309 ssh2
+Mar  7 08:03:02 ssh-gw-01 sshd[21012]: pam_unix(sshd:session): session opened for user bob
+Mar  7 08:03:04 ssh-gw-01 sshd[21013]: Accepted publickey for heidi from 10.0.0.43 port 45329 ssh2
+Mar  7 08:03:04 ssh-gw-01 sshd[21013]: pam_unix(sshd:session): session opened for user heidi
+Mar  7 08:03:14 ssh-gw-01 sshd[21014]: Accepted publickey for dave from 10.0.0.37 port 42339 ssh2
+Mar  7 08:03:14 ssh-gw-01 sshd[21014]: pam_unix(sshd:session): session opened for user dave
+Mar  7 08:03:18 ssh-gw-01 sshd[21015]: Accepted publickey for carol from 10.0.0.54 port 48021 ssh2
+Mar  7 08:03:18 ssh-gw-01 sshd[21015]: pam_unix(sshd:session): session opened for user carol
+Mar  7 08:04:17 ssh-gw-01 sshd[21016]: Accepted publickey for dave from 10.0.0.40 port 41832 ssh2
+Mar  7 08:04:17 ssh-gw-01 sshd[21016]: pam_unix(sshd:session): session opened for user dave
+Mar  7 08:04:35 ssh-gw-01 sshd[21017]: Accepted publickey for alice from 10.0.0.40 port 53145 ssh2
+Mar  7 08:04:35 ssh-gw-01 sshd[21017]: pam_unix(sshd:session): session opened for user alice
+Mar  7 08:04:40 ssh-gw-01 sshd[21018]: Accepted publickey for dave from 10.0.0.56 port 50311 ssh2
+Mar  7 08:04:40 ssh-gw-01 sshd[21018]: pam_unix(sshd:session): session opened for user dave
+Mar  7 08:05:25 ssh-gw-01 sshd[21019]: Accepted publickey for carol from 10.0.0.36 port 44575 ssh2
+Mar  7 08:05:25 ssh-gw-01 sshd[21019]: pam_unix(sshd:session): session opened for user carol
+Mar  7 08:05:29 ssh-gw-01 sshd[21020]: Accepted publickey for ivan from 10.0.0.54 port 48609 ssh2
+Mar  7 08:05:29 ssh-gw-01 sshd[21020]: pam_unix(sshd:session): session opened for user ivan
+Mar  7 08:05:41 ssh-gw-01 sshd[21021]: Accepted publickey for grace from 10.0.0.57 port 53087 ssh2
+Mar  7 08:05:41 ssh-gw-01 sshd[21021]: pam_unix(sshd:session): session opened for user grace
+Mar  7 08:06:31 ssh-gw-01 sshd[21022]: Accepted publickey for bob from 10.0.0.23 port 43592 ssh2
+Mar  7 08:06:31 ssh-gw-01 sshd[21022]: pam_unix(sshd:session): session opened for user bob
+Mar  7 08:06:32 ssh-gw-01 sshd[21023]: Failed password for carol from 10.0.0.47 port 59543 ssh2
+Mar  7 08:06:42 ssh-gw-01 sshd[21024]: Accepted publickey for carol from 10.0.0.47 port 59544 ssh2
+Mar  7 08:06:42 ssh-gw-01 sshd[21024]: pam_unix(sshd:session): session opened for user carol
+Mar  7 08:07:16 ssh-gw-01 sshd[21025]: Accepted publickey for alice from 10.0.0.27 port 57595 ssh2
+Mar  7 08:07:16 ssh-gw-01 sshd[21025]: pam_unix(sshd:session): session opened for user alice
+Mar  7 08:07:29 ssh-gw-01 sshd[21026]: Accepted publickey for mallory from 10.0.0.41 port 43655 ssh2
+Mar  7 08:07:29 ssh-gw-01 sshd[21026]: pam_unix(sshd:session): session opened for user mallory
+Mar  7 08:07:33 ssh-gw-01 sshd[21027]: Accepted publickey for carol from 10.0.0.49 port 40106 ssh2
+Mar  7 08:07:33 ssh-gw-01 sshd[21027]: pam_unix(sshd:session): session opened for user carol
+Mar  7 08:07:35 ssh-gw-01 sshd[21028]: Accepted publickey for oscar from 10.0.0.36 port 56403 ssh2
+Mar  7 08:07:35 ssh-gw-01 sshd[21028]: pam_unix(sshd:session): session opened for user oscar
+Mar  7 08:08:06 ssh-gw-01 sshd[21029]: Accepted publickey for judy from 10.0.0.32 port 45008 ssh2
+Mar  7 08:08:06 ssh-gw-01 sshd[21029]: pam_unix(sshd:session): session opened for user judy
+Mar  7 08:08:19 ssh-gw-01 sshd[21030]: Accepted publickey for carol from 10.0.0.54 port 57378 ssh2
+Mar  7 08:08:19 ssh-gw-01 sshd[21030]: pam_unix(sshd:session): session opened for user carol
+Mar  7 08:08:32 ssh-gw-01 sshd[21031]: Failed password for judy from 10.0.0.40 port 56010 ssh2
+Mar  7 08:08:40 ssh-gw-01 sshd[21032]: Accepted publickey for eve from 10.0.0.35 port 41898 ssh2
+Mar  7 08:08:40 ssh-gw-01 sshd[21032]: pam_unix(sshd:session): session opened for user eve
+Mar  7 08:08:41 ssh-gw-01 sshd[21033]: Accepted publickey for judy from 10.0.0.40 port 56011 ssh2
+Mar  7 08:08:41 ssh-gw-01 sshd[21033]: pam_unix(sshd:session): session opened for user judy
+Mar  7 08:09:04 ssh-gw-01 sshd[21034]: Accepted publickey for carol from 10.0.0.28 port 55574 ssh2
+Mar  7 08:09:04 ssh-gw-01 sshd[21034]: pam_unix(sshd:session): session opened for user carol
+Mar  7 08:09:05 ssh-gw-01 sshd[21035]: Accepted publickey for carol from 10.0.0.36 port 57290 ssh2
+Mar  7 08:09:05 ssh-gw-01 sshd[21035]: pam_unix(sshd:session): session opened for user carol
+Mar  7 08:09:31 ssh-gw-01 sshd[21036]: Accepted publickey for grace from 10.0.0.33 port 57671 ssh2
+Mar  7 08:09:31 ssh-gw-01 sshd[21036]: pam_unix(sshd:session): session opened for user grace
+Mar  7 08:09:34 ssh-gw-01 sshd[21037]: Accepted publickey for oscar from 10.0.0.32 port 50214 ssh2
+Mar  7 08:09:34 ssh-gw-01 sshd[21037]: pam_unix(sshd:session): session opened for user oscar
+Mar  7 08:10:00 ssh-gw-01 sshd[21038]: Failed password for admin from 203.0.113.50 port 41000 ssh2
+Mar  7 08:10:02 ssh-gw-01 sshd[21039]: Failed password for admin from 203.0.113.50 port 41001 ssh2
+Mar  7 08:10:04 ssh-gw-01 sshd[21040]: Failed password for admin from 203.0.113.50 port 41002 ssh2
+Mar  7 08:10:06 ssh-gw-01 sshd[21041]: Failed password for admin from 203.0.113.50 port 41003 ssh2
+Mar  7 08:10:08 ssh-gw-01 sshd[21042]: Failed password for admin from 203.0.113.50 port 41004 ssh2
+Mar  7 08:10:10 ssh-gw-01 sshd[21043]: Failed password for admin from 203.0.113.50 port 41005 ssh2
+Mar  7 08:10:12 ssh-gw-01 sshd[21044]: Failed password for admin from 203.0.113.50 port 41006 ssh2
+Mar  7 08:10:14 ssh-gw-01 sshd[21045]: Failed password for admin from 203.0.113.50 port 41007 ssh2
+Mar  7 08:10:16 ssh-gw-01 sshd[21046]: Failed password for admin from 203.0.113.50 port 41008 ssh2
+Mar  7 08:10:18 ssh-gw-01 sshd[21047]: Failed password for admin from 203.0.113.50 port 41009 ssh2
+Mar  7 08:10:20 ssh-gw-01 sshd[21048]: Failed password for admin from 203.0.113.50 port 41010 ssh2
+Mar  7 08:10:22 ssh-gw-01 sshd[21049]: Failed password for admin from 203.0.113.50 port 41011 ssh2
+Mar  7 08:10:23 ssh-gw-01 sshd[21050]: Accepted publickey for heidi from 10.0.0.27 port 48123 ssh2
+Mar  7 08:10:23 ssh-gw-01 sshd[21050]: pam_unix(sshd:session): session opened for user heidi
+Mar  7 08:10:24 ssh-gw-01 sshd[21051]: Failed password for admin from 203.0.113.50 port 41012 ssh2
+Mar  7 08:10:26 ssh-gw-01 sshd[21052]: Failed password for admin from 203.0.113.50 port 41013 ssh2
+Mar  7 08:10:28 ssh-gw-01 sshd[21053]: Accepted publickey for frank from 10.0.0.21 port 59277 ssh2
+Mar  7 08:10:28 ssh-gw-01 sshd[21053]: pam_unix(sshd:session): session opened for user frank
+Mar  7 08:10:28 ssh-gw-01 sshd[21054]: Failed password for admin from 203.0.113.50 port 41014 ssh2
+Mar  7 08:10:30 ssh-gw-01 sshd[21055]: Failed password for admin from 203.0.113.50 port 41015 ssh2
+Mar  7 08:10:32 ssh-gw-01 sshd[21056]: Failed password for admin from 203.0.113.50 port 41016 ssh2
+Mar  7 08:10:33 ssh-gw-01 sshd[21057]: Failed password for judy from 10.0.0.34 port 40235 ssh2
+Mar  7 08:10:34 ssh-gw-01 sshd[21058]: Failed password for admin from 203.0.113.50 port 41017 ssh2
+Mar  7 08:10:36 ssh-gw-01 sshd[21059]: Failed password for admin from 203.0.113.50 port 41018 ssh2
+Mar  7 08:10:37 ssh-gw-01 sshd[21060]: Accepted publickey for judy from 10.0.0.34 port 40236 ssh2
+Mar  7 08:10:37 ssh-gw-01 sshd[21060]: pam_unix(sshd:session): session opened for user judy
+Mar  7 08:10:38 ssh-gw-01 sshd[21061]: Failed password for admin from 203.0.113.50 port 41019 ssh2
+Mar  7 08:10:40 ssh-gw-01 sshd[21062]: Failed password for admin from 203.0.113.50 port 41020 ssh2
+Mar  7 08:10:41 ssh-gw-01 sshd[21063]: Accepted publickey for dave from 10.0.0.24 port 41029 ssh2
+Mar  7 08:10:41 ssh-gw-01 sshd[21063]: pam_unix(sshd:session): session opened for user dave
+Mar  7 08:10:42 ssh-gw-01 sshd[21064]: Failed password for admin from 203.0.113.50 port 41021 ssh2
+Mar  7 08:10:44 ssh-gw-01 sshd[21065]: Failed password for admin from 203.0.113.50 port 41022 ssh2
+Mar  7 08:10:46 ssh-gw-01 sshd[21066]: Failed password for admin from 203.0.113.50 port 41023 ssh2
+Mar  7 08:10:48 ssh-gw-01 sshd[21067]: Failed password for admin from 203.0.113.50 port 41024 ssh2
+Mar  7 08:10:50 ssh-gw-01 sshd[21068]: Failed password for admin from 203.0.113.50 port 41025 ssh2
+Mar  7 08:10:52 ssh-gw-01 sshd[21069]: Failed password for admin from 203.0.113.50 port 41026 ssh2
+Mar  7 08:10:54 ssh-gw-01 sshd[21070]: Failed password for admin from 203.0.113.50 port 41027 ssh2
+Mar  7 08:10:56 ssh-gw-01 sshd[21071]: Failed password for admin from 203.0.113.50 port 41028 ssh2
+Mar  7 08:10:58 ssh-gw-01 sshd[21072]: Failed password for admin from 203.0.113.50 port 41029 ssh2
+Mar  7 08:11:00 ssh-gw-01 sshd[21073]: Failed password for admin from 203.0.113.50 port 41030 ssh2
+Mar  7 08:11:02 ssh-gw-01 sshd[21074]: Failed password for admin from 203.0.113.50 port 41031 ssh2
+Mar  7 08:11:04 ssh-gw-01 sshd[21075]: Failed password for admin from 203.0.113.50 port 41032 ssh2
+Mar  7 08:11:06 ssh-gw-01 sshd[21076]: Failed password for admin from 203.0.113.50 port 41033 ssh2
+Mar  7 08:11:08 ssh-gw-01 sshd[21077]: Failed password for admin from 203.0.113.50 port 41034 ssh2
+Mar  7 08:11:10 ssh-gw-01 sshd[21078]: Failed password for admin from 203.0.113.50 port 41035 ssh2
+Mar  7 08:11:12 ssh-gw-01 sshd[21079]: Failed password for admin from 203.0.113.50 port 41036 ssh2
+Mar  7 08:11:14 ssh-gw-01 sshd[21080]: Failed password for admin from 203.0.113.50 port 41037 ssh2
+Mar  7 08:11:15 ssh-gw-01 sshd[21081]: Accepted publickey for eve from 10.0.0.51 port 47020 ssh2
+Mar  7 08:11:15 ssh-gw-01 sshd[21081]: pam_unix(sshd:session): session opened for user eve
+Mar  7 08:11:16 ssh-gw-01 sshd[21082]: Failed password for admin from 203.0.113.50 port 41038 ssh2
+Mar  7 08:11:18 ssh-gw-01 sshd[21083]: Failed password for admin from 203.0.113.50 port 41039 ssh2
+Mar  7 08:11:20 ssh-gw-01 sshd[21084]: Failed password for admin from 203.0.113.50 port 41040 ssh2
+Mar  7 08:11:22 ssh-gw-01 sshd[21085]: Failed password for admin from 203.0.113.50 port 41041 ssh2
+Mar  7 08:11:24 ssh-gw-01 sshd[21086]: Failed password for admin from 203.0.113.50 port 41042 ssh2
+Mar  7 08:11:26 ssh-gw-01 sshd[21087]: Failed password for admin from 203.0.113.50 port 41043 ssh2
+Mar  7 08:11:28 ssh-gw-01 sshd[21088]: Failed password for admin from 203.0.113.50 port 41044 ssh2
+Mar  7 08:11:30 ssh-gw-01 sshd[21089]: Failed password for admin from 203.0.113.50 port 41045 ssh2
+Mar  7 08:11:32 ssh-gw-01 sshd[21090]: Accepted publickey for oscar from 10.0.0.56 port 58881 ssh2
+Mar  7 08:11:32 ssh-gw-01 sshd[21090]: pam_unix(sshd:session): session opened for user oscar
+Mar  7 08:11:32 ssh-gw-01 sshd[21091]: Failed password for admin from 203.0.113.50 port 41046 ssh2
+Mar  7 08:11:34 ssh-gw-01 sshd[21092]: Failed password for admin from 203.0.113.50 port 41047 ssh2
+Mar  7 08:11:36 ssh-gw-01 sshd[21093]: Failed password for admin from 203.0.113.50 port 41048 ssh2
+Mar  7 08:11:38 ssh-gw-01 sshd[21094]: Failed password for admin from 203.0.113.50 port 41049 ssh2
+Mar  7 08:11:40 ssh-gw-01 sshd[21095]: Failed password for admin from 203.0.113.50 port 41050 ssh2
+Mar  7 08:11:42 ssh-gw-01 sshd[21096]: Failed password for admin from 203.0.113.50 port 41051 ssh2
+Mar  7 08:11:44 ssh-gw-01 sshd[21097]: Failed password for admin from 203.0.113.50 port 41052 ssh2
+Mar  7 08:11:46 ssh-gw-01 sshd[21098]: Failed password for admin from 203.0.113.50 port 41053 ssh2
+Mar  7 08:11:48 ssh-gw-01 sshd[21099]: Failed password for admin from 203.0.113.50 port 41054 ssh2
+Mar  7 08:11:50 ssh-gw-01 sshd[21100]: Failed password for root from 203.0.113.50 port 41055 ssh2
+Mar  7 08:11:52 ssh-gw-01 sshd[21101]: Failed password for root from 203.0.113.50 port 41056 ssh2
+Mar  7 08:11:54 ssh-gw-01 sshd[21102]: Failed password for root from 203.0.113.50 port 41057 ssh2
+Mar  7 08:11:56 ssh-gw-01 sshd[21103]: Failed password for root from 203.0.113.50 port 41058 ssh2
+Mar  7 08:11:58 ssh-gw-01 sshd[21104]: Failed password for root from 203.0.113.50 port 41059 ssh2
+Mar  7 08:12:06 ssh-gw-01 sshd[21105]: Accepted publickey for bob from 10.0.0.47 port 51609 ssh2
+Mar  7 08:12:06 ssh-gw-01 sshd[21105]: pam_unix(sshd:session): session opened for user bob
+Mar  7 08:12:12 ssh-gw-01 sshd[21106]: Failed password for heidi from 10.0.0.23 port 43224 ssh2
+Mar  7 08:12:21 ssh-gw-01 sshd[21107]: Accepted publickey for heidi from 10.0.0.23 port 43225 ssh2
+Mar  7 08:12:21 ssh-gw-01 sshd[21107]: pam_unix(sshd:session): session opened for user heidi
+Mar  7 08:12:26 ssh-gw-01 sshd[21108]: Accepted publickey for bob from 10.0.0.35 port 46278 ssh2
+Mar  7 08:12:26 ssh-gw-01 sshd[21108]: pam_unix(sshd:session): session opened for user bob
+Mar  7 08:13:08 ssh-gw-01 sshd[21109]: Accepted publickey for eve from 10.0.0.49 port 48185 ssh2
+Mar  7 08:13:08 ssh-gw-01 sshd[21109]: pam_unix(sshd:session): session opened for user eve
+Mar  7 08:13:11 ssh-gw-01 sshd[21110]: Failed password for bob from 10.0.0.48 port 58033 ssh2
+Mar  7 08:13:23 ssh-gw-01 sshd[21111]: Accepted publickey for bob from 10.0.0.48 port 58034 ssh2
+Mar  7 08:13:23 ssh-gw-01 sshd[21111]: pam_unix(sshd:session): session opened for user bob
+Mar  7 08:13:27 ssh-gw-01 sshd[21112]: Accepted publickey for alice from 10.0.0.25 port 47745 ssh2
+Mar  7 08:13:27 ssh-gw-01 sshd[21112]: pam_unix(sshd:session): session opened for user alice
+Mar  7 08:14:13 ssh-gw-01 sshd[21113]: Failed password for alice from 10.0.0.30 port 52418 ssh2
+Mar  7 08:14:23 ssh-gw-01 sshd[21114]: Accepted publickey for alice from 10.0.0.30 port 52419 ssh2
+Mar  7 08:14:23 ssh-gw-01 sshd[21114]: pam_unix(sshd:session): session opened for user alice
+Mar  7 08:14:25 ssh-gw-01 sshd[21115]: Accepted publickey for eve from 10.0.0.49 port 49347 ssh2
+Mar  7 08:14:25 ssh-gw-01 sshd[21115]: pam_unix(sshd:session): session opened for user eve
+Mar  7 08:14:30 ssh-gw-01 sshd[21116]: Accepted publickey for oscar from 10.0.0.55 port 55947 ssh2
+Mar  7 08:14:30 ssh-gw-01 sshd[21116]: pam_unix(sshd:session): session opened for user oscar
+Mar  7 08:15:03 ssh-gw-01 sshd[21117]: Accepted publickey for oscar from 10.0.0.54 port 41997 ssh2
+Mar  7 08:15:03 ssh-gw-01 sshd[21117]: pam_unix(sshd:session): session opened for user oscar
+Mar  7 08:15:13 ssh-gw-01 sshd[21118]: Accepted publickey for alice from 10.0.0.23 port 59142 ssh2
+Mar  7 08:15:13 ssh-gw-01 sshd[21118]: pam_unix(sshd:session): session opened for user alice
+Mar  7 08:15:37 ssh-gw-01 sshd[21119]: Accepted publickey for ivan from 10.0.0.30 port 41863 ssh2
+Mar  7 08:15:37 ssh-gw-01 sshd[21119]: pam_unix(sshd:session): session opened for user ivan
+Mar  7 08:16:04 ssh-gw-01 sshd[21120]: Accepted publickey for judy from 10.0.0.24 port 47707 ssh2
+Mar  7 08:16:04 ssh-gw-01 sshd[21120]: pam_unix(sshd:session): session opened for user judy
+Mar  7 08:16:11 ssh-gw-01 sshd[21121]: Accepted publickey for judy from 10.0.0.35 port 58970 ssh2
+Mar  7 08:16:11 ssh-gw-01 sshd[21121]: pam_unix(sshd:session): session opened for user judy
+Mar  7 08:17:05 ssh-gw-01 sshd[21122]: Accepted publickey for ivan from 10.0.0.40 port 48544 ssh2
+Mar  7 08:17:05 ssh-gw-01 sshd[21122]: pam_unix(sshd:session): session opened for user ivan
+Mar  7 08:17:26 ssh-gw-01 sshd[21123]: Accepted publickey for oscar from 10.0.0.40 port 47821 ssh2
+Mar  7 08:17:26 ssh-gw-01 sshd[21123]: pam_unix(sshd:session): session opened for user oscar
+Mar  7 08:17:36 ssh-gw-01 sshd[21124]: Accepted publickey for carol from 10.0.0.39 port 54982 ssh2
+Mar  7 08:17:36 ssh-gw-01 sshd[21124]: pam_unix(sshd:session): session opened for user carol
+Mar  7 08:17:37 ssh-gw-01 sshd[21125]: Accepted publickey for bob from 10.0.0.20 port 55017 ssh2
+Mar  7 08:17:37 ssh-gw-01 sshd[21125]: pam_unix(sshd:session): session opened for user bob
+Mar  7 08:18:04 ssh-gw-01 sshd[21126]: Accepted publickey for ivan from 10.0.0.36 port 44340 ssh2
+Mar  7 08:18:04 ssh-gw-01 sshd[21126]: pam_unix(sshd:session): session opened for user ivan
+Mar  7 08:18:06 ssh-gw-01 sshd[21127]: Accepted publickey for bob from 10.0.0.35 port 52108 ssh2
+Mar  7 08:18:06 ssh-gw-01 sshd[21127]: pam_unix(sshd:session): session opened for user bob
+Mar  7 08:18:13 ssh-gw-01 sshd[21128]: Accepted publickey for heidi from 10.0.0.54 port 49912 ssh2
+Mar  7 08:18:13 ssh-gw-01 sshd[21128]: pam_unix(sshd:session): session opened for user heidi
+Mar  7 08:18:34 ssh-gw-01 sshd[21129]: Accepted publickey for mallory from 10.0.0.53 port 40256 ssh2
+Mar  7 08:18:34 ssh-gw-01 sshd[21129]: pam_unix(sshd:session): session opened for user mallory
+Mar  7 08:19:06 ssh-gw-01 sshd[21130]: Accepted publickey for bob from 10.0.0.26 port 58128 ssh2
+Mar  7 08:19:06 ssh-gw-01 sshd[21130]: pam_unix(sshd:session): session opened for user bob
+Mar  7 08:19:08 ssh-gw-01 sshd[21131]: Accepted publickey for eve from 10.0.0.58 port 46901 ssh2
+Mar  7 08:19:08 ssh-gw-01 sshd[21131]: pam_unix(sshd:session): session opened for user eve
+Mar  7 08:19:16 ssh-gw-01 sshd[21132]: Accepted publickey for dave from 10.0.0.36 port 56561 ssh2
+Mar  7 08:19:16 ssh-gw-01 sshd[21132]: pam_unix(sshd:session): session opened for user dave
+Mar  7 08:19:19 ssh-gw-01 sshd[21133]: Accepted publickey for alice from 10.0.0.25 port 53879 ssh2
+Mar  7 08:19:19 ssh-gw-01 sshd[21133]: pam_unix(sshd:session): session opened for user alice
+Mar  7 08:20:00 ssh-gw-01 sshd[21134]: Accepted publickey for carol from 10.0.0.36 port 45294 ssh2
+Mar  7 08:20:00 ssh-gw-01 sshd[21134]: pam_unix(sshd:session): session opened for user carol
+Mar  7 08:20:00 ssh-gw-01 sshd[21135]: Failed password for svc_finance from 198.51.100.11 port 45000 ssh2
+Mar  7 08:20:02 ssh-gw-01 sshd[21136]: Failed password for svc_finance from 198.51.100.12 port 45001 ssh2
+Mar  7 08:20:04 ssh-gw-01 sshd[21137]: Failed password for svc_finance from 198.51.100.13 port 45002 ssh2
+Mar  7 08:20:06 ssh-gw-01 sshd[21138]: Failed password for svc_finance from 198.51.100.14 port 45003 ssh2
+Mar  7 08:20:08 ssh-gw-01 sshd[21139]: Failed password for svc_finance from 198.51.100.15 port 45004 ssh2
+Mar  7 08:20:10 ssh-gw-01 sshd[21140]: Failed password for svc_finance from 198.51.100.16 port 45005 ssh2
+Mar  7 08:20:12 ssh-gw-01 sshd[21141]: Failed password for svc_finance from 198.51.100.11 port 45006 ssh2
+Mar  7 08:20:14 ssh-gw-01 sshd[21142]: Failed password for svc_finance from 198.51.100.12 port 45007 ssh2
+Mar  7 08:20:16 ssh-gw-01 sshd[21143]: Failed password for svc_finance from 198.51.100.13 port 45008 ssh2
+Mar  7 08:20:18 ssh-gw-01 sshd[21144]: Failed password for svc_finance from 198.51.100.14 port 45009 ssh2
+Mar  7 08:20:20 ssh-gw-01 sshd[21145]: Failed password for svc_finance from 198.51.100.15 port 45010 ssh2
+Mar  7 08:20:21 ssh-gw-01 sshd[21146]: Failed password for ivan from 10.0.0.47 port 58379 ssh2
+Mar  7 08:20:22 ssh-gw-01 sshd[21147]: Failed password for svc_finance from 198.51.100.16 port 45011 ssh2
+Mar  7 08:20:24 ssh-gw-01 sshd[21148]: Failed password for svc_finance from 198.51.100.11 port 45012 ssh2
+Mar  7 08:20:26 ssh-gw-01 sshd[21149]: Accepted publickey for ivan from 10.0.0.47 port 58380 ssh2
+Mar  7 08:20:26 ssh-gw-01 sshd[21149]: pam_unix(sshd:session): session opened for user ivan
+Mar  7 08:20:26 ssh-gw-01 sshd[21150]: Failed password for svc_finance from 198.51.100.12 port 45013 ssh2
+Mar  7 08:20:28 ssh-gw-01 sshd[21151]: Failed password for svc_finance from 198.51.100.13 port 45014 ssh2
+Mar  7 08:20:30 ssh-gw-01 sshd[21152]: Failed password for svc_finance from 198.51.100.14 port 45015 ssh2
+Mar  7 08:20:32 ssh-gw-01 sshd[21153]: Failed password for svc_finance from 198.51.100.15 port 45016 ssh2
+Mar  7 08:20:34 ssh-gw-01 sshd[21154]: Failed password for svc_finance from 198.51.100.16 port 45017 ssh2
+Mar  7 08:20:36 ssh-gw-01 sshd[21155]: Failed password for svc_finance from 198.51.100.11 port 45018 ssh2
+Mar  7 08:20:38 ssh-gw-01 sshd[21156]: Failed password for svc_finance from 198.51.100.12 port 45019 ssh2
+Mar  7 08:20:40 ssh-gw-01 sshd[21157]: Failed password for svc_finance from 198.51.100.13 port 45020 ssh2
+Mar  7 08:20:42 ssh-gw-01 sshd[21158]: Failed password for svc_finance from 198.51.100.14 port 45021 ssh2
+Mar  7 08:20:44 ssh-gw-01 sshd[21159]: Failed password for svc_finance from 198.51.100.15 port 45022 ssh2
+Mar  7 08:20:46 ssh-gw-01 sshd[21160]: Failed password for svc_finance from 198.51.100.16 port 45023 ssh2
+Mar  7 08:20:48 ssh-gw-01 sshd[21161]: Failed password for svc_finance from 198.51.100.11 port 45024 ssh2
+Mar  7 08:20:50 ssh-gw-01 sshd[21162]: Failed password for svc_finance from 198.51.100.12 port 45025 ssh2
+Mar  7 08:20:52 ssh-gw-01 sshd[21163]: Failed password for svc_finance from 198.51.100.13 port 45026 ssh2
+Mar  7 08:20:54 ssh-gw-01 sshd[21164]: Failed password for svc_finance from 198.51.100.14 port 45027 ssh2
+Mar  7 08:20:56 ssh-gw-01 sshd[21165]: Failed password for svc_finance from 198.51.100.15 port 45028 ssh2
+Mar  7 08:20:58 ssh-gw-01 sshd[21166]: Failed password for svc_finance from 198.51.100.16 port 45029 ssh2
+Mar  7 08:21:00 ssh-gw-01 sshd[21167]: Failed password for svc_finance from 198.51.100.11 port 45030 ssh2
+Mar  7 08:21:02 ssh-gw-01 sshd[21168]: Accepted publickey for judy from 10.0.0.55 port 44852 ssh2
+Mar  7 08:21:02 ssh-gw-01 sshd[21168]: pam_unix(sshd:session): session opened for user judy
+Mar  7 08:21:02 ssh-gw-01 sshd[21169]: Failed password for svc_finance from 198.51.100.12 port 45031 ssh2
+Mar  7 08:21:04 ssh-gw-01 sshd[21170]: Failed password for svc_finance from 198.51.100.13 port 45032 ssh2
+Mar  7 08:21:06 ssh-gw-01 sshd[21171]: Failed password for svc_finance from 198.51.100.14 port 45033 ssh2
+Mar  7 08:21:08 ssh-gw-01 sshd[21172]: Failed password for svc_finance from 198.51.100.15 port 45034 ssh2
+Mar  7 08:21:09 ssh-gw-01 sshd[21173]: Accepted publickey for alice from 10.0.0.39 port 51948 ssh2
+Mar  7 08:21:09 ssh-gw-01 sshd[21173]: pam_unix(sshd:session): session opened for user alice
+Mar  7 08:21:10 ssh-gw-01 sshd[21174]: Failed password for svc_finance from 198.51.100.16 port 45035 ssh2
+Mar  7 08:21:12 ssh-gw-01 sshd[21175]: Failed password for svc_finance from 198.51.100.11 port 45036 ssh2
+Mar  7 08:21:14 ssh-gw-01 sshd[21176]: Failed password for svc_finance from 198.51.100.12 port 45037 ssh2
+Mar  7 08:21:16 ssh-gw-01 sshd[21177]: Failed password for svc_finance from 198.51.100.13 port 45038 ssh2
+Mar  7 08:21:18 ssh-gw-01 sshd[21178]: Failed password for svc_finance from 198.51.100.14 port 45039 ssh2
+Mar  7 08:21:20 ssh-gw-01 sshd[21179]: Failed password for svc_finance from 198.51.100.15 port 45040 ssh2
+Mar  7 08:21:22 ssh-gw-01 sshd[21180]: Failed password for svc_finance from 198.51.100.16 port 45041 ssh2
+Mar  7 08:21:23 ssh-gw-01 sshd[21181]: Accepted publickey for alice from 10.0.0.42 port 46883 ssh2
+Mar  7 08:21:23 ssh-gw-01 sshd[21181]: pam_unix(sshd:session): session opened for user alice
+Mar  7 08:21:24 ssh-gw-01 sshd[21182]: Failed password for svc_finance from 198.51.100.11 port 45042 ssh2
+Mar  7 08:21:26 ssh-gw-01 sshd[21183]: Failed password for svc_finance from 198.51.100.12 port 45043 ssh2
+Mar  7 08:21:28 ssh-gw-01 sshd[21184]: Failed password for svc_finance from 198.51.100.13 port 45044 ssh2
+Mar  7 08:21:30 ssh-gw-01 sshd[21185]: Failed password for svc_finance from 198.51.100.14 port 45045 ssh2
+Mar  7 08:21:32 ssh-gw-01 sshd[21186]: Failed password for svc_finance from 198.51.100.15 port 45046 ssh2
+Mar  7 08:21:34 ssh-gw-01 sshd[21187]: Accepted publickey for mallory from 10.0.0.26 port 51589 ssh2
+Mar  7 08:21:34 ssh-gw-01 sshd[21187]: pam_unix(sshd:session): session opened for user mallory
+Mar  7 08:21:34 ssh-gw-01 sshd[21188]: Failed password for svc_finance from 198.51.100.16 port 45047 ssh2
+Mar  7 08:21:36 ssh-gw-01 sshd[21189]: Failed password for svc_finance from 198.51.100.11 port 45048 ssh2
+Mar  7 08:21:38 ssh-gw-01 sshd[21190]: Failed password for svc_finance from 198.51.100.12 port 45049 ssh2
+Mar  7 08:21:40 ssh-gw-01 sshd[21191]: Failed password for svc_finance from 198.51.100.13 port 45050 ssh2
+Mar  7 08:21:42 ssh-gw-01 sshd[21192]: Failed password for svc_finance from 198.51.100.14 port 45051 ssh2
+Mar  7 08:21:44 ssh-gw-01 sshd[21193]: Failed password for svc_finance from 198.51.100.15 port 45052 ssh2
+Mar  7 08:21:46 ssh-gw-01 sshd[21194]: Failed password for svc_finance from 198.51.100.16 port 45053 ssh2
+Mar  7 08:21:48 ssh-gw-01 sshd[21195]: Failed password for svc_finance from 198.51.100.11 port 45054 ssh2
+Mar  7 08:21:50 ssh-gw-01 sshd[21196]: Failed password for svc_finance from 198.51.100.12 port 45055 ssh2
+Mar  7 08:21:52 ssh-gw-01 sshd[21197]: Failed password for svc_finance from 198.51.100.13 port 45056 ssh2
+Mar  7 08:21:54 ssh-gw-01 sshd[21198]: Failed password for svc_finance from 198.51.100.14 port 45057 ssh2
+Mar  7 08:21:56 ssh-gw-01 sshd[21199]: Failed password for svc_finance from 198.51.100.15 port 45058 ssh2
+Mar  7 08:21:58 ssh-gw-01 sshd[21200]: Failed password for svc_finance from 198.51.100.16 port 45059 ssh2
+Mar  7 08:22:09 ssh-gw-01 sshd[21201]: Failed password for carol from 10.0.0.31 port 53510 ssh2
+Mar  7 08:22:15 ssh-gw-01 sshd[21202]: Accepted publickey for grace from 10.0.0.35 port 48742 ssh2
+Mar  7 08:22:15 ssh-gw-01 sshd[21202]: pam_unix(sshd:session): session opened for user grace
+Mar  7 08:22:18 ssh-gw-01 sshd[21203]: Accepted publickey for carol from 10.0.0.31 port 53511 ssh2
+Mar  7 08:22:18 ssh-gw-01 sshd[21203]: pam_unix(sshd:session): session opened for user carol
+Mar  7 08:22:39 ssh-gw-01 sshd[21204]: Accepted publickey for oscar from 10.0.0.26 port 52535 ssh2
+Mar  7 08:22:39 ssh-gw-01 sshd[21204]: pam_unix(sshd:session): session opened for user oscar
+Mar  7 08:23:12 ssh-gw-01 sshd[21205]: Accepted publickey for frank from 10.0.0.39 port 47457 ssh2
+Mar  7 08:23:12 ssh-gw-01 sshd[21205]: pam_unix(sshd:session): session opened for user frank
+Mar  7 08:23:14 ssh-gw-01 sshd[21206]: Accepted publickey for mallory from 10.0.0.32 port 53056 ssh2
+Mar  7 08:23:14 ssh-gw-01 sshd[21206]: pam_unix(sshd:session): session opened for user mallory
+Mar  7 08:23:29 ssh-gw-01 sshd[21207]: Accepted publickey for bob from 10.0.0.37 port 51506 ssh2
+Mar  7 08:23:29 ssh-gw-01 sshd[21207]: pam_unix(sshd:session): session opened for user bob
+Mar  7 08:24:01 ssh-gw-01 sshd[21208]: Accepted publickey for bob from 10.0.0.36 port 45851 ssh2
+Mar  7 08:24:01 ssh-gw-01 sshd[21208]: pam_unix(sshd:session): session opened for user bob
+Mar  7 08:24:21 ssh-gw-01 sshd[21209]: Accepted publickey for eve from 10.0.0.22 port 43552 ssh2
+Mar  7 08:24:21 ssh-gw-01 sshd[21209]: pam_unix(sshd:session): session opened for user eve
+Mar  7 08:24:34 ssh-gw-01 sshd[21210]: Accepted publickey for frank from 10.0.0.40 port 54299 ssh2
+Mar  7 08:24:34 ssh-gw-01 sshd[21210]: pam_unix(sshd:session): session opened for user frank
+Mar  7 08:25:07 ssh-gw-01 sshd[21211]: Failed password for eve from 10.0.0.22 port 54288 ssh2
+Mar  7 08:25:12 ssh-gw-01 sshd[21212]: Accepted publickey for mallory from 10.0.0.32 port 51934 ssh2
+Mar  7 08:25:12 ssh-gw-01 sshd[21212]: pam_unix(sshd:session): session opened for user mallory
+Mar  7 08:25:19 ssh-gw-01 sshd[21213]: Accepted publickey for eve from 10.0.0.22 port 54289 ssh2
+Mar  7 08:25:19 ssh-gw-01 sshd[21213]: pam_unix(sshd:session): session opened for user eve
+Mar  7 08:25:24 ssh-gw-01 sshd[21214]: Accepted publickey for mallory from 10.0.0.41 port 50286 ssh2
+Mar  7 08:25:24 ssh-gw-01 sshd[21214]: pam_unix(sshd:session): session opened for user mallory
+Mar  7 08:25:36 ssh-gw-01 sshd[21215]: Accepted publickey for bob from 10.0.0.39 port 56617 ssh2
+Mar  7 08:25:36 ssh-gw-01 sshd[21215]: pam_unix(sshd:session): session opened for user bob
+Mar  7 08:26:18 ssh-gw-01 sshd[21216]: Accepted publickey for ivan from 10.0.0.28 port 46286 ssh2
+Mar  7 08:26:18 ssh-gw-01 sshd[21216]: pam_unix(sshd:session): session opened for user ivan
+Mar  7 08:26:20 ssh-gw-01 sshd[21217]: Accepted publickey for grace from 10.0.0.31 port 58648 ssh2
+Mar  7 08:26:20 ssh-gw-01 sshd[21217]: pam_unix(sshd:session): session opened for user grace
+Mar  7 08:26:25 ssh-gw-01 sshd[21218]: Accepted publickey for ivan from 10.0.0.20 port 49957 ssh2
+Mar  7 08:26:25 ssh-gw-01 sshd[21218]: pam_unix(sshd:session): session opened for user ivan
+Mar  7 08:27:37 ssh-gw-01 sshd[21219]: Accepted publickey for frank from 10.0.0.49 port 54476 ssh2
+Mar  7 08:27:37 ssh-gw-01 sshd[21219]: pam_unix(sshd:session): session opened for user frank
+Mar  7 08:27:38 ssh-gw-01 sshd[21220]: Accepted publickey for dave from 10.0.0.52 port 55505 ssh2
+Mar  7 08:27:38 ssh-gw-01 sshd[21220]: pam_unix(sshd:session): session opened for user dave
+Mar  7 08:27:41 ssh-gw-01 sshd[21221]: Accepted publickey for oscar from 10.0.0.30 port 42778 ssh2
+Mar  7 08:27:41 ssh-gw-01 sshd[21221]: pam_unix(sshd:session): session opened for user oscar
+Mar  7 08:28:05 ssh-gw-01 sshd[21222]: Accepted publickey for dave from 10.0.0.39 port 47361 ssh2
+Mar  7 08:28:05 ssh-gw-01 sshd[21222]: pam_unix(sshd:session): session opened for user dave
+Mar  7 08:28:21 ssh-gw-01 sshd[21223]: Accepted publickey for carol from 10.0.0.21 port 41514 ssh2
+Mar  7 08:28:21 ssh-gw-01 sshd[21223]: pam_unix(sshd:session): session opened for user carol
+Mar  7 08:28:39 ssh-gw-01 sshd[21224]: Accepted publickey for heidi from 10.0.0.59 port 42386 ssh2
+Mar  7 08:28:39 ssh-gw-01 sshd[21224]: pam_unix(sshd:session): session opened for user heidi
+Mar  7 08:28:40 ssh-gw-01 sshd[21225]: Accepted publickey for mallory from 10.0.0.56 port 46371 ssh2
+Mar  7 08:28:40 ssh-gw-01 sshd[21225]: pam_unix(sshd:session): session opened for user mallory
+Mar  7 08:29:15 ssh-gw-01 sshd[21226]: Accepted publickey for carol from 10.0.0.20 port 43492 ssh2
+Mar  7 08:29:15 ssh-gw-01 sshd[21226]: pam_unix(sshd:session): session opened for user carol
+Mar  7 08:29:25 ssh-gw-01 sshd[21227]: Accepted publickey for dave from 10.0.0.31 port 56972 ssh2
+Mar  7 08:29:25 ssh-gw-01 sshd[21227]: pam_unix(sshd:session): session opened for user dave
+Mar  7 08:29:31 ssh-gw-01 sshd[21228]: Accepted publickey for ivan from 10.0.0.35 port 43976 ssh2
+Mar  7 08:29:31 ssh-gw-01 sshd[21228]: pam_unix(sshd:session): session opened for user ivan
+Mar  7 08:30:00 ssh-gw-01 sshd[21229]: Failed password for admin from 198.51.100.42 port 48000 ssh2
+Mar  7 08:30:04 ssh-gw-01 sshd[21230]: Failed password for administrator from 198.51.100.42 port 48001 ssh2
+Mar  7 08:30:08 ssh-gw-01 sshd[21231]: Failed password for root from 198.51.100.42 port 48002 ssh2
+Mar  7 08:30:12 ssh-gw-01 sshd[21232]: Failed password for svc_backup from 198.51.100.42 port 48003 ssh2
+Mar  7 08:30:16 ssh-gw-01 sshd[21233]: Failed password for svc_sql from 198.51.100.42 port 48004 ssh2
+Mar  7 08:30:20 ssh-gw-01 sshd[21234]: Failed password for svc_deploy from 198.51.100.42 port 48005 ssh2
+Mar  7 08:30:24 ssh-gw-01 sshd[21235]: Failed password for finance01 from 198.51.100.42 port 48006 ssh2
+Mar  7 08:30:28 ssh-gw-01 sshd[21236]: Failed password for hr_admin from 198.51.100.42 port 48007 ssh2
+Mar  7 08:30:32 ssh-gw-01 sshd[21237]: Failed password for it_support from 198.51.100.42 port 48008 ssh2
+Mar  7 08:30:33 ssh-gw-01 sshd[21238]: Accepted publickey for frank from 10.0.0.48 port 56540 ssh2
+Mar  7 08:30:33 ssh-gw-01 sshd[21238]: pam_unix(sshd:session): session opened for user frank
+Mar  7 08:30:35 ssh-gw-01 sshd[21239]: Accepted publickey for ivan from 10.0.0.48 port 45215 ssh2
+Mar  7 08:30:35 ssh-gw-01 sshd[21239]: pam_unix(sshd:session): session opened for user ivan
+Mar  7 08:30:36 ssh-gw-01 sshd[21240]: Failed password for jsmith from 198.51.100.42 port 48009 ssh2
+Mar  7 08:30:38 ssh-gw-01 sshd[21241]: Accepted publickey for heidi from 10.0.0.48 port 48493 ssh2
+Mar  7 08:30:38 ssh-gw-01 sshd[21241]: pam_unix(sshd:session): session opened for user heidi
+Mar  7 08:30:40 ssh-gw-01 sshd[21242]: Failed password for jhall from 198.51.100.42 port 48010 ssh2
+Mar  7 08:30:44 ssh-gw-01 sshd[21243]: Failed password for mtran from 198.51.100.42 port 48011 ssh2
+Mar  7 08:30:48 ssh-gw-01 sshd[21244]: Failed password for nnguyen from 198.51.100.42 port 48012 ssh2
+Mar  7 08:30:52 ssh-gw-01 sshd[21245]: Failed password for pham_an from 198.51.100.42 port 48013 ssh2
+Mar  7 08:30:56 ssh-gw-01 sshd[21246]: Failed password for devops from 198.51.100.42 port 48014 ssh2
+Mar  7 08:31:00 ssh-gw-01 sshd[21247]: Failed password for invalid user jenkins from 198.51.100.42 port 48015 ssh2
+Mar  7 08:31:04 ssh-gw-01 sshd[21248]: Failed password for invalid user oracle from 198.51.100.42 port 48016 ssh2
+Mar  7 08:31:08 ssh-gw-01 sshd[21249]: Failed password for invalid user postgres from 198.51.100.42 port 48017 ssh2
+Mar  7 08:31:12 ssh-gw-01 sshd[21250]: Failed password for webadmin from 198.51.100.42 port 48018 ssh2
+Mar  7 08:31:16 ssh-gw-01 sshd[21251]: Failed password for helpdesk from 198.51.100.42 port 48019 ssh2
+Mar  7 08:31:17 ssh-gw-01 sshd[21252]: Failed password for dave from 10.0.0.37 port 54413 ssh2
+Mar  7 08:31:20 ssh-gw-01 sshd[21253]: Failed password for invalid user ceo_office from 198.51.100.42 port 48020 ssh2
+Mar  7 08:31:24 ssh-gw-01 sshd[21254]: Failed password for audit01 from 198.51.100.42 port 48021 ssh2
+Mar  7 08:31:25 ssh-gw-01 sshd[21255]: Accepted publickey for dave from 10.0.0.37 port 54414 ssh2
+Mar  7 08:31:25 ssh-gw-01 sshd[21255]: pam_unix(sshd:session): session opened for user dave
+Mar  7 08:31:28 ssh-gw-01 sshd[21256]: Failed password for vpn_user from 198.51.100.42 port 48022 ssh2
+Mar  7 08:31:31 ssh-gw-01 sshd[21257]: Accepted publickey for dave from 10.0.0.37 port 51005 ssh2
+Mar  7 08:31:31 ssh-gw-01 sshd[21257]: pam_unix(sshd:session): session opened for user dave
+Mar  7 08:31:32 ssh-gw-01 sshd[21258]: Failed password for invalid user guest from 198.51.100.42 port 48023 ssh2
+Mar  7 08:31:33 ssh-gw-01 sshd[21259]: Accepted publickey for ivan from 10.0.0.25 port 44534 ssh2
+Mar  7 08:31:33 ssh-gw-01 sshd[21259]: pam_unix(sshd:session): session opened for user ivan
+Mar  7 08:31:36 ssh-gw-01 sshd[21260]: Failed password for invalid user test from 198.51.100.42 port 48024 ssh2
+Mar  7 08:31:40 ssh-gw-01 sshd[21261]: Failed password for grace from 10.0.0.29 port 47010 ssh2
+Mar  7 08:31:40 ssh-gw-01 sshd[21262]: Failed password for admin from 198.51.100.42 port 48025 ssh2
+Mar  7 08:31:44 ssh-gw-01 sshd[21263]: Failed password for administrator from 198.51.100.42 port 48026 ssh2
+Mar  7 08:31:48 ssh-gw-01 sshd[21264]: Failed password for root from 198.51.100.42 port 48027 ssh2
+Mar  7 08:31:50 ssh-gw-01 sshd[21265]: Accepted publickey for grace from 10.0.0.29 port 47011 ssh2
+Mar  7 08:31:50 ssh-gw-01 sshd[21265]: pam_unix(sshd:session): session opened for user grace
+Mar  7 08:31:52 ssh-gw-01 sshd[21266]: Failed password for svc_backup from 198.51.100.42 port 48028 ssh2
+Mar  7 08:31:56 ssh-gw-01 sshd[21267]: Failed password for svc_sql from 198.51.100.42 port 48029 ssh2
+Mar  7 08:32:00 ssh-gw-01 sshd[21268]: Failed password for svc_deploy from 198.51.100.42 port 48030 ssh2
+Mar  7 08:32:04 ssh-gw-01 sshd[21269]: Failed password for finance01 from 198.51.100.42 port 48031 ssh2
+Mar  7 08:32:08 ssh-gw-01 sshd[21270]: Failed password for hr_admin from 198.51.100.42 port 48032 ssh2
+Mar  7 08:32:12 ssh-gw-01 sshd[21271]: Failed password for it_support from 198.51.100.42 port 48033 ssh2
+Mar  7 08:32:16 ssh-gw-01 sshd[21272]: Failed password for jsmith from 198.51.100.42 port 48034 ssh2
+Mar  7 08:32:20 ssh-gw-01 sshd[21273]: Failed password for jhall from 198.51.100.42 port 48035 ssh2
+Mar  7 08:32:24 ssh-gw-01 sshd[21274]: Failed password for mtran from 198.51.100.42 port 48036 ssh2
+Mar  7 08:32:26 ssh-gw-01 sshd[21275]: Accepted publickey for alice from 10.0.0.33 port 53767 ssh2
+Mar  7 08:32:26 ssh-gw-01 sshd[21275]: pam_unix(sshd:session): session opened for user alice
+Mar  7 08:32:28 ssh-gw-01 sshd[21276]: Failed password for nnguyen from 198.51.100.42 port 48037 ssh2
+Mar  7 08:32:29 ssh-gw-01 sshd[21277]: Accepted publickey for judy from 10.0.0.21 port 58864 ssh2
+Mar  7 08:32:29 ssh-gw-01 sshd[21277]: pam_unix(sshd:session): session opened for user judy
+Mar  7 08:32:32 ssh-gw-01 sshd[21278]: Failed password for pham_an from 198.51.100.42 port 48038 ssh2
+Mar  7 08:32:34 ssh-gw-01 sshd[21279]: Accepted publickey for alice from 10.0.0.42 port 49784 ssh2
+Mar  7 08:32:34 ssh-gw-01 sshd[21279]: pam_unix(sshd:session): session opened for user alice
+Mar  7 08:32:36 ssh-gw-01 sshd[21280]: Failed password for devops from 198.51.100.42 port 48039 ssh2
+Mar  7 08:32:40 ssh-gw-01 sshd[21281]: Failed password for invalid user jenkins from 198.51.100.42 port 48040 ssh2
+Mar  7 08:32:44 ssh-gw-01 sshd[21282]: Failed password for invalid user oracle from 198.51.100.42 port 48041 ssh2
+Mar  7 08:32:48 ssh-gw-01 sshd[21283]: Failed password for invalid user postgres from 198.51.100.42 port 48042 ssh2
+Mar  7 08:32:52 ssh-gw-01 sshd[21284]: Failed password for webadmin from 198.51.100.42 port 48043 ssh2
+Mar  7 08:32:56 ssh-gw-01 sshd[21285]: Failed password for helpdesk from 198.51.100.42 port 48044 ssh2
+Mar  7 08:33:00 ssh-gw-01 sshd[21286]: Failed password for invalid user ceo_office from 198.51.100.42 port 48045 ssh2
+Mar  7 08:33:04 ssh-gw-01 sshd[21287]: Failed password for audit01 from 198.51.100.42 port 48046 ssh2
+Mar  7 08:33:08 ssh-gw-01 sshd[21288]: Failed password for vpn_user from 198.51.100.42 port 48047 ssh2
+Mar  7 08:33:12 ssh-gw-01 sshd[21289]: Failed password for invalid user guest from 198.51.100.42 port 48048 ssh2
+Mar  7 08:33:14 ssh-gw-01 sshd[21290]: Accepted publickey for heidi from 10.0.0.34 port 48943 ssh2
+Mar  7 08:33:14 ssh-gw-01 sshd[21290]: pam_unix(sshd:session): session opened for user heidi
+Mar  7 08:33:16 ssh-gw-01 sshd[21291]: Failed password for invalid user test from 198.51.100.42 port 48049 ssh2
+Mar  7 08:33:34 ssh-gw-01 sshd[21292]: Accepted publickey for alice from 10.0.0.44 port 51014 ssh2
+Mar  7 08:33:34 ssh-gw-01 sshd[21292]: pam_unix(sshd:session): session opened for user alice
+Mar  7 08:33:38 ssh-gw-01 sshd[21293]: Accepted publickey for grace from 10.0.0.30 port 55315 ssh2
+Mar  7 08:33:38 ssh-gw-01 sshd[21293]: pam_unix(sshd:session): session opened for user grace
+Mar  7 08:34:01 ssh-gw-01 sshd[21294]: Accepted publickey for judy from 10.0.0.21 port 42750 ssh2
+Mar  7 08:34:01 ssh-gw-01 sshd[21294]: pam_unix(sshd:session): session opened for user judy
+Mar  7 08:34:25 ssh-gw-01 sshd[21295]: Failed password for carol from 10.0.0.49 port 45954 ssh2
+Mar  7 08:34:34 ssh-gw-01 sshd[21296]: Accepted publickey for frank from 10.0.0.33 port 54899 ssh2
+Mar  7 08:34:34 ssh-gw-01 sshd[21296]: pam_unix(sshd:session): session opened for user frank
+Mar  7 08:34:35 ssh-gw-01 sshd[21297]: Accepted publickey for carol from 10.0.0.49 port 45955 ssh2
+Mar  7 08:34:35 ssh-gw-01 sshd[21297]: pam_unix(sshd:session): session opened for user carol
+Mar  7 08:34:37 ssh-gw-01 sshd[21298]: Accepted publickey for grace from 10.0.0.37 port 53813 ssh2
+Mar  7 08:34:37 ssh-gw-01 sshd[21298]: pam_unix(sshd:session): session opened for user grace
+Mar  7 08:35:01 ssh-gw-01 sshd[21299]: Accepted publickey for oscar from 10.0.0.54 port 41706 ssh2
+Mar  7 08:35:01 ssh-gw-01 sshd[21299]: pam_unix(sshd:session): session opened for user oscar
+Mar  7 08:35:30 ssh-gw-01 sshd[21300]: Accepted publickey for frank from 10.0.0.34 port 42248 ssh2
+Mar  7 08:35:30 ssh-gw-01 sshd[21300]: pam_unix(sshd:session): session opened for user frank
+Mar  7 08:36:01 ssh-gw-01 sshd[21301]: Accepted publickey for alice from 10.0.0.59 port 44993 ssh2
+Mar  7 08:36:01 ssh-gw-01 sshd[21301]: pam_unix(sshd:session): session opened for user alice
+Mar  7 08:36:02 ssh-gw-01 sshd[21302]: Accepted publickey for heidi from 10.0.0.27 port 58480 ssh2
+Mar  7 08:36:02 ssh-gw-01 sshd[21302]: pam_unix(sshd:session): session opened for user heidi
+Mar  7 08:36:12 ssh-gw-01 sshd[21303]: Accepted publickey for heidi from 10.0.0.36 port 52087 ssh2
+Mar  7 08:36:12 ssh-gw-01 sshd[21303]: pam_unix(sshd:session): session opened for user heidi
+Mar  7 08:36:15 ssh-gw-01 sshd[21304]: Accepted publickey for judy from 10.0.0.27 port 45366 ssh2
+Mar  7 08:36:15 ssh-gw-01 sshd[21304]: pam_unix(sshd:session): session opened for user judy
+Mar  7 08:37:01 ssh-gw-01 sshd[21305]: Accepted publickey for eve from 10.0.0.56 port 52298 ssh2
+Mar  7 08:37:01 ssh-gw-01 sshd[21305]: pam_unix(sshd:session): session opened for user eve
+Mar  7 08:37:37 ssh-gw-01 sshd[21306]: Accepted publickey for oscar from 10.0.0.32 port 42490 ssh2
+Mar  7 08:37:37 ssh-gw-01 sshd[21306]: pam_unix(sshd:session): session opened for user oscar
+Mar  7 08:38:06 ssh-gw-01 sshd[21307]: Accepted publickey for bob from 10.0.0.56 port 41345 ssh2
+Mar  7 08:38:06 ssh-gw-01 sshd[21307]: pam_unix(sshd:session): session opened for user bob
+Mar  7 08:38:15 ssh-gw-01 sshd[21308]: Accepted publickey for grace from 10.0.0.43 port 42259 ssh2
+Mar  7 08:38:15 ssh-gw-01 sshd[21308]: pam_unix(sshd:session): session opened for user grace
+Mar  7 08:38:19 ssh-gw-01 sshd[21309]: Accepted publickey for frank from 10.0.0.20 port 53764 ssh2
+Mar  7 08:38:19 ssh-gw-01 sshd[21309]: pam_unix(sshd:session): session opened for user frank
+Mar  7 08:38:38 ssh-gw-01 sshd[21310]: Accepted publickey for bob from 10.0.0.47 port 51868 ssh2
+Mar  7 08:38:38 ssh-gw-01 sshd[21310]: pam_unix(sshd:session): session opened for user bob
+Mar  7 08:39:09 ssh-gw-01 sshd[21311]: Accepted publickey for oscar from 10.0.0.53 port 48850 ssh2
+Mar  7 08:39:09 ssh-gw-01 sshd[21311]: pam_unix(sshd:session): session opened for user oscar
+Mar  7 08:39:11 ssh-gw-01 sshd[21312]: Accepted publickey for ivan from 10.0.0.50 port 55232 ssh2
+Mar  7 08:39:11 ssh-gw-01 sshd[21312]: pam_unix(sshd:session): session opened for user ivan
+Mar  7 08:39:27 ssh-gw-01 sshd[21313]: Accepted publickey for oscar from 10.0.0.57 port 48794 ssh2
+Mar  7 08:39:27 ssh-gw-01 sshd[21313]: pam_unix(sshd:session): session opened for user oscar
+Mar  7 08:40:05 ssh-gw-01 sshd[21314]: Accepted publickey for heidi from 10.0.0.35 port 55227 ssh2
+Mar  7 08:40:05 ssh-gw-01 sshd[21314]: pam_unix(sshd:session): session opened for user heidi
+Mar  7 08:40:17 ssh-gw-01 sshd[21315]: Failed password for mallory from 10.0.0.44 port 51023 ssh2
+Mar  7 08:40:26 ssh-gw-01 sshd[21316]: Accepted publickey for mallory from 10.0.0.44 port 51024 ssh2
+Mar  7 08:40:26 ssh-gw-01 sshd[21316]: pam_unix(sshd:session): session opened for user mallory
+Mar  7 08:41:13 ssh-gw-01 sshd[21317]: Accepted publickey for frank from 10.0.0.36 port 51152 ssh2
+Mar  7 08:41:13 ssh-gw-01 sshd[21317]: pam_unix(sshd:session): session opened for user frank
+Mar  7 08:41:31 ssh-gw-01 sshd[21318]: Failed password for judy from 10.0.0.37 port 58212 ssh2
+Mar  7 08:41:38 ssh-gw-01 sshd[21319]: Accepted publickey for judy from 10.0.0.37 port 58213 ssh2
+Mar  7 08:41:38 ssh-gw-01 sshd[21319]: pam_unix(sshd:session): session opened for user judy
+Mar  7 08:42:00 ssh-gw-01 sshd[21320]: Failed password for admin from 192.0.2.101 port 51000 ssh2
+Mar  7 08:42:01 ssh-gw-01 sshd[21321]: Failed password for administrator from 192.0.2.102 port 51001 ssh2
+Mar  7 08:42:02 ssh-gw-01 sshd[21322]: Failed password for root from 192.0.2.103 port 51002 ssh2
+Mar  7 08:42:03 ssh-gw-01 sshd[21323]: Failed password for svc_backup from 192.0.2.101 port 51003 ssh2
+Mar  7 08:42:04 ssh-gw-01 sshd[21324]: Failed password for svc_sql from 192.0.2.102 port 51004 ssh2
+Mar  7 08:42:05 ssh-gw-01 sshd[21325]: Failed password for svc_deploy from 192.0.2.103 port 51005 ssh2
+Mar  7 08:42:06 ssh-gw-01 sshd[21326]: Failed password for finance01 from 192.0.2.101 port 51006 ssh2
+Mar  7 08:42:07 ssh-gw-01 sshd[21327]: Failed password for hr_admin from 192.0.2.102 port 51007 ssh2
+Mar  7 08:42:08 ssh-gw-01 sshd[21328]: Failed password for it_support from 192.0.2.103 port 51008 ssh2
+Mar  7 08:42:09 ssh-gw-01 sshd[21329]: Failed password for jsmith from 192.0.2.101 port 51009 ssh2
+Mar  7 08:42:10 ssh-gw-01 sshd[21330]: Failed password for admin from 192.0.2.102 port 51010 ssh2
+Mar  7 08:42:11 ssh-gw-01 sshd[21331]: Failed password for administrator from 192.0.2.103 port 51011 ssh2
+Mar  7 08:42:12 ssh-gw-01 sshd[21332]: Failed password for root from 192.0.2.101 port 51012 ssh2
+Mar  7 08:42:13 ssh-gw-01 sshd[21333]: Failed password for svc_backup from 192.0.2.102 port 51013 ssh2
+Mar  7 08:42:14 ssh-gw-01 sshd[21334]: Failed password for svc_sql from 192.0.2.103 port 51014 ssh2
+Mar  7 08:42:15 ssh-gw-01 sshd[21335]: Accepted publickey for heidi from 10.0.0.55 port 47874 ssh2
+Mar  7 08:42:15 ssh-gw-01 sshd[21335]: pam_unix(sshd:session): session opened for user heidi
+Mar  7 08:42:15 ssh-gw-01 sshd[21336]: Failed password for svc_deploy from 192.0.2.101 port 51015 ssh2
+Mar  7 08:42:16 ssh-gw-01 sshd[21337]: Failed password for finance01 from 192.0.2.102 port 51016 ssh2
+Mar  7 08:42:17 ssh-gw-01 sshd[21338]: Failed password for hr_admin from 192.0.2.103 port 51017 ssh2
+Mar  7 08:42:18 ssh-gw-01 sshd[21339]: Failed password for it_support from 192.0.2.101 port 51018 ssh2
+Mar  7 08:42:19 ssh-gw-01 sshd[21340]: Failed password for jsmith from 192.0.2.102 port 51019 ssh2
+Mar  7 08:42:20 ssh-gw-01 sshd[21341]: Failed password for admin from 192.0.2.103 port 51020 ssh2
+Mar  7 08:42:21 ssh-gw-01 sshd[21342]: Failed password for administrator from 192.0.2.101 port 51021 ssh2
+Mar  7 08:42:22 ssh-gw-01 sshd[21343]: Failed password for root from 192.0.2.102 port 51022 ssh2
+Mar  7 08:42:23 ssh-gw-01 sshd[21344]: Failed password for svc_backup from 192.0.2.103 port 51023 ssh2
+Mar  7 08:42:24 ssh-gw-01 sshd[21345]: Failed password for svc_sql from 192.0.2.101 port 51024 ssh2
+Mar  7 08:42:25 ssh-gw-01 sshd[21346]: Failed password for svc_deploy from 192.0.2.102 port 51025 ssh2
+Mar  7 08:42:26 ssh-gw-01 sshd[21347]: Accepted publickey for mallory from 10.0.0.51 port 54685 ssh2
+Mar  7 08:42:26 ssh-gw-01 sshd[21347]: pam_unix(sshd:session): session opened for user mallory
+Mar  7 08:42:26 ssh-gw-01 sshd[21348]: Failed password for finance01 from 192.0.2.103 port 51026 ssh2
+Mar  7 08:42:27 ssh-gw-01 sshd[21349]: Failed password for hr_admin from 192.0.2.101 port 51027 ssh2
+Mar  7 08:42:28 ssh-gw-01 sshd[21350]: Failed password for it_support from 192.0.2.102 port 51028 ssh2
+Mar  7 08:42:29 ssh-gw-01 sshd[21351]: Failed password for jsmith from 192.0.2.103 port 51029 ssh2
+Mar  7 08:42:30 ssh-gw-01 sshd[21352]: Failed password for admin from 192.0.2.101 port 51030 ssh2
+Mar  7 08:42:31 ssh-gw-01 sshd[21353]: Failed password for administrator from 192.0.2.102 port 51031 ssh2
+Mar  7 08:42:32 ssh-gw-01 sshd[21354]: Failed password for root from 192.0.2.103 port 51032 ssh2
+Mar  7 08:42:33 ssh-gw-01 sshd[21355]: Failed password for svc_backup from 192.0.2.101 port 51033 ssh2
+Mar  7 08:42:34 ssh-gw-01 sshd[21356]: Failed password for svc_sql from 192.0.2.102 port 51034 ssh2
+Mar  7 08:42:35 ssh-gw-01 sshd[21357]: Failed password for svc_deploy from 192.0.2.103 port 51035 ssh2
+Mar  7 08:42:36 ssh-gw-01 sshd[21358]: Failed password for finance01 from 192.0.2.101 port 51036 ssh2
+Mar  7 08:42:37 ssh-gw-01 sshd[21359]: Failed password for hr_admin from 192.0.2.102 port 51037 ssh2
+Mar  7 08:42:38 ssh-gw-01 sshd[21360]: Failed password for it_support from 192.0.2.103 port 51038 ssh2
+Mar  7 08:42:39 ssh-gw-01 sshd[21361]: Failed password for jsmith from 192.0.2.101 port 51039 ssh2
+Mar  7 08:42:40 ssh-gw-01 sshd[21362]: Failed password for admin from 192.0.2.102 port 51040 ssh2
+Mar  7 08:42:41 ssh-gw-01 sshd[21363]: Failed password for administrator from 192.0.2.103 port 51041 ssh2
+Mar  7 08:42:42 ssh-gw-01 sshd[21364]: Failed password for root from 192.0.2.101 port 51042 ssh2
+Mar  7 08:42:43 ssh-gw-01 sshd[21365]: Failed password for svc_backup from 192.0.2.102 port 51043 ssh2
+Mar  7 08:42:44 ssh-gw-01 sshd[21366]: Failed password for svc_sql from 192.0.2.103 port 51044 ssh2
+Mar  7 08:42:45 ssh-gw-01 sshd[21367]: Failed password for svc_deploy from 192.0.2.101 port 51045 ssh2
+Mar  7 08:42:46 ssh-gw-01 sshd[21368]: Failed password for finance01 from 192.0.2.102 port 51046 ssh2
+Mar  7 08:42:47 ssh-gw-01 sshd[21369]: Failed password for hr_admin from 192.0.2.103 port 51047 ssh2
+Mar  7 08:42:48 ssh-gw-01 sshd[21370]: Failed password for it_support from 192.0.2.101 port 51048 ssh2
+Mar  7 08:42:49 ssh-gw-01 sshd[21371]: Failed password for jsmith from 192.0.2.102 port 51049 ssh2
+Mar  7 08:42:50 ssh-gw-01 sshd[21372]: Failed password for admin from 192.0.2.103 port 51050 ssh2
+Mar  7 08:42:51 ssh-gw-01 sshd[21373]: Failed password for administrator from 192.0.2.101 port 51051 ssh2
+Mar  7 08:42:52 ssh-gw-01 sshd[21374]: Failed password for root from 192.0.2.102 port 51052 ssh2
+Mar  7 08:42:53 ssh-gw-01 sshd[21375]: Failed password for svc_backup from 192.0.2.103 port 51053 ssh2
+Mar  7 08:42:54 ssh-gw-01 sshd[21376]: Failed password for svc_sql from 192.0.2.101 port 51054 ssh2
+Mar  7 08:42:55 ssh-gw-01 sshd[21377]: Failed password for svc_deploy from 192.0.2.102 port 51055 ssh2
+Mar  7 08:42:56 ssh-gw-01 sshd[21378]: Failed password for finance01 from 192.0.2.103 port 51056 ssh2
+Mar  7 08:42:57 ssh-gw-01 sshd[21379]: Failed password for hr_admin from 192.0.2.101 port 51057 ssh2
+Mar  7 08:42:58 ssh-gw-01 sshd[21380]: Failed password for it_support from 192.0.2.102 port 51058 ssh2
+Mar  7 08:42:59 ssh-gw-01 sshd[21381]: Failed password for jsmith from 192.0.2.103 port 51059 ssh2
+Mar  7 08:43:00 ssh-gw-01 sshd[21382]: Failed password for admin from 192.0.2.101 port 51060 ssh2
+Mar  7 08:43:01 ssh-gw-01 sshd[21383]: Failed password for administrator from 192.0.2.102 port 51061 ssh2
+Mar  7 08:43:02 ssh-gw-01 sshd[21384]: Failed password for root from 192.0.2.103 port 51062 ssh2
+Mar  7 08:43:03 ssh-gw-01 sshd[21385]: Failed password for svc_backup from 192.0.2.101 port 51063 ssh2
+Mar  7 08:43:04 ssh-gw-01 sshd[21386]: Failed password for svc_sql from 192.0.2.102 port 51064 ssh2
+Mar  7 08:43:05 ssh-gw-01 sshd[21387]: Failed password for svc_deploy from 192.0.2.103 port 51065 ssh2
+Mar  7 08:43:06 ssh-gw-01 sshd[21388]: Failed password for finance01 from 192.0.2.101 port 51066 ssh2
+Mar  7 08:43:07 ssh-gw-01 sshd[21389]: Failed password for hr_admin from 192.0.2.102 port 51067 ssh2
+Mar  7 08:43:08 ssh-gw-01 sshd[21390]: Failed password for it_support from 192.0.2.103 port 51068 ssh2
+Mar  7 08:43:09 ssh-gw-01 sshd[21391]: Failed password for jsmith from 192.0.2.101 port 51069 ssh2
+Mar  7 08:43:10 ssh-gw-01 sshd[21392]: Failed password for admin from 192.0.2.102 port 51070 ssh2
+Mar  7 08:43:11 ssh-gw-01 sshd[21393]: Failed password for administrator from 192.0.2.103 port 51071 ssh2
+Mar  7 08:43:12 ssh-gw-01 sshd[21394]: Failed password for root from 192.0.2.101 port 51072 ssh2
+Mar  7 08:43:13 ssh-gw-01 sshd[21395]: Failed password for svc_backup from 192.0.2.102 port 51073 ssh2
+Mar  7 08:43:14 ssh-gw-01 sshd[21396]: Accepted publickey for grace from 10.0.0.35 port 50033 ssh2
+Mar  7 08:43:14 ssh-gw-01 sshd[21396]: pam_unix(sshd:session): session opened for user grace
+Mar  7 08:43:14 ssh-gw-01 sshd[21397]: Failed password for svc_sql from 192.0.2.103 port 51074 ssh2
+Mar  7 08:43:15 ssh-gw-01 sshd[21398]: Failed password for svc_deploy from 192.0.2.101 port 51075 ssh2
+Mar  7 08:43:16 ssh-gw-01 sshd[21399]: Failed password for finance01 from 192.0.2.102 port 51076 ssh2
+Mar  7 08:43:17 ssh-gw-01 sshd[21400]: Failed password for hr_admin from 192.0.2.103 port 51077 ssh2
+Mar  7 08:43:18 ssh-gw-01 sshd[21401]: Accepted publickey for frank from 10.0.0.50 port 58136 ssh2
+Mar  7 08:43:18 ssh-gw-01 sshd[21401]: pam_unix(sshd:session): session opened for user frank
+Mar  7 08:43:18 ssh-gw-01 sshd[21402]: Failed password for it_support from 192.0.2.101 port 51078 ssh2
+Mar  7 08:43:19 ssh-gw-01 sshd[21403]: Failed password for jsmith from 192.0.2.102 port 51079 ssh2
+Mar  7 08:43:20 ssh-gw-01 sshd[21404]: Failed password for admin from 192.0.2.103 port 51080 ssh2
+Mar  7 08:43:21 ssh-gw-01 sshd[21405]: Failed password for administrator from 192.0.2.101 port 51081 ssh2
+Mar  7 08:43:22 ssh-gw-01 sshd[21406]: Failed password for root from 192.0.2.102 port 51082 ssh2
+Mar  7 08:43:23 ssh-gw-01 sshd[21407]: Failed password for svc_backup from 192.0.2.103 port 51083 ssh2
+Mar  7 08:43:24 ssh-gw-01 sshd[21408]: Failed password for svc_sql from 192.0.2.101 port 51084 ssh2
+Mar  7 08:43:25 ssh-gw-01 sshd[21409]: Failed password for svc_deploy from 192.0.2.102 port 51085 ssh2
+Mar  7 08:43:26 ssh-gw-01 sshd[21410]: Failed password for finance01 from 192.0.2.103 port 51086 ssh2
+Mar  7 08:43:27 ssh-gw-01 sshd[21411]: Failed password for hr_admin from 192.0.2.101 port 51087 ssh2
+Mar  7 08:43:28 ssh-gw-01 sshd[21412]: Failed password for it_support from 192.0.2.102 port 51088 ssh2
+Mar  7 08:43:29 ssh-gw-01 sshd[21413]: Failed password for jsmith from 192.0.2.103 port 51089 ssh2
+Mar  7 08:44:21 ssh-gw-01 sshd[21414]: Accepted publickey for oscar from 10.0.0.49 port 48877 ssh2
+Mar  7 08:44:21 ssh-gw-01 sshd[21414]: pam_unix(sshd:session): session opened for user oscar
+Mar  7 08:44:22 ssh-gw-01 sshd[21415]: Accepted publickey for dave from 10.0.0.27 port 46310 ssh2
+Mar  7 08:44:22 ssh-gw-01 sshd[21415]: pam_unix(sshd:session): session opened for user dave
+Mar  7 08:44:35 ssh-gw-01 sshd[21416]: Accepted publickey for oscar from 10.0.0.54 port 46066 ssh2
+Mar  7 08:44:35 ssh-gw-01 sshd[21416]: pam_unix(sshd:session): session opened for user oscar
+Mar  7 08:45:17 ssh-gw-01 sshd[21417]: Accepted publickey for judy from 10.0.0.38 port 43294 ssh2
+Mar  7 08:45:17 ssh-gw-01 sshd[21417]: pam_unix(sshd:session): session opened for user judy
+Mar  7 08:45:30 ssh-gw-01 sshd[21418]: Accepted publickey for eve from 10.0.0.34 port 51825 ssh2
+Mar  7 08:45:30 ssh-gw-01 sshd[21418]: pam_unix(sshd:session): session opened for user eve
+Mar  7 08:45:33 ssh-gw-01 sshd[21419]: Accepted publickey for alice from 10.0.0.54 port 44147 ssh2
+Mar  7 08:45:33 ssh-gw-01 sshd[21419]: pam_unix(sshd:session): session opened for user alice
+Mar  7 08:45:37 ssh-gw-01 sshd[21420]: Accepted publickey for alice from 10.0.0.55 port 49572 ssh2
+Mar  7 08:45:37 ssh-gw-01 sshd[21420]: pam_unix(sshd:session): session opened for user alice
+Mar  7 08:46:31 ssh-gw-01 sshd[21421]: Accepted publickey for bob from 10.0.0.20 port 58810 ssh2
+Mar  7 08:46:31 ssh-gw-01 sshd[21421]: pam_unix(sshd:session): session opened for user bob
+Mar  7 08:46:40 ssh-gw-01 sshd[21422]: Accepted publickey for heidi from 10.0.0.48 port 51164 ssh2
+Mar  7 08:46:40 ssh-gw-01 sshd[21422]: pam_unix(sshd:session): session opened for user heidi
+Mar  7 08:47:16 ssh-gw-01 sshd[21423]: Accepted publickey for bob from 10.0.0.24 port 53130 ssh2
+Mar  7 08:47:16 ssh-gw-01 sshd[21423]: pam_unix(sshd:session): session opened for user bob
+Mar  7 08:47:30 ssh-gw-01 sshd[21424]: Accepted publickey for judy from 10.0.0.23 port 44971 ssh2
+Mar  7 08:47:30 ssh-gw-01 sshd[21424]: pam_unix(sshd:session): session opened for user judy
+Mar  7 08:48:05 ssh-gw-01 sshd[21425]: Accepted publickey for ivan from 10.0.0.46 port 59867 ssh2
+Mar  7 08:48:05 ssh-gw-01 sshd[21425]: pam_unix(sshd:session): session opened for user ivan
+Mar  7 08:48:07 ssh-gw-01 sshd[21426]: Accepted publickey for judy from 10.0.0.34 port 57123 ssh2
+Mar  7 08:48:07 ssh-gw-01 sshd[21426]: pam_unix(sshd:session): session opened for user judy
+Mar  7 08:48:15 ssh-gw-01 sshd[21427]: Accepted publickey for heidi from 10.0.0.39 port 59284 ssh2
+Mar  7 08:48:15 ssh-gw-01 sshd[21427]: pam_unix(sshd:session): session opened for user heidi
+Mar  7 08:48:19 ssh-gw-01 sshd[21428]: Accepted publickey for eve from 10.0.0.56 port 41973 ssh2
+Mar  7 08:48:19 ssh-gw-01 sshd[21428]: pam_unix(sshd:session): session opened for user eve
+Mar  7 08:49:06 ssh-gw-01 sshd[21429]: Accepted publickey for mallory from 10.0.0.25 port 45146 ssh2
+Mar  7 08:49:06 ssh-gw-01 sshd[21429]: pam_unix(sshd:session): session opened for user mallory
+Mar  7 08:49:13 ssh-gw-01 sshd[21430]: Failed password for ivan from 10.0.0.24 port 45129 ssh2
+Mar  7 08:49:16 ssh-gw-01 sshd[21431]: Accepted publickey for oscar from 10.0.0.58 port 55398 ssh2
+Mar  7 08:49:16 ssh-gw-01 sshd[21431]: pam_unix(sshd:session): session opened for user oscar
+Mar  7 08:49:24 ssh-gw-01 sshd[21432]: Accepted publickey for ivan from 10.0.0.24 port 45130 ssh2
+Mar  7 08:49:24 ssh-gw-01 sshd[21432]: pam_unix(sshd:session): session opened for user ivan
+Mar  7 08:49:40 ssh-gw-01 sshd[21433]: Accepted publickey for dave from 10.0.0.38 port 49264 ssh2
+Mar  7 08:49:40 ssh-gw-01 sshd[21433]: pam_unix(sshd:session): session opened for user dave
+Mar  7 08:50:04 ssh-gw-01 sshd[21434]: Accepted publickey for mallory from 10.0.0.57 port 46482 ssh2
+Mar  7 08:50:04 ssh-gw-01 sshd[21434]: pam_unix(sshd:session): session opened for user mallory
+Mar  7 08:50:14 ssh-gw-01 sshd[21435]: Accepted publickey for ivan from 10.0.0.34 port 44882 ssh2
+Mar  7 08:50:14 ssh-gw-01 sshd[21435]: pam_unix(sshd:session): session opened for user ivan
+Mar  7 08:50:16 ssh-gw-01 sshd[21436]: Accepted publickey for carol from 10.0.0.24 port 41954 ssh2
+Mar  7 08:50:16 ssh-gw-01 sshd[21436]: pam_unix(sshd:session): session opened for user carol
+Mar  7 08:51:18 ssh-gw-01 sshd[21437]: Accepted publickey for heidi from 10.0.0.27 port 55358 ssh2
+Mar  7 08:51:18 ssh-gw-01 sshd[21437]: pam_unix(sshd:session): session opened for user heidi
+Mar  7 08:51:36 ssh-gw-01 sshd[21438]: Accepted publickey for oscar from 10.0.0.45 port 48920 ssh2
+Mar  7 08:51:36 ssh-gw-01 sshd[21438]: pam_unix(sshd:session): session opened for user oscar
+Mar  7 08:51:38 ssh-gw-01 sshd[21439]: Accepted publickey for heidi from 10.0.0.48 port 42635 ssh2
+Mar  7 08:51:38 ssh-gw-01 sshd[21439]: pam_unix(sshd:session): session opened for user heidi
+Mar  7 08:52:00 ssh-gw-01 sshd[21440]: Failed password for jhall from 203.0.113.99 port 55000 ssh2
+Mar  7 08:52:02 ssh-gw-01 sshd[21441]: Failed password for jhall from 203.0.113.99 port 55001 ssh2
+Mar  7 08:52:04 ssh-gw-01 sshd[21442]: Failed password for jhall from 203.0.113.99 port 55002 ssh2
+Mar  7 08:52:06 ssh-gw-01 sshd[21443]: Failed password for jhall from 203.0.113.99 port 55003 ssh2
+Mar  7 08:52:08 ssh-gw-01 sshd[21444]: Failed password for jhall from 203.0.113.99 port 55004 ssh2
+Mar  7 08:52:10 ssh-gw-01 sshd[21445]: Failed password for jhall from 203.0.113.99 port 55005 ssh2
+Mar  7 08:52:12 ssh-gw-01 sshd[21446]: Failed password for jhall from 203.0.113.99 port 55006 ssh2
+Mar  7 08:52:14 ssh-gw-01 sshd[21447]: Failed password for jhall from 203.0.113.99 port 55007 ssh2
+Mar  7 08:52:16 ssh-gw-01 sshd[21448]: Accepted publickey for alice from 10.0.0.25 port 47501 ssh2
+Mar  7 08:52:16 ssh-gw-01 sshd[21448]: pam_unix(sshd:session): session opened for user alice
+Mar  7 08:52:16 ssh-gw-01 sshd[21449]: Failed password for jhall from 203.0.113.99 port 55008 ssh2
+Mar  7 08:52:18 ssh-gw-01 sshd[21450]: Failed password for jhall from 203.0.113.99 port 55009 ssh2
+Mar  7 08:52:20 ssh-gw-01 sshd[21451]: Accepted publickey for judy from 10.0.0.57 port 40679 ssh2
+Mar  7 08:52:20 ssh-gw-01 sshd[21451]: pam_unix(sshd:session): session opened for user judy
+Mar  7 08:52:20 ssh-gw-01 sshd[21452]: Failed password for jhall from 203.0.113.99 port 55010 ssh2
+Mar  7 08:52:22 ssh-gw-01 sshd[21453]: Failed password for jhall from 203.0.113.99 port 55011 ssh2
+Mar  7 08:52:24 ssh-gw-01 sshd[21454]: Failed password for jhall from 203.0.113.99 port 55012 ssh2
+Mar  7 08:52:26 ssh-gw-01 sshd[21455]: Failed password for jhall from 203.0.113.99 port 55013 ssh2
+Mar  7 08:52:28 ssh-gw-01 sshd[21456]: Failed password for jhall from 203.0.113.99 port 55014 ssh2
+Mar  7 08:52:30 ssh-gw-01 sshd[21457]: Failed password for jhall from 203.0.113.99 port 55015 ssh2
+Mar  7 08:52:32 ssh-gw-01 sshd[21458]: Failed password for jhall from 203.0.113.99 port 55016 ssh2
+Mar  7 08:52:34 ssh-gw-01 sshd[21459]: Failed password for jhall from 203.0.113.99 port 55017 ssh2
+Mar  7 08:52:36 ssh-gw-01 sshd[21460]: Failed password for jhall from 203.0.113.99 port 55018 ssh2
+Mar  7 08:52:38 ssh-gw-01 sshd[21461]: Failed password for mallory from 10.0.0.37 port 58882 ssh2
+Mar  7 08:52:38 ssh-gw-01 sshd[21462]: Failed password for jhall from 203.0.113.99 port 55019 ssh2
+Mar  7 08:52:40 ssh-gw-01 sshd[21463]: Failed password for jhall from 203.0.113.99 port 55020 ssh2
+Mar  7 08:52:42 ssh-gw-01 sshd[21464]: Failed password for jhall from 203.0.113.99 port 55021 ssh2
+Mar  7 08:52:44 ssh-gw-01 sshd[21465]: Accepted publickey for mallory from 10.0.0.37 port 58883 ssh2
+Mar  7 08:52:44 ssh-gw-01 sshd[21465]: pam_unix(sshd:session): session opened for user mallory
+Mar  7 08:52:44 ssh-gw-01 sshd[21466]: Failed password for jhall from 203.0.113.99 port 55022 ssh2
+Mar  7 08:52:46 ssh-gw-01 sshd[21467]: Failed password for jhall from 203.0.113.99 port 55023 ssh2
+Mar  7 08:52:48 ssh-gw-01 sshd[21468]: Failed password for jhall from 203.0.113.99 port 55024 ssh2
+Mar  7 08:52:50 ssh-gw-01 sshd[21469]: Failed password for jhall from 203.0.113.99 port 55025 ssh2
+Mar  7 08:52:52 ssh-gw-01 sshd[21470]: Failed password for jhall from 203.0.113.99 port 55026 ssh2
+Mar  7 08:52:54 ssh-gw-01 sshd[21471]: Failed password for jhall from 203.0.113.99 port 55027 ssh2
+Mar  7 08:52:56 ssh-gw-01 sshd[21472]: Failed password for jhall from 203.0.113.99 port 55028 ssh2
+Mar  7 08:52:58 ssh-gw-01 sshd[21473]: Failed password for jhall from 203.0.113.99 port 55029 ssh2
+Mar  7 08:53:00 ssh-gw-01 sshd[21474]: Failed password for jhall from 203.0.113.99 port 55030 ssh2
+Mar  7 08:53:02 ssh-gw-01 sshd[21475]: Failed password for jhall from 203.0.113.99 port 55031 ssh2
+Mar  7 08:53:04 ssh-gw-01 sshd[21476]: Failed password for jhall from 203.0.113.99 port 55032 ssh2
+Mar  7 08:53:06 ssh-gw-01 sshd[21477]: Failed password for jhall from 203.0.113.99 port 55033 ssh2
+Mar  7 08:53:08 ssh-gw-01 sshd[21478]: Failed password for jhall from 203.0.113.99 port 55034 ssh2
+Mar  7 08:53:10 ssh-gw-01 sshd[21479]: Failed password for jhall from 203.0.113.99 port 55035 ssh2
+Mar  7 08:53:12 ssh-gw-01 sshd[21480]: Failed password for jhall from 203.0.113.99 port 55036 ssh2
+Mar  7 08:53:14 ssh-gw-01 sshd[21481]: Failed password for jhall from 203.0.113.99 port 55037 ssh2
+Mar  7 08:53:16 ssh-gw-01 sshd[21482]: Failed password for jhall from 203.0.113.99 port 55038 ssh2
+Mar  7 08:53:18 ssh-gw-01 sshd[21483]: Failed password for jhall from 203.0.113.99 port 55039 ssh2
+Mar  7 08:53:23 ssh-gw-01 sshd[21484]: Accepted password for jhall from 203.0.113.99 port 55041 ssh2
+Mar  7 08:53:23 ssh-gw-01 sshd[21484]: pam_unix(sshd:session): session opened for user jhall
+Mar  7 08:53:28 ssh-gw-01 sshd[21485]: Accepted publickey for eve from 10.0.0.31 port 59180 ssh2
+Mar  7 08:53:28 ssh-gw-01 sshd[21485]: pam_unix(sshd:session): session opened for user eve
+Mar  7 08:53:33 ssh-gw-01 sshd[21486]: Accepted publickey for heidi from 10.0.0.25 port 55401 ssh2
+Mar  7 08:53:33 ssh-gw-01 sshd[21486]: pam_unix(sshd:session): session opened for user heidi
+Mar  7 08:53:41 ssh-gw-01 sshd[21487]: Accepted publickey for frank from 10.0.0.40 port 43427 ssh2
+Mar  7 08:53:41 ssh-gw-01 sshd[21487]: pam_unix(sshd:session): session opened for user frank
+Mar  7 08:54:18 ssh-gw-01 sshd[21488]: Failed password for mallory from 10.0.0.45 port 58025 ssh2
+Mar  7 08:54:23 ssh-gw-01 sshd[21489]: Accepted publickey for mallory from 10.0.0.45 port 58026 ssh2
+Mar  7 08:54:23 ssh-gw-01 sshd[21489]: pam_unix(sshd:session): session opened for user mallory
+Mar  7 08:54:26 ssh-gw-01 sshd[21490]: Failed password for frank from 10.0.0.36 port 50593 ssh2
+Mar  7 08:54:31 ssh-gw-01 sshd[21491]: Accepted publickey for ivan from 10.0.0.20 port 57779 ssh2
+Mar  7 08:54:31 ssh-gw-01 sshd[21491]: pam_unix(sshd:session): session opened for user ivan
+Mar  7 08:54:36 ssh-gw-01 sshd[21492]: Accepted publickey for frank from 10.0.0.36 port 50594 ssh2
+Mar  7 08:54:36 ssh-gw-01 sshd[21492]: pam_unix(sshd:session): session opened for user frank
+Mar  7 08:55:12 ssh-gw-01 sshd[21493]: Accepted publickey for frank from 10.0.0.59 port 56334 ssh2
+Mar  7 08:55:12 ssh-gw-01 sshd[21493]: pam_unix(sshd:session): session opened for user frank
+Mar  7 08:55:33 ssh-gw-01 sshd[21494]: Accepted publickey for alice from 10.0.0.33 port 48750 ssh2
+Mar  7 08:55:33 ssh-gw-01 sshd[21494]: pam_unix(sshd:session): session opened for user alice
+Mar  7 08:56:07 ssh-gw-01 sshd[21495]: Accepted publickey for alice from 10.0.0.58 port 47841 ssh2
+Mar  7 08:56:07 ssh-gw-01 sshd[21495]: pam_unix(sshd:session): session opened for user alice
+Mar  7 08:56:28 ssh-gw-01 sshd[21496]: Accepted publickey for eve from 10.0.0.55 port 40448 ssh2
+Mar  7 08:56:28 ssh-gw-01 sshd[21496]: pam_unix(sshd:session): session opened for user eve
+Mar  7 08:56:31 ssh-gw-01 sshd[21497]: Accepted publickey for bob from 10.0.0.34 port 43717 ssh2
+Mar  7 08:56:31 ssh-gw-01 sshd[21497]: pam_unix(sshd:session): session opened for user bob
+Mar  7 08:57:09 ssh-gw-01 sshd[21498]: Accepted publickey for heidi from 10.0.0.38 port 56674 ssh2
+Mar  7 08:57:09 ssh-gw-01 sshd[21498]: pam_unix(sshd:session): session opened for user heidi
+Mar  7 08:57:41 ssh-gw-01 sshd[21499]: Accepted publickey for grace from 10.0.0.50 port 55473 ssh2
+Mar  7 08:57:41 ssh-gw-01 sshd[21499]: pam_unix(sshd:session): session opened for user grace
+Mar  7 08:58:09 ssh-gw-01 sshd[21500]: Accepted publickey for ivan from 10.0.0.28 port 42287 ssh2
+Mar  7 08:58:09 ssh-gw-01 sshd[21500]: pam_unix(sshd:session): session opened for user ivan
+Mar  7 08:58:12 ssh-gw-01 sshd[21501]: Accepted publickey for grace from 10.0.0.41 port 56637 ssh2
+Mar  7 08:58:12 ssh-gw-01 sshd[21501]: pam_unix(sshd:session): session opened for user grace
+Mar  7 08:58:24 ssh-gw-01 sshd[21502]: Accepted publickey for alice from 10.0.0.38 port 49783 ssh2
+Mar  7 08:58:24 ssh-gw-01 sshd[21502]: pam_unix(sshd:session): session opened for user alice
+Mar  7 08:58:38 ssh-gw-01 sshd[21503]: Accepted publickey for judy from 10.0.0.51 port 44869 ssh2
+Mar  7 08:58:38 ssh-gw-01 sshd[21503]: pam_unix(sshd:session): session opened for user judy
+Mar  7 08:59:21 ssh-gw-01 sshd[21504]: Accepted publickey for ivan from 10.0.0.44 port 54920 ssh2
+Mar  7 08:59:21 ssh-gw-01 sshd[21504]: pam_unix(sshd:session): session opened for user ivan
+Mar  7 08:59:22 ssh-gw-01 sshd[21505]: Accepted publickey for dave from 10.0.0.35 port 58736 ssh2
+Mar  7 08:59:22 ssh-gw-01 sshd[21505]: pam_unix(sshd:session): session opened for user dave
+Mar  7 08:59:35 ssh-gw-01 sshd[21506]: Accepted publickey for grace from 10.0.0.22 port 50426 ssh2
+Mar  7 08:59:35 ssh-gw-01 sshd[21506]: pam_unix(sshd:session): session opened for user grace

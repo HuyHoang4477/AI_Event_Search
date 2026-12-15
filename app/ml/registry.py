@@ -75,3 +75,64 @@ def load_network_shadow_model() -> ModelBundle:
     if not hasattr(model, "predict_proba"):
         raise RuntimeError("Network shadow model không hỗ trợ predict_proba")
     return ModelBundle(model=model, metadata=metadata, model_dir=model_dir)
+T1110_FEATURES = (
+    "auth_attempt_count",
+    "failed_auth_count",
+    "success_auth_count",
+    "failed_auth_ratio",
+    "attempt_rate",
+    "unique_dst_ip_count",
+    "unique_dst_port_count",
+    "dst_ip_entropy",
+    "dst_port_entropy",
+    "inter_arrival_time_std",
+    "failed_then_success_flag",
+    "attempt_count_zscore",
+)
+
+_T1110_BUNDLE_REL = (
+    Path("notebooks")
+    / "split"
+    / "BruteForce_T1110"
+    / "T1110-output"
+    / "models"
+    / "t1110_detector_bundle.joblib"
+)
+
+
+@lru_cache(maxsize=4)
+def load_t1110_shadow_model() -> ModelBundle:
+    """Load the repository-managed T1110 Brute Force shadow detector bundle."""
+    if not settings.ml_shadow_enabled:
+        raise RuntimeError("ML shadow đang tắt; bật ML_SHADOW_ENABLED=true trước khi chạy")
+
+    repo_root = Path(__file__).resolve().parents[2]
+    bundle_path = (repo_root / _T1110_BUNDLE_REL).resolve()
+    if repo_root not in bundle_path.parents or not bundle_path.is_file():
+        raise FileNotFoundError(
+            f"Không tìm thấy model bundle T1110 tại {_T1110_BUNDLE_REL}"
+        )
+
+    import joblib
+
+    raw = joblib.load(bundle_path)
+    if not isinstance(raw, dict) or "model" not in raw:
+        raise RuntimeError("Định dạng t1110_detector_bundle.joblib không hợp lệ")
+    if tuple(raw.get("feature_columns", ())) != T1110_FEATURES:
+        raise RuntimeError("Danh sách feature trong bundle T1110 không khớp runtime")
+    model = raw["model"]
+    if not hasattr(model, "predict_proba"):
+        raise RuntimeError("Model T1110 không hỗ trợ predict_proba")
+
+    metadata = {
+        "domain": "authentication",
+        "technique": str(raw.get("technique", "T1110")),
+        "model_name": f"{raw.get('model_type', 'XGBClassifier')}-T1110",
+        "model_version": "v1.0.0-shadow",
+        "feature_version": "t1110_v1",
+        "window_seconds": int(raw.get("window_seconds", 300)),
+        "decision_threshold": float(raw.get("optimal_threshold", 0.80)),
+        "min_failed_attempts_rule": int(raw.get("min_failed_attempts_rule", 3)),
+        "features": list(T1110_FEATURES),
+    }
+    return ModelBundle(model=model, metadata=metadata, model_dir=bundle_path.parent)

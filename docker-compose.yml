@@ -54,6 +54,7 @@ services:
       - ./mappings:/app/mappings
       # Model registry đã xác thực SHA-256 (T1046, T1110, T1078 từ notebooks/split).
       - ./models:/app/models:ro
+      - ./tests/fixtures:/app/tests/fixtures:ro
     command: >-
       sh -c "python -m app.db.migrate &&
       python -m app.data.auto_migrate &&
@@ -71,6 +72,7 @@ services:
       - "5173:5173"
     environment:
       NEXT_PUBLIC_API_GATEWAY_URL: ${NEXT_PUBLIC_API_GATEWAY_URL:-http://localhost:8000}
+      AUTH_REQUIRED: ${AUTH_REQUIRED:-true}
     depends_on:
       - backend
 

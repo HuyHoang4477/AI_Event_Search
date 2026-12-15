@@ -222,9 +222,9 @@ export async function dashTop(field = "source_ip", limit = 10, hours = 24) {
 }
 
 /** Cả trang Tổng quan trong một lần gọi (thay cho 6 request riêng). */
-export async function dashOverview(hours = 24, field = "source_ip", source = "", hideSystem = true) {
+export async function dashOverview(hours = 24, field = "source_ip", source = "", hideSystem = true, mlFrom = "", mlTo = "") {
   const { data } = await apiClient.get("/api/dashboard/overview", {
-    params: { hours, field, source, hide_system: hideSystem }
+    params: { hours, field, source, hide_system: hideSystem, ml_from: mlFrom || undefined, ml_to: mlTo || undefined }
   });
   return data;
 }

@@ -167,7 +167,7 @@ export default function LoginPage() {
   const link = "text-[15px] text-teal-700 transition hover:underline disabled:opacity-40";
 
   return (
-    <main className="flex min-h-screen flex-col items-center bg-white px-6">
+    <section className="flex min-h-screen flex-col items-center bg-white px-6">
       <div className="flex w-full max-w-[400px] flex-1 flex-col justify-center py-16">
         <header className="flex flex-col items-center text-center">
           <BrandMark size={64} />
@@ -474,6 +474,6 @@ export default function LoginPage() {
         </span>
         <Link href="/gioi-thieu" className="text-sm text-teal-700 hover:underline">Giới thiệu và hướng dẫn sử dụng</Link>
       </footer>
-    </main>
+    </section>
   );
 }

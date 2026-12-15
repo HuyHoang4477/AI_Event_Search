@@ -1,0 +1,307 @@
+{
+  "schema_version": "1.0",
+  "started_at": "2026-12-15T20:11:18Z",
+  "finished_at": "2026-12-15T20:18:14Z",
+  "host_os": "Windows",
+  "target_ip": "192.168.61.129",
+  "dry_run": false,
+  "interrupted": false,
+  "multi_ip": {
+    "requested": true,
+    "active": true,
+    "interface_alias": "VMware Network Adapter VMnet8",
+    "secondary_ips": [
+      "192.168.61.240",
+      "192.168.61.239",
+      "192.168.61.238",
+      "192.168.61.237",
+      "192.168.61.236",
+      "192.168.61.235",
+      "192.168.61.234",
+      "192.168.61.233"
+    ],
+    "route_added": true,
+    "fallback_reason": null
+  },
+  "scenario_count": 16,
+  "scenarios": [
+    {
+      "name": "baseline",
+      "technique": "BASELINE",
+      "indicator": "Normal HTTP :8080 + low-volume SSH baseline",
+      "started_at": "2026-12-15T20:12:00Z",
+      "finished_at": "2026-12-15T20:12:29Z",
+      "status": "ok",
+      "source_ips": [
+        "primary"
+      ],
+      "counts": {
+        "baseline_minutes": 1,
+        "http_requests": 3,
+        "ssh_sessions": 3
+      },
+      "notes": ""
+    },
+    {
+      "name": "t1046_many_ports",
+      "technique": "T1046",
+      "indicator": "Single source IP connecting to many distinct destination ports",
+      "started_at": "2026-12-15T20:12:29Z",
+      "finished_at": "2026-12-15T20:13:10Z",
+      "status": "ok",
+      "source_ips": [
+        "192.168.61.240"
+      ],
+      "counts": {
+        "distinct_ports": 80,
+        "total_connections": 80,
+        "closed": 80
+      },
+      "notes": ""
+    },
+    {
+      "name": "t1046_many_hosts",
+      "technique": "T1046",
+      "indicator": "Single source IP connecting to many destination hosts rapidly",
+      "started_at": "2026-12-15T20:13:10Z",
+      "finished_at": "2026-12-15T20:13:48Z",
+      "status": "ok",
+      "source_ips": [
+        "192.168.61.239"
+      ],
+      "counts": {
+        "distinct_hosts": 24,
+        "ports_per_host": 4,
+        "total_connections": 96,
+        "open": 24,
+        "closed": 72
+      },
+      "notes": "Routed 10.250.46.10-33/24 via Ubuntu victim NIC."
+    },
+    {
+      "name": "t1046_failed_burst",
+      "technique": "T1046",
+      "indicator": "High proportion of failed/rejected TCP connection states",
+      "started_at": "2026-12-15T20:13:48Z",
+      "finished_at": "2026-12-15T20:14:34Z",
+      "status": "ok",
+      "source_ips": [
+        "192.168.61.238"
+      ],
+      "counts": {
+        "distinct_closed_ports": 30,
+        "total_connections": 90,
+        "closed": 90
+      },
+      "notes": ""
+    },
+    {
+      "name": "t1046_volume_spike",
+      "technique": "T1046",
+      "indicator": "Sudden connection volume spike compared to baseline",
+      "started_at": "2026-12-15T20:14:34Z",
+      "finished_at": "2026-12-15T20:16:01Z",
+      "status": "ok",
+      "source_ips": [
+        "primary"
+      ],
+      "counts": {
+        "distinct_ports": 40,
+        "total_connections": 180,
+        "closed": 180
+      },
+      "notes": ""
+    },
+    {
+      "name": "t1046_baseline_dev",
+      "technique": "T1046",
+      "indicator": "Service/port access diverging sharply from baseline",
+      "started_at": "2026-12-15T20:16:01Z",
+      "finished_at": "2026-12-15T20:16:41Z",
+      "status": "ok",
+      "source_ips": [
+        "primary"
+      ],
+      "counts": {
+        "unseen_ports": 26,
+        "total_connections": 78,
+        "closed": 78
+      },
+      "notes": ""
+    },
+    {
+      "name": "t1110_single_ip",
+      "technique": "T1110",
+      "indicator": "Repeated authentication failures from a single source IP",
+      "started_at": "2026-12-15T20:16:41Z",
+      "finished_at": "2026-12-15T20:16:46Z",
+      "status": "ok",
+      "source_ips": [
+        "192.168.61.237"
+      ],
+      "counts": {
+        "ssh_failures": 25,
+        "web_failures": 25
+      },
+      "notes": ""
+    },
+    {
+      "name": "t1110_single_account",
+      "technique": "T1110",
+      "indicator": "Single account receiving authentication failures from multiple sources",
+      "started_at": "2026-12-15T20:16:46Z",
+      "finished_at": "2026-12-15T20:16:53Z",
+      "status": "ok",
+      "source_ips": [
+        "192.168.61.240",
+        "192.168.61.239",
+        "192.168.61.238",
+        "192.168.61.237",
+        "192.168.61.236",
+        "192.168.61.235"
+      ],
+      "counts": {
+        "target_accounts": 1,
+        "source_ip_count": 6,
+        "ssh_failures": 24,
+        "web_failures": 24
+      },
+      "notes": ""
+    },
+    {
+      "name": "t1110_password_spray",
+      "technique": "T1110",
+      "indicator": "Multiple accounts failing authentication from one source IP (T1110.003)",
+      "started_at": "2026-12-15T20:16:53Z",
+      "finished_at": "2026-12-15T20:16:57Z",
+      "status": "ok",
+      "source_ips": [
+        "192.168.61.236"
+      ],
+      "counts": {
+        "distinct_accounts": 12,
+        "unknown_accounts": 8,
+        "ssh_failures": 24,
+        "web_failures": 24
+      },
+      "notes": ""
+    },
+    {
+      "name": "t1110_rate_spike",
+      "technique": "T1110",
+      "indicator": "Abnormally high authentication failure rate vs baseline",
+      "started_at": "2026-12-15T20:16:57Z",
+      "finished_at": "2026-12-15T20:17:03Z",
+      "status": "ok",
+      "source_ips": [
+        "primary"
+      ],
+      "counts": {
+        "ssh_failures": 40,
+        "web_401": 20,
+        "web_429": 20
+      },
+      "notes": ""
+    },
+    {
+      "name": "t1110_fail_then_success",
+      "technique": "T1110",
+      "indicator": "Successful authentication immediately after failure streak",
+      "started_at": "2026-12-15T20:17:03Z",
+      "finished_at": "2026-12-15T20:17:06Z",
+      "status": "failed",
+      "source_ips": [
+        "192.168.61.235"
+      ],
+      "counts": {
+        "ssh_failures": 15,
+        "ssh_successes": 0,
+        "web_failures": 15,
+        "web_successes": 1
+      },
+      "notes": "Pass --authorized-key to complete SSH success step."
+    },
+    {
+      "name": "t1078_new_ip",
+      "technique": "T1078",
+      "indicator": "Valid account logging in from a new source IP",
+      "started_at": "2026-12-15T20:17:06Z",
+      "finished_at": "2026-12-15T20:17:13Z",
+      "status": "ok",
+      "source_ips": [
+        "192.168.61.234"
+      ],
+      "counts": {
+        "ssh_successes": 3
+      },
+      "notes": ""
+    },
+    {
+      "name": "t1078_off_hours",
+      "technique": "T1078",
+      "indicator": "Successful authentication during off-hours window",
+      "started_at": "2026-12-15T20:17:13Z",
+      "finished_at": "2026-12-15T20:17:14Z",
+      "status": "failed",
+      "source_ips": [
+        "primary"
+      ],
+      "counts": {
+        "ssh_successes": 0,
+        "is_currently_off_hours": 1
+      },
+      "notes": "Local time in Asia/Ho_Chi_Minh is 2026-12-16 03:17 +07 (off_hours=True)."
+    },
+    {
+      "name": "t1078_many_ips",
+      "technique": "T1078",
+      "indicator": "Valid account active from multiple distinct source IPs",
+      "started_at": "2026-12-15T20:17:14Z",
+      "finished_at": "2026-12-15T20:17:27Z",
+      "status": "ok",
+      "source_ips": [
+        "192.168.61.240",
+        "192.168.61.239",
+        "192.168.61.238",
+        "192.168.61.237",
+        "192.168.61.236"
+      ],
+      "counts": {
+        "source_ip_count": 5,
+        "ssh_successes": 5
+      },
+      "notes": ""
+    },
+    {
+      "name": "t1078_activity_burst",
+      "technique": "T1078",
+      "indicator": "Previously quiet account exhibiting a sudden session burst",
+      "started_at": "2026-12-15T20:17:27Z",
+      "finished_at": "2026-12-15T20:17:43Z",
+      "status": "ok",
+      "source_ips": [
+        "primary"
+      ],
+      "counts": {
+        "ssh_successes": 8
+      },
+      "notes": ""
+    },
+    {
+      "name": "t1078_fail_then_ok",
+      "technique": "T1078",
+      "indicator": "Multiple valid sessions immediately following suspicious failures",
+      "started_at": "2026-12-15T20:17:43Z",
+      "finished_at": "2026-12-15T20:17:48Z",
+      "status": "failed",
+      "source_ips": [
+        "192.168.61.233"
+      ],
+      "counts": {
+        "ssh_failures": 15,
+        "ssh_successes": 0
+      },
+      "notes": "Pass --authorized-key to complete valid session steps."
+    }
+  ]
+}

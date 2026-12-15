@@ -319,6 +319,7 @@ function DaiNguon({ nguon, chon, setChon, nhanKy, tongSuKien }) {
 
 /** "Cần chú ý": nổi bật khi có việc; chỉ một dòng mảnh khi không có gì. */
 function CanChuY({ muc, tenNguon, tinHieu, nhanKy }) {
+  const [mo, setMo] = useState(true);
   const dong = [];
   for (const [idx, m] of (muc ?? []).entries()) {
     if (m.kind === "failures") {
@@ -423,8 +424,16 @@ function CanChuY({ muc, tenNguon, tinHieu, nhanKy }) {
         >
           {dong.length} việc
         </span>
+        <button
+          type="button"
+          aria-expanded={mo}
+          onClick={() => setMo((value) => !value)}
+          className="ml-auto rounded-lg px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
+        >
+          {mo ? "Thu gọn" : "Mở rộng"}
+        </button>
       </div>
-      <ul className="space-y-2">
+      {mo && <ul className="space-y-2">
         {dong.map((d) => (
           <li
             key={d.key}
@@ -441,7 +450,7 @@ function CanChuY({ muc, tenNguon, tinHieu, nhanKy }) {
             )}
           </li>
         ))}
-      </ul>
+      </ul>}
     </section>
   );
 }

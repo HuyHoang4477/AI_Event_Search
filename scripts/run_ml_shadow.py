@@ -26,7 +26,7 @@ import clickhouse_connect
 
 from app.config import settings
 from app.data.pipeline import admin_client
-from app.ml.scorer import score_network_shadow
+from app.ml.scorer import score_network_shadow, score_t1110_shadow
 
 
 def parse_time(value: str) -> dt.datetime:
@@ -46,6 +46,8 @@ def main() -> None:
     parser.add_argument("--tenant", required=True, help="Mã tenant AES")
     parser.add_argument("--from", dest="start", required=True, type=parse_time)
     parser.add_argument("--to", dest="end", required=True, type=parse_time)
+    parser.add_argument("--detector", choices=("network", "t1110", "all"), default="network",
+                        help="Bộ phát hiện ML shadow cần chạy (mặc định: network)")
     parser.add_argument("--source-system", default=None)
     parser.add_argument("--limit", type=int, default=None,
                         help="Số windows tối đa; mặc định ML_SHADOW_MAX_WINDOWS_PER_RUN")
@@ -69,15 +71,31 @@ def main() -> None:
         autogenerate_session_id=False,
     )
     with closing(reader), closing(admin_client()) as writer:
-        result = score_network_shadow(
-            args.tenant,
-            args.start,
-            args.end,
-            source_system=args.source_system,
-            reader=reader,
-            writer=writer,
-            limit=args.limit,
-        )
+        if args.detector == "network":
+            result = score_network_shadow(
+                args.tenant, args.start, args.end,
+                source_system=args.source_system, reader=reader, writer=writer,
+                limit=args.limit,
+            )
+        elif args.detector == "t1110":
+            result = score_t1110_shadow(
+                args.tenant, args.start, args.end,
+                source_system=args.source_system, reader=reader, writer=writer,
+                limit=args.limit,
+            )
+        else:
+            result = {
+                "network": score_network_shadow(
+                    args.tenant, args.start, args.end,
+                    source_system=args.source_system, reader=reader, writer=writer,
+                    limit=args.limit,
+                ),
+                "t1110": score_t1110_shadow(
+                    args.tenant, args.start, args.end,
+                    source_system=args.source_system, reader=reader, writer=writer,
+                    limit=args.limit,
+                ),
+            }
     print(json.dumps(result, indent=2, ensure_ascii=False))
 
 

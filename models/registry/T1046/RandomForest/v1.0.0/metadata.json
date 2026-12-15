@@ -1,0 +1,57 @@
+{
+  "technique_id": "T1046",
+  "technique_name": "Network Service Discovery",
+  "domain": "network",
+  "model_class": "RandomForest",
+  "model_version": "v1.0.0",
+  "artifact_format": "joblib",
+  "input_format": "dataframe",
+  "artifact_status": "split_ready",
+  "source_bundle": "notebooks/split/Network_T1046/T1046-output/models/t1046_rf_detector_bundle.joblib",
+  "feature_version": "t1046_win60_v1.0",
+  "schema_version": "v1.0.0",
+  "window_seconds": 60,
+  "entity_type": "source_ip",
+  "features": [
+    "conn_count",
+    "unique_dst_ip_count",
+    "unique_dst_port_count",
+    "unique_service_count",
+    "failed_conn_count",
+    "failed_conn_ratio",
+    "conn_rate",
+    "avg_conn_duration",
+    "total_orig_bytes",
+    "total_resp_bytes",
+    "unique_dst_ip_port_count",
+    "dst_port_entropy",
+    "dst_ip_entropy",
+    "new_dst_port_ratio",
+    "conn_count_zscore"
+  ],
+  "decision_threshold": 0.65,
+  "severity_thresholds": {
+    "high": 0.85,
+    "medium": 0.65
+  },
+  "guardrails": {
+    "min_events": 5
+  },
+  "score_semantics": "positive-class probability; interpreted as attack score",
+  "evaluation": {
+    "source": "notebooks/split/Network_T1046/T1046-output/t1046_eval_metrics.json",
+    "f1_score": 0.9474,
+    "pr_auc": 0.9744,
+    "roc_auc": 1.0,
+    "precision": 1.0,
+    "recall": 0.9,
+    "fpr": 0.0
+  },
+  "library_versions": {
+    "scikit_learn": "1.6.1",
+    "joblib": "1.6.0"
+  },
+  "artifact_file": "model.joblib",
+  "artifact_sha256": "e157a65e76ce050e57c46f36167abb1149fe5bae88e5605491d56b85ce10a7a1",
+  "registered_at_utc": "2026-12-14T21:42:59+00:00"
+}

@@ -1,0 +1,63 @@
+{
+  "technique_id": "T1110",
+  "technique_name": "Brute Force",
+  "domain": "authentication",
+  "model_class": "XGBoost",
+  "model_version": "v1.0.0",
+  "artifact_format": "xgboost_ubj",
+  "input_format": "dataframe",
+  "artifact_status": "split_ready",
+  "source_bundle": "notebooks/split/BruteForce_T1110/T1110-output/models/t1110_detector_bundle.joblib",
+  "feature_version": "t1110_win300_v1.0",
+  "schema_version": "v1.0.0",
+  "window_seconds": 300,
+  "entity_type": "source_ip",
+  "features": [
+    "auth_attempt_count",
+    "failed_auth_count",
+    "success_auth_count",
+    "failed_auth_ratio",
+    "attempt_rate",
+    "unique_dst_ip_count",
+    "unique_dst_port_count",
+    "dst_ip_entropy",
+    "dst_port_entropy",
+    "inter_arrival_time_std",
+    "failed_then_success_flag",
+    "attempt_count_zscore"
+  ],
+  "decision_threshold": 0.8,
+  "severity_thresholds": {
+    "high": 0.9,
+    "medium": 0.8
+  },
+  "guardrails": {
+    "min_failed_attempts": 3
+  },
+  "score_semantics": "positive-class probability; interpreted as attack score",
+  "evaluation": {
+    "source": "notebooks/split/BruteForce_T1110/T1110-output/models/t1110_detector_bundle.joblib",
+    "f1_score": 0.9887,
+    "pr_auc": 0.9997,
+    "roc_auc": 0.9944,
+    "precision": 0.9831,
+    "recall": 0.9945,
+    "fpr": 0.3148,
+    "confusion_matrix": {
+      "TN": 74,
+      "FP": 34,
+      "FN": 11,
+      "TP": 1974
+    },
+    "boosted_rounds": 250,
+    "note": "OOF FPR is 31.48% before guardrail; min_failed_attempts >= 3 is mandatory at runtime."
+  },
+  "library_versions": {
+    "xgboost": "3.4.1",
+    "scikit_learn": "1.6.1",
+    "joblib": "1.6.0"
+  },
+  "artifact_file": "model.ubj",
+  "artifact_sha256": "acb62656259810c12083cc0b3bfaf689cac79f852ca34432746864104e0b84cc",
+  "registered_at_utc": "2026-12-14T21:42:59+00:00"
+}

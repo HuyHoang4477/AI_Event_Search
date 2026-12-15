@@ -30,7 +30,7 @@ from app.api import (routes_auth, routes_chat, routes_dashboard,
 from app.config import settings
 from app.api import routes_identity
 from app.api import routes_companies, routes_users
-from app.api import routes_collectors, routes_reports
+from app.api import routes_collectors, routes_ml, routes_reports
 from app.llm.base import LLMUnavailable
 from app.query.executor import QueryError
 from app.query.results import PrivacyViolation
@@ -76,6 +76,7 @@ app.include_router(routes_sources.router)
 app.include_router(routes_ingest.router)
 app.include_router(routes_mapping.router)
 app.include_router(routes_dashboard.router)
+app.include_router(routes_ml.router)
 app.include_router(routes_collectors.router)
 app.include_router(routes_reports.router)
 

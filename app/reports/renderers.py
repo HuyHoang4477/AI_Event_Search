@@ -232,16 +232,21 @@ def render_markdown(payload: dict[str, Any]) -> str:
         lines.append("")
 
         ml = payload.get("ml_shadow") or {}
-        lines.append("## 3. ML Shadow · Quan sát Thử nghiệm (Không tạo cảnh báo)")
+        if ml.get("affects_alerts"):
+            lines.append("## 3. Phát hiện ML (MITRE ATT&CK · Tích hợp Security Agent)")
+        else:
+            lines.append("## 3. ML Shadow · Quan sát Thử nghiệm (Không tạo cảnh báo)")
         lines.append(f"> {ml.get('disclaimer', '')}")
         lines.append("")
         ml_items = ml.get("items") or []
         if ml_items:
             lines.extend(_md_table(
-                ["Model", "Phiên bản", "Cửa sổ chấm", "Vượt ngưỡng", "Tỷ lệ %", "Ngưỡng", "Điểm TB", "p95"],
+                ["Kỹ thuật / Model", "Phiên bản", "Cửa sổ chấm", "Vượt ngưỡng", "Tỷ lệ %", "Ngưỡng", "Điểm TB", "p95"],
                 [
                     [
-                        i.get("model_name", ""), i.get("model_version", ""),
+                        (f"{i.get('technique_id')} · {i.get('model_name', '')}"
+                         if i.get("technique_id") else i.get("model_name", "")),
+                        i.get("model_version", ""),
                         i.get("windows_scored", 0), i.get("would_alert", 0),
                         i.get("alert_rate_pct", 0), i.get("decision_threshold", 0),
                         i.get("avg_score", 0), i.get("p95_score", 0),
@@ -250,7 +255,7 @@ def render_markdown(payload: dict[str, Any]) -> str:
                 ],
             ))
         else:
-            lines.append("_Chưa có batch ML Shadow nào trong 30 ngày gần nhất._")
+            lines.append("_Chưa có batch chấm điểm ML nào trong 30 ngày gần nhất._")
         lines.append("")
 
     return "\n".join(lines).strip() + "\n"
@@ -512,16 +517,23 @@ def render_pdf(payload: dict[str, Any]) -> bytes:
             story.append(_p("Không có tín hiệu phát hiện trong khoảng thời gian này.", s_body))
 
         ml = payload.get("ml_shadow") or {}
-        story.append(_p("3. ML Shadow · Quan sát Thử nghiệm", s_h2))
+        ml_heading = (
+            "3. Phát hiện ML (MITRE ATT&CK · Tích hợp Security Agent)"
+            if ml.get("affects_alerts")
+            else "3. ML Shadow · Quan sát Thử nghiệm"
+        )
+        story.append(_p(ml_heading, s_h2))
         story.append(_p(ml.get("disclaimer") or "", s_warn))
         story.append(Spacer(1, 4))
         ml_items = ml.get("items") or []
         if ml_items:
             story.append(_pdf_table(
-                ["Model", "Version", "Cửa sổ", "Vượt ngưỡng", "Tỷ lệ %", "Ngưỡng", "TB", "p95"],
+                ["Kỹ thuật / Model", "Version", "Cửa sổ", "Vượt ngưỡng", "Tỷ lệ %", "Ngưỡng", "TB", "p95"],
                 [
                     [
-                        i.get("model_name", ""), i.get("model_version", ""),
+                        (f"{i.get('technique_id')} · {i.get('model_name', '')}"
+                         if i.get("technique_id") else i.get("model_name", "")),
+                        i.get("model_version", ""),
                         i.get("windows_scored", 0), i.get("would_alert", 0),
                         i.get("alert_rate_pct", 0), i.get("decision_threshold", 0),
                         i.get("avg_score", 0), i.get("p95_score", 0),
@@ -531,7 +543,7 @@ def render_pdf(payload: dict[str, Any]) -> bytes:
                 body_style=s_cell, head_style=s_head, page_width=usable_w,
             ))
         else:
-            story.append(_p("Chưa có batch ML Shadow nào trong 30 ngày gần nhất.", s_body))
+            story.append(_p("Chưa có batch chấm điểm ML nào trong 30 ngày gần nhất.", s_body))
 
     def _footer(canvas, doc_obj):
         canvas.saveState()

@@ -163,13 +163,25 @@ def build_dashboard_summary_payload(
     default_title = f"Báo cáo Tổng quan SOC ({hours} giờ gần nhất · {scope_label})"
 
     ml_raw = overview_data.get("ml_shadow") or {}
-    ml_shadow = {
-        "mode": "shadow",
-        "affects_alerts": False,
-        "disclaimer": (
+    ml_mode = str(ml_raw.get("mode") or "shadow")
+    ml_modes = dict(ml_raw.get("modes") or {})
+    ml_affects = bool(ml_raw.get("affects_alerts", False))
+    if ml_affects:
+        mode_summary = ", ".join(f"{k}={v}" for k, v in sorted(ml_modes.items())) or ml_mode
+        ml_disclaimer = (
+            f"Tín hiệu ML (MITRE T1046/T1110/T1078) đang bật chế độ bổ trợ Security Agent "
+            f"({mode_summary}) với guardrail chống báo động giả và kiểm chứng bằng chứng."
+        )
+    else:
+        ml_disclaimer = (
             "Số liệu ML Shadow chỉ mang tính quan sát thử nghiệm, "
             "không tạo cảnh báo và không ảnh hưởng kết luận của Security Agent."
-        ),
+        )
+    ml_shadow = {
+        "mode": ml_mode,
+        "modes": ml_modes,
+        "affects_alerts": ml_affects,
+        "disclaimer": ml_disclaimer,
         "items": list(ml_raw.get("items") or []),
     }
 

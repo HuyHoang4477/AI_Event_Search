@@ -436,28 +436,99 @@ GROUP BY event_category""", user.tenant_id)}
 
 
 def ml_shadow_summary(hours: int, user: CurrentUser) -> dict:
-    """Tóm tắt các batch mới ghi; không phụ thuộc tuổi của event replay."""
+    """Tóm tắt 3 bộ phát hiện ML (T1046, T1110, T1078) + chế độ hoạt động theo tenant."""
+    from app.config import settings
+    from app.ml.settings_store import get_tenant_ml_modes, summarize_effective_mode
+
+    modes = get_tenant_ml_modes(user.tenant_id, fetch_fn=fetch_all)
+    overall_mode, affects_alerts = summarize_effective_mode(modes)
     tenant = _esc(user.tenant_id)
     rows = _q(f"""
-SELECT shadow.model_name, shadow.model_version, count() AS windows_scored,
-       countIf(shadow.would_alert = 1) AS would_alert,
-       round(100.0 * countIf(shadow.would_alert = 1) / greatest(count(), 1), 2) AS alert_rate_pct,
+SELECT shadow.technique_id, shadow.model_name, shadow.model_version,
+       count() AS windows_scored,
+       countIf(shadow.would_alert = 1 AND shadow.guardrail_passed = 1) AS would_alert,
+       countIf(shadow.score >= shadow.threshold AND shadow.guardrail_passed = 0) AS guardrail_blocked,
+       round(
+           100.0 * countIf(shadow.would_alert = 1 AND shadow.guardrail_passed = 1) / greatest(count(), 1),
+           2
+       ) AS alert_rate_pct,
        max(shadow.threshold) AS decision_threshold,
        round(avg(shadow.score), 4) AS avg_score,
        round(quantile(0.95)(shadow.score), 4) AS p95_score,
-       min(shadow.window_start) AS first_window, max(shadow.window_end) AS last_window,
+       min(shadow.window_start) AS first_window,
+       max(shadow.window_end) AS last_window,
        max(shadow.scored_at) AS last_scored_at
 FROM soc.soc_ml_shadow_scores AS shadow FINAL
 WHERE shadow.tenant_id = '{tenant}'
+  AND shadow.technique_id IN ('T1046', 'T1110', 'T1078')
   AND shadow.scored_at >= now() - INTERVAL 30 DAY
-GROUP BY shadow.model_name, shadow.model_version
-ORDER BY shadow.model_name, shadow.model_version
+GROUP BY shadow.technique_id, shadow.model_name, shadow.model_version
+ORDER BY shadow.technique_id, shadow.model_name, shadow.model_version
 """, user.tenant_id)
-    cols = ("model_name", "model_version", "windows_scored", "would_alert",
-            "alert_rate_pct", "decision_threshold", "avg_score", "p95_score", "first_window",
-            "last_window", "last_scored_at")
-    return {"mode": "shadow", "affects_alerts": False,
-            "items": [dict(zip(cols, row)) for row in rows]}
+    cols = (
+        "technique_id", "model_name", "model_version", "windows_scored",
+        "would_alert", "guardrail_blocked", "alert_rate_pct",
+        "decision_threshold", "avg_score", "p95_score",
+        "first_window", "last_window", "last_scored_at",
+    )
+    items = []
+    for row in rows:
+        item = dict(zip(cols, row))
+        tid = str(item.get("technique_id") or "")
+        item["scoring_mode"] = modes.get(tid, "shadow")
+        item["first_window"] = _utc_iso(item.get("first_window"))
+        item["last_window"] = _utc_iso(item.get("last_window"))
+        item["last_scored_at"] = _utc_iso(item.get("last_scored_at"))
+        items.append(item)
+
+    ky = "24 giờ qua" if hours == 24 else f"{hours // 24} ngày qua"
+    top_alerts: dict[str, list[dict]] = {"T1046": [], "T1110": [], "T1078": []}
+    try:
+        alert_rows = _q(f"""
+SELECT technique_id, entity_key AS source_ip, source_system,
+       count() AS alert_windows,
+       round(max(score), 4) AS max_score,
+       argMax(severity, score) AS severity,
+       max(window_end) AS last_seen
+FROM soc.soc_ml_shadow_scores FINAL
+WHERE tenant_id = '{tenant}'
+  AND technique_id IN ('T1046', 'T1110', 'T1078')
+  AND would_alert = 1
+  AND guardrail_passed = 1
+  AND scored_at >= now() - INTERVAL 30 DAY
+GROUP BY technique_id, entity_key, source_system
+ORDER BY technique_id, max_score DESC, alert_windows DESC
+LIMIT 30
+""", user.tenant_id)
+        for r in alert_rows:
+            if len(r) < 7:
+                continue
+            tid, ip, src_sys, win_cnt, max_sc, sev, last_seen = r[:7]
+            tid_s = str(tid or "")
+            if tid_s not in top_alerts or len(top_alerts[tid_s]) >= 3:
+                continue
+            ip_s = str(ip or "")
+            q_tpl = _SIGNAL_QUESTION.get(tid_s, "IP {ip} đã làm gì trong {kỳ}?")
+            top_alerts[tid_s].append({
+                "source_ip": ip_s,
+                "source_system": str(src_sys or ""),
+                "alert_windows": int(win_cnt or 0),
+                "max_score": float(max_sc or 0.0),
+                "severity": str(sev or "medium"),
+                "last_seen": _utc_iso(last_seen),
+                "question": q_tpl.replace("{ip}", ip_s).replace("{kỳ}", ky) if ip_s else None,
+            })
+    except HTTPException:
+        pass
+
+    return {
+        "enabled": settings.ml_shadow_enabled,
+        "mode": overall_mode,
+        "modes": modes,
+        "affects_alerts": affects_alerts,
+        "items": items,
+        "top_alerts": top_alerts,
+    }
 
 
 _OV_TTL = 20.0

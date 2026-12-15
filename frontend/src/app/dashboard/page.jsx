@@ -17,7 +17,7 @@ import {
   YAxis
 } from "recharts";
 
-import { dashOverview, me } from "@/lib/api/chat";
+import { dashOverview, me, runMlScore, updateMlMode } from "@/lib/api/chat";
 import { exportSummaryAndDownload } from "@/lib/api/reports";
 import { docDash, luuDash } from "@/lib/dash-cache";
 
@@ -60,6 +60,106 @@ const TRUONG_TOP = [
   { v: "process_name", nhan: "Tiến trình" },
   { v: "url_path", nhan: "Đường dẫn URL" }
 ];
+
+const ML_TECHNIQUES = [
+  {
+    id: "T1046",
+    viet: "Rà quét dịch vụ mạng",
+    eng: "Network Service Discovery",
+    defaultModel: "XGBoost · v1.0.0",
+    window: "60s",
+    guardrail: "conn ≥ 5"
+  },
+  {
+    id: "T1110",
+    viet: "Dò / rải mật khẩu",
+    eng: "Brute Force",
+    defaultModel: "XGBoost · v1.0.0",
+    window: "300s",
+    guardrail: "fails ≥ 3"
+  },
+  {
+    id: "T1078",
+    viet: "Tài khoản hợp lệ bị lạm dụng",
+    eng: "Valid Accounts",
+    defaultModel: "RandomForest · v1.0.0",
+    window: "300s",
+    guardrail: "success ≥ 1"
+  }
+];
+
+const ML_MODES = [
+  {
+    id: "shadow",
+    nhan: "Shadow",
+    moTa: "Chỉ quan sát, ghi điểm vào bảng ML; không ảnh hưởng AI hay cảnh báo.",
+    activeCls: "bg-slate-900 text-white",
+    badgeCls: "border-slate-200 bg-slate-100 text-slate-700"
+  },
+  {
+    id: "advisory",
+    nhan: "Advisory",
+    moTa: "Gửi tín hiệu ML bổ trợ cho Security Agent khi luật SQL tĩnh đã kích hoạt.",
+    activeCls: "bg-sky-700 text-white",
+    badgeCls: "border-sky-200 bg-sky-50 text-sky-800"
+  },
+  {
+    id: "hybrid",
+    nhan: "Hybrid",
+    moTa: "Cho phép tín hiệu ML (đã qua guardrail) kích hoạt điều tra AI độc lập.",
+    activeCls: "bg-amber-700 text-white",
+    badgeCls: "border-amber-200 bg-amber-50 text-amber-800"
+  }
+];
+
+function MlModeButtons({ current, disabled, busy, onSelect, size = "sm", label }) {
+  if (disabled) {
+    const info =
+      current === "mixed"
+        ? {
+            nhan: "Tuỳ chỉnh",
+            moTa: "Các kỹ thuật đang dùng chế độ khác nhau (xem từng thẻ bên dưới).",
+            badgeCls: "border-indigo-200 bg-indigo-50 text-indigo-800"
+          }
+        : (ML_MODES.find((m) => m.id === current) ?? ML_MODES[0]);
+    return (
+      <span
+        className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${info.badgeCls}`}
+        title={info.moTa}
+      >
+        {info.nhan}
+      </span>
+    );
+  }
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5"
+    >
+      {ML_MODES.map((m) => {
+        const active = current === m.id;
+        return (
+          <button
+            key={m.id}
+            type="button"
+            disabled={busy}
+            aria-pressed={active}
+            title={m.moTa}
+            onClick={() => !active && onSelect(m.id)}
+            className={
+              `rounded-md font-medium transition disabled:opacity-50 ` +
+              (size === "xs" ? "px-2 py-0.5 text-[11px] " : "px-2.5 py-1 text-xs ") +
+              (active ? m.activeCls : "text-slate-600 hover:bg-white hover:text-slate-900")
+            }
+          >
+            {m.nhan}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 const gioMay = (iso) => (iso ? new Date(iso).toLocaleString("vi-VN") : "—");
 
@@ -533,6 +633,8 @@ export default function DashboardPage() {
   const [anHeThong, setAnHeThong] = useState(true);
   const [moTinHieu, setMoTinHieu] = useState(null);   // technique_id đang xem chi tiết
   const [xuatPdf, setXuatPdf] = useState(false);
+  const [mlBusy, setMlBusy] = useState(null);        // "ALL" | "T1046" | "T1110" | "T1078" | "SCORE"
+  const [mlThongBao, setMlThongBao] = useState(null); // { ok: bool, text: string }
 
   async function taiBaoCaoTongQuan() {
     setXuatPdf(true);
@@ -574,6 +676,66 @@ export default function DashboardPage() {
 
   const d = ov.data;
   const err = d?.errors ?? {};
+  const isAdmin = nguoi.data?.role === "admin";
+  const mlData = d?.ml_shadow ?? null;
+  const mlEnabled = Boolean(mlData?.enabled);
+  const mlModes = mlData?.modes ?? { T1046: "shadow", T1110: "shadow", T1078: "shadow" };
+  const mlOverallMode = mlData?.mode ?? "shadow";
+  const mlByTech = useMemo(() => {
+    const map = {};
+    for (const item of mlData?.items ?? []) {
+      if (item.technique_id) map[item.technique_id] = item;
+    }
+    return map;
+  }, [mlData?.items]);
+  const mlTopAlerts = mlData?.top_alerts ?? {};
+
+  async function doiCheDoMl(techniqueId, mode) {
+    setMlBusy(techniqueId);
+    setMlThongBao(null);
+    try {
+      await updateMlMode(techniqueId, mode);
+      const ten = techniqueId === "ALL" ? "cả 3 kỹ thuật" : techniqueId;
+      const nhanMode = ML_MODES.find((m) => m.id === mode)?.nhan ?? mode;
+      setMlThongBao({
+        ok: true,
+        text: `Đã chuyển ${ten} sang chế độ ${nhanMode}. Có hiệu lực ngay với Security Agent.`
+      });
+      await ov.refetch();
+    } catch (e) {
+      setMlThongBao({
+        ok: false,
+        text: e?.response?.data?.detail ?? e?.message ?? "Không đổi được chế độ ML."
+      });
+    } finally {
+      setMlBusy(null);
+    }
+  }
+
+  async function chamDiemMl() {
+    setMlBusy("SCORE");
+    setMlThongBao(null);
+    const gioCham = Math.min(gio, 168);
+    try {
+      const res = await runMlScore({ hours: gioCham, sourceSystem: nguonChon || null });
+      const win = Number(res?.total_windows_scored ?? 0).toLocaleString("vi-VN");
+      const alt = Number(res?.total_would_alert ?? 0).toLocaleString("vi-VN");
+      const blk = Number(res?.total_guardrail_blocked ?? 0).toLocaleString("vi-VN");
+      setMlThongBao({
+        ok: true,
+        text: `Đã chấm ${win} cửa sổ (${gioCham}h gần nhất): ${alt} cảnh báo sau guardrail` +
+          (res?.total_guardrail_blocked ? `, ${blk} bị guardrail chặn.` : ".")
+      });
+      await ov.refetch();
+    } catch (e) {
+      setMlThongBao({
+        ok: false,
+        text: e?.response?.data?.detail ?? e?.message ?? "Không chấm điểm ML được."
+      });
+    } finally {
+      setMlBusy(null);
+    }
+  }
   const nguon = d?.sources ?? [];
   const tenNguon = useMemo(
     () => Object.fromEntries(nguon.map((n) => [n.source_key, n.name])),
@@ -808,42 +970,194 @@ export default function DashboardPage() {
       />
 
       <Khung
-        title="ML Shadow · thử nghiệm"
-        ghiChu="Hiện batch đã chấm trong 30 ngày gần nhất; thời gian event được ghi bên dưới. Không tạo cảnh báo, không ảnh hưởng AI."
+        title="Phát hiện ML · MITRE ATT&CK (T1046 · T1110 · T1078)"
+        ghiChu={
+          mlData?.affects_alerts
+            ? "Đang bật bổ trợ Security Agent theo từng kỹ thuật. Mọi tín hiệu đều qua guardrail chống báo động giả và không đọc log thô."
+            : "Đang ở chế độ Shadow (chỉ quan sát, không tạo cảnh báo, không ảnh hưởng AI). Quản trị viên có thể chuyển sang Advisory hoặc Hybrid."
+        }
         loi={err.ml_shadow}
+        extra={
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] font-medium text-slate-500">Chế độ chung:</span>
+              <MlModeButtons
+                current={mlOverallMode}
+                disabled={!isAdmin}
+                busy={mlBusy !== null}
+                onSelect={(m) => doiCheDoMl("ALL", m)}
+                label="Chế độ ML chung cho cả 3 kỹ thuật"
+              />
+            </div>
+            {isAdmin && (
+              <button
+                type="button"
+                disabled={mlBusy !== null || !mlEnabled}
+                onClick={chamDiemMl}
+                title={
+                  mlEnabled
+                    ? `Chấm điểm ML cho ${Math.min(gio, 168)} giờ gần nhất (neo theo sự kiện mới nhất)`
+                    : "Đặt ML_SHADOW_ENABLED=true trên backend để bật chấm điểm ML"
+                }
+                className="rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+              >
+                {mlBusy === "SCORE" ? "Đang chấm điểm..." : "Chấm điểm ML"}
+              </button>
+            )}
+          </div>
+        }
       >
-        {(d?.ml_shadow?.items ?? []).length === 0 ? (
-          <p className="py-5 text-center text-sm text-slate-500">
-            Chưa có kết quả shadow trong khoảng này. Chạy batch shadow để bắt đầu thu thập số liệu.
-          </p>
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {(d?.ml_shadow?.items ?? []).map((item) => (
-              <div key={`${item.model_name}:${item.model_version}`} className="rounded-xl border border-slate-200 p-3">
-                <div className="text-xs font-medium text-slate-700">
-                  {item.model_name} · {item.model_version}
-                </div>
-                <div className="mt-2 text-2xl font-semibold tabular-nums text-slate-950">
-                  {Number(item.windows_scored ?? 0).toLocaleString("vi-VN")}
-                </div>
-                <div className="text-xs text-slate-500">cửa sổ được chấm</div>
-                <div className="mt-2 text-sm text-amber-700">
-                  {Number(item.would_alert ?? 0).toLocaleString("vi-VN")} vượt ngưỡng
-                  {` ${Number(item.decision_threshold ?? 0).toFixed(2)} · ${Number(item.alert_rate_pct ?? 0).toLocaleString("vi-VN")}%`}
-                </div>
-                <div className="mt-1 text-xs text-slate-500">
-                  Điểm trung bình {Number(item.avg_score ?? 0).toFixed(3)} · p95 {Number(item.p95_score ?? 0).toFixed(3)}
-                </div>
-                <div className="mt-1 text-xs text-slate-500">
-                  Event: {gioMay(item.first_window)} – {gioMay(item.last_window)}
-                </div>
-                <div className="mt-1 text-xs text-slate-500">
-                  Batch ghi lúc {gioMay(item.last_scored_at)}
-                </div>
-              </div>
-            ))}
+        {mlThongBao && (
+          <div
+            className={
+              "mb-3 flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs " +
+              (mlThongBao.ok
+                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                : "border-rose-200 bg-rose-50 text-rose-700")
+            }
+          >
+            <span>{mlThongBao.text}</span>
+            <button
+              type="button"
+              onClick={() => setMlThongBao(null)}
+              className="text-slate-400 hover:text-slate-700"
+              aria-label="Đóng thông báo"
+            >
+              ✕
+            </button>
           </div>
         )}
+
+        {!mlEnabled && (
+          <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            Tính năng chấm điểm ML đang tắt (<code className="font-mono">ML_SHADOW_ENABLED=false</code>). Đặt biến này thành <code className="font-mono">true</code> trong Docker / <code className="font-mono">.env</code> để chạy chấm điểm.
+          </div>
+        )}
+
+        <div className="grid gap-3 lg:grid-cols-3">
+          {ML_TECHNIQUES.map((tech) => {
+            const item = mlByTech[tech.id];
+            const techMode = mlModes[tech.id] ?? "shadow";
+            const alerts = mlTopAlerts[tech.id] ?? [];
+            const showT1078Caution = tech.id === "T1078" && techMode !== "shadow";
+            return (
+              <div
+                key={tech.id}
+                className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/40 p-3.5"
+              >
+                <div>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-white">
+                          {tech.id}
+                        </span>
+                        <span className="truncate text-sm font-semibold text-slate-900">
+                          {tech.viet}
+                        </span>
+                      </div>
+                      <div className="mt-0.5 text-[11px] text-slate-500">
+                        {item ? `${item.model_name} · ${item.model_version}` : tech.defaultModel} · cửa sổ {tech.window} · {tech.guardrail}
+                      </div>
+                    </div>
+                    <MlModeButtons
+                      size="xs"
+                      current={techMode}
+                      disabled={!isAdmin}
+                      busy={mlBusy !== null}
+                      onSelect={(m) => doiCheDoMl(tech.id, m)}
+                      label={`Chế độ ML cho ${tech.id}`}
+                    />
+                  </div>
+
+                  {showT1078Caution && (
+                    <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] leading-snug text-amber-800">
+                      Lưu ý T1078: OOF FPR 27,5% khi chấm log host thiếu cột duration/bytes. Guardrail <code className="font-mono">success ≥ 1</code> đang bật; nên đối chiếu thêm trước khi kết luận.
+                    </div>
+                  )}
+
+                  {item ? (
+                    <div className="mt-3">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <div>
+                          <span className="text-2xl font-semibold tabular-nums text-slate-950">
+                            {Number(item.windows_scored ?? 0).toLocaleString("vi-VN")}
+                          </span>
+                          <span className="ml-1.5 text-xs text-slate-500">cửa sổ đã chấm</span>
+                        </div>
+                        <span
+                          className={
+                            "rounded-full px-2 py-0.5 text-xs font-medium tabular-nums " +
+                            (Number(item.would_alert ?? 0) > 0
+                              ? "bg-rose-100 text-rose-800"
+                              : "bg-emerald-50 text-emerald-700")
+                          }
+                        >
+                          {Number(item.would_alert ?? 0).toLocaleString("vi-VN")} cảnh báo ({Number(item.alert_rate_pct ?? 0).toLocaleString("vi-VN")}%)
+                        </span>
+                      </div>
+
+                      <div className="mt-2 grid grid-cols-2 gap-x-2 gap-y-1 text-[11px] text-slate-600">
+                        <div>Ngưỡng: <strong className="tabular-nums">{Number(item.decision_threshold ?? 0).toFixed(2)}</strong></div>
+                        <div>TB / p95: <strong className="tabular-nums">{Number(item.avg_score ?? 0).toFixed(3)} / {Number(item.p95_score ?? 0).toFixed(3)}</strong></div>
+                        {Number(item.guardrail_blocked ?? 0) > 0 && (
+                          <div className="col-span-2 text-amber-700">
+                            Guardrail đã lọc bỏ {Number(item.guardrail_blocked).toLocaleString("vi-VN")} cửa sổ vượt ngưỡng giả.
+                          </div>
+                        )}
+                        <div className="col-span-2 text-slate-400">
+                          Event: {gioMay(item.first_window)} – {gioMay(item.last_window)}
+                        </div>
+                        <div className="col-span-2 text-slate-400">
+                          Chấm gần nhất: {gioMay(item.last_scored_at)}
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="mt-3 rounded-lg border border-dashed border-slate-200 bg-white px-3 py-4 text-center text-xs text-slate-500">
+                      Chưa có cửa sổ nào được chấm trong 30 ngày gần nhất.
+                      {isAdmin && mlEnabled ? " Bấm «Chấm điểm ML» để chạy." : ""}
+                    </p>
+                  )}
+                </div>
+
+                {alerts.length > 0 && (
+                  <div className="mt-3 border-t border-slate-200 pt-2.5">
+                    <div className="mb-1.5 text-[11px] font-medium text-slate-500">
+                      Top IP đáng ngờ (vượt ngưỡng + guardrail)
+                    </div>
+                    <ul className="space-y-1.5">
+                      {alerts.map((a) => (
+                        <li
+                          key={`${a.source_ip}:${a.source_system}`}
+                          className="flex items-center justify-between gap-2 rounded-lg bg-white px-2.5 py-1.5 text-xs ring-1 ring-slate-200/80"
+                        >
+                          <div className="min-w-0">
+                            <div className="truncate font-mono font-medium text-slate-900">
+                              {a.source_ip}
+                            </div>
+                            <div className="text-[11px] text-slate-500">
+                              điểm {Number(a.max_score ?? 0).toFixed(3)} · {a.alert_windows} cửa sổ
+                              {a.source_system ? ` · ${a.source_system}` : ""}
+                            </div>
+                          </div>
+                          {a.question && (
+                            <Link
+                              href={`/search?q=${encodeURIComponent(a.question)}`}
+                              className="shrink-0 rounded-md border border-teal-200 bg-teal-50 px-2 py-1 text-[11px] font-medium text-teal-800 hover:bg-teal-100"
+                            >
+                              Điều tra →
+                            </Link>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
       </Khung>
 
       <Khung title="Sự kiện theo thời gian" loi={err.timeline}>

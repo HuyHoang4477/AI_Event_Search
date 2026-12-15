@@ -1,4 +1,4 @@
-"""Apply the idempotent ML shadow ClickHouse migration using AES admin config."""
+"""Apply idempotent ML ClickHouse migrations (09_ml_shadow.sql + 10_ml_techniques.sql)."""
 
 from __future__ import annotations
 
@@ -19,12 +19,18 @@ def statements_from(path: Path) -> list[str]:
 
 
 def main() -> None:
-    migration = ROOT / "database/clickhouse/09_ml_shadow.sql"
-    statements = statements_from(migration)
+    migrations = [
+        ROOT / "database/clickhouse/09_ml_shadow.sql",
+        ROOT / "database/clickhouse/10_ml_techniques.sql",
+    ]
+    total = 0
     with closing(admin_client()) as client:
-        for statement in statements:
-            client.command(statement)
-    print(f"Applied {len(statements)} ML shadow migration statements.")
+        for migration in migrations:
+            statements = statements_from(migration)
+            for statement in statements:
+                client.command(statement)
+            total += len(statements)
+    print(f"Applied {total} ML ClickHouse migration statements across {len(migrations)} files.")
 
 
 if __name__ == "__main__":

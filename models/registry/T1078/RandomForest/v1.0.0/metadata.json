@@ -1,0 +1,65 @@
+{
+  "technique_id": "T1078",
+  "technique_name": "Valid Accounts",
+  "domain": "authentication",
+  "model_class": "RandomForest",
+  "model_version": "v1.0.0",
+  "artifact_format": "joblib",
+  "input_format": "dataframe",
+  "artifact_status": "split_ready_caution",
+  "source_bundle": "notebooks/split/ValidAccount_T1078/T1078-output/models/t1078_detector_bundle.joblib",
+  "feature_version": "t1078_win300_v1.0",
+  "schema_version": "v1.0.0",
+  "window_seconds": 300,
+  "entity_type": "source_ip",
+  "features": [
+    "total_session_count",
+    "success_login_count",
+    "failed_login_count",
+    "success_login_ratio",
+    "session_rate",
+    "unique_dst_ip_count",
+    "unique_dst_port_count",
+    "dst_ip_entropy",
+    "dst_port_entropy",
+    "duration_mean",
+    "orig_bytes_mean",
+    "resp_bytes_mean",
+    "off_hours_ratio",
+    "inter_arrival_time_std",
+    "is_first_seen_ip",
+    "session_count_zscore"
+  ],
+  "decision_threshold": 0.65,
+  "severity_thresholds": {
+    "high": 0.85,
+    "medium": 0.65
+  },
+  "guardrails": {
+    "min_success_logins": 1
+  },
+  "score_semantics": "positive-class probability; interpreted as attack score",
+  "evaluation": {
+    "source": "notebooks/split/ValidAccount_T1078/T1078-output/reports/t1078/t1078_eval_metrics.json",
+    "f1_score": 0.9533,
+    "pr_auc": 0.9867,
+    "roc_auc": 0.8847,
+    "precision": 0.9842,
+    "recall": 0.9244,
+    "fpr": 0.2747,
+    "confusion_matrix": {
+      "TN": 66,
+      "FP": 25,
+      "FN": 127,
+      "TP": 1553
+    },
+    "note": "Trained primarily on UWF-Zeek (only 91 benign windows); host auth logs lack duration/bytes. Mandatory guardrail success_login_count >= 1 enforced at runtime."
+  },
+  "library_versions": {
+    "scikit_learn": "1.6.1",
+    "joblib": "1.6.0"
+  },
+  "artifact_file": "model.joblib",
+  "artifact_sha256": "662f1747b3fb52efb13f532182008308fc466d6c519b5afa8ed3eddba0347b0c",
+  "registered_at_utc": "2026-12-14T21:42:59+00:00"
+}

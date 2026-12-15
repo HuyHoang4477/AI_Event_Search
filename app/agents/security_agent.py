@@ -33,8 +33,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.agents.assessment import (IN_SCOPE, ChainStep, Evidence,  # noqa: F401
                                    RecommendedAction, SecurityAssessment)
 from app.config import Settings, settings as default_settings
-from app.detect.probes import ProbeResult, run_all
+from app.detect.probes import ProbeResult, probe_ml_scores, run_all
 from app.llm.base import LLMError, LLMProvider, system, user
+from app.ml.settings_store import get_tenant_ml_modes
 from app.query.results import to_llm_context
 from app.rag import knowledge
 from app.tools.base import ToolCallLog, ToolContext
@@ -54,8 +55,21 @@ class EvidenceReport:
         return 1.0 if self.total == 0 else 1 - self.unverified / self.total
 
 
+def _collect_numeric_values(p: ProbeResult) -> set[float]:
+    vals: set[float] = set()
+    if p.result:
+        for row in p.result.rows:
+            for cell in row:
+                if isinstance(cell, bool):
+                    continue
+                if isinstance(cell, (int, float)):
+                    vals.add(float(cell))
+    return vals
+
+
 def verify_evidence(a: SecurityAssessment,
-                    probes: list[ProbeResult]) -> EvidenceReport:
+                    probes: list[ProbeResult],
+                    ml_probes: list[ProbeResult] | None = None) -> EvidenceReport:
     """Mọi con số AI trích dẫn phải THỰC SỰ xuất hiện trong kết quả phép kiểm tra.
 
     Biện pháp rẻ và nguyên bản, nên đặt tên là một đóng góp trong báo cáo: nó
@@ -66,15 +80,11 @@ def verify_evidence(a: SecurityAssessment,
     """
     pools: dict[str, set[float]] = {}
     for p in probes:
-        vals: set[float] = set()
-        if p.result:
-            for row in p.result.rows:
-                for cell in row:
-                    if isinstance(cell, bool):
-                        continue
-                    if isinstance(cell, (int, float)):
-                        vals.add(float(cell))
-        pools[p.technique_id] = vals
+        pools.setdefault(p.technique_id, set()).update(_collect_numeric_values(p))
+    for mp in (ml_probes or ()):
+        mvals = _collect_numeric_values(mp)
+        pools.setdefault(mp.technique_id, set()).update(mvals)
+        pools.setdefault(f"ML_{mp.technique_id}", set()).update(mvals)
 
     all_vals = set().union(*pools.values()) if pools else set()
     unverified: list[str] = []
@@ -105,6 +115,7 @@ class SecurityResult:
     status: str                       # ok | none | failed
     assessment: SecurityAssessment | None = None
     probes: list[ProbeResult] = field(default_factory=list)
+    ml_probes: list[ProbeResult] = field(default_factory=list)
     evidence_report: EvidenceReport | None = None
     knowledge_chunks: int = 0
     tool_calls: list[ToolCallLog] = field(default_factory=list)
@@ -123,6 +134,19 @@ def _render_probes(probes: list[ProbeResult]) -> str:
             f"Ngưỡng: {p.thresholds}\n"
             f"Quan sát được:\n{to_llm_context(p.result)}")
     return "\n\n".join(parts) if parts else "(không phép kiểm tra nào kích hoạt)"
+
+
+def _render_ml_probes(ml_probes: list[ProbeResult], modes: dict[str, str]) -> str:
+    parts = []
+    for p in ml_probes:
+        if not p.triggered or p.result is None:
+            continue
+        mode = modes.get(p.technique_id, "advisory")
+        parts.append(
+            f"### ML_{p.technique_id} — {p.name} [chế độ: {mode}]\n"
+            f"Mô tả: {p.signature}\n"
+            f"Quan sát ML:\n{to_llm_context(p.result)}")
+    return "\n\n".join(parts) if parts else "(không có tín hiệu ML nào kích hoạt hoặc đang ở chế độ shadow)"
 
 
 def _render_findings(findings: list[dict] | None) -> str:
@@ -163,19 +187,51 @@ def analyse(provider: LLMProvider, *, tenant: str,
                      host=ch_host, port=ch_port)
     triggered = [p for p in probes if p.triggered]
 
-    if not triggered:
+    # Tín hiệu ML chỉ được đọc khi ML bật VÀ kỹ thuật ở chế độ advisory / hybrid.
+    # Ở chế độ shadow (hoặc khi tắt), tuyệt đối không đụng bảng ML.
+    ml_modes: dict[str, str] = {}
+    ml_probes: list[ProbeResult] = []
+    if cfg.ml_shadow_enabled:
+        ml_modes = get_tenant_ml_modes(tenant, cfg=cfg)
+        hybrid_tids = [t for t in ("T1046", "T1110", "T1078")
+                       if ml_modes.get(t) == "hybrid"]
+        advisory_tids = [t for t in ("T1046", "T1110", "T1078")
+                         if ml_modes.get(t) == "advisory"]
+        ml_to_query = list(hybrid_tids)
+        if triggered:
+            for t in advisory_tids:
+                if t not in ml_to_query:
+                    ml_to_query.append(t)
+        if ml_to_query:
+            ml_probes = probe_ml_scores(
+                tenant, t0, t1,
+                sources=source_systems,
+                techniques=ml_to_query,
+                host=ch_host,
+                port=ch_port,
+            )
+
+    triggered_ml = [p for p in ml_probes if p.triggered]
+    triggered_hybrid_ml = [p for p in triggered_ml
+                           if ml_modes.get(p.technique_id) == "hybrid"]
+
+    if not triggered and not triggered_hybrid_ml:
         # Không kích hoạt gì thì KHÔNG gọi LLM. Tiết kiệm một vòng gọi, và
         # quan trọng hơn: không tạo cơ hội cho tác tử bịa ra một kết luận từ
         # dữ liệu trống.
-        return SecurityResult(status="none", probes=probes)
+        return SecurityResult(status="none", probes=probes, ml_probes=ml_probes)
 
-    tids = [p.technique_id for p in triggered]
+    tids = list(dict.fromkeys(
+        [p.technique_id for p in triggered]
+        + [p.technique_id for p in triggered_ml]
+    ))
     chunks = knowledge.retrieve(tids)
 
     tpl = (PROMPTS / "security_agent.system.md").read_text(encoding="utf-8")
     mits = knowledge.mitigations(tids)
     sys_text = (tpl
                 .replace("{probe_results}", _render_probes(probes))
+                .replace("{ml_signals}", _render_ml_probes(triggered_ml, ml_modes))
                 .replace("{attack_knowledge}", knowledge.render(chunks))
                 .replace("{mitigations}",
                          "\n".join(f"- {m['id']} {m['name']} "
@@ -206,12 +262,14 @@ def analyse(provider: LLMProvider, *, tenant: str,
 
     if out.status != "submitted":
         return SecurityResult(
-            status="failed", probes=probes, knowledge_chunks=len(chunks),
+            status="failed", probes=probes, ml_probes=ml_probes,
+            knowledge_chunks=len(chunks),
             tool_calls=out.calls, llm_calls=out.llm_calls,
             error=out.text[:300] or f"vòng lặp kết thúc: {out.status}")
 
     a: SecurityAssessment = out.args.assessment
-    ev = verify_evidence(a, probes)
+    ev = verify_evidence(a, probes, ml_probes=triggered_ml)
     return SecurityResult(status="ok", assessment=a, probes=probes,
+                          ml_probes=ml_probes,
                           evidence_report=ev, knowledge_chunks=len(chunks),
                           tool_calls=out.calls, llm_calls=out.llm_calls)

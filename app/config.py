@@ -143,10 +143,16 @@ class Settings(BaseSettings):
     ch_max_result_rows: int = 5000
     ch_max_rows_to_read: int = 50_000_000
 
-    # ── ML: shadow mode mặc định tắt; kết quả không vào Security Agent ───
+    # ── ML: 3 bộ phát hiện MITRE từ notebooks/split (T1046, T1110, T1078) ──
     ml_shadow_enabled: bool = False
     ml_registry_dir: str = "models/registry"
     ml_shadow_max_windows_per_run: int = Field(default=4000, ge=1, le=10000)
+    ml_mode_t1046: str = "shadow"
+    ml_mode_t1110: str = "shadow"
+    ml_mode_t1078: str = "shadow"
+    ml_t1046_variant: str = "XGBoost"
+    ml_baseline_lookback_days: int = Field(default=7, ge=0, le=30)
+    ml_timezone: str = "UTC"
 
     # ── Bộ kiểm duyệt (mục 5) ───────────────────────────────────────
     allowed_tables: tuple[str, ...] = (
@@ -252,6 +258,21 @@ class Settings(BaseSettings):
     def _check_k(cls, v: int) -> int:
         if v < 2:
             raise ValueError("k_anonymity_min phải >= 2, nếu không thì vô nghĩa")
+        return v
+
+    @field_validator("ml_mode_t1046", "ml_mode_t1110", "ml_mode_t1078")
+    @classmethod
+    def _check_ml_mode(cls, v: str) -> str:
+        val = (v or "shadow").strip().lower()
+        if val not in {"off", "shadow", "advisory", "hybrid"}:
+            raise ValueError("Chế độ ML phải là một trong: off, shadow, advisory, hybrid")
+        return val
+
+    @field_validator("ml_t1046_variant")
+    @classmethod
+    def _check_t1046_variant(cls, v: str) -> str:
+        if v not in {"XGBoost", "RandomForest"}:
+            raise ValueError("ML_T1046_VARIANT phải là 'XGBoost' hoặc 'RandomForest'")
         return v
 
     # ── Tiện ích ────────────────────────────────────────────────────

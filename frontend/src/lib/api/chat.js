@@ -400,3 +400,38 @@ export async function dbImport(payload) {
   });
   return data;
 }
+
+/* ─── ML Phát hiện MITRE (T1046, T1110, T1078) ─────────────────────── */
+
+export async function getMlModels() {
+  const { data } = await apiClient.get("/api/ml/models");
+  return data;
+}
+
+export async function updateMlMode(techniqueId, mode) {
+  const { data } = await apiClient.put("/api/ml/settings", {
+    technique_id: techniqueId,
+    mode
+  });
+  return data;
+}
+
+export async function runMlScore({ hours = 24, techniques = null, sourceSystem = null } = {}) {
+  const { data } = await apiClient.post(
+    "/api/ml/score",
+    {
+      hours: Math.min(Math.max(Number(hours) || 24, 1), 168),
+      techniques,
+      source_system: sourceSystem || null
+    },
+    { timeout: 120000 }
+  );
+  return data;
+}
+
+export async function getMlScores({ technique = "", onlyAlerts = true, limit = 50 } = {}) {
+  const { data } = await apiClient.get("/api/ml/scores", {
+    params: { technique, only_alerts: onlyAlerts, limit }
+  });
+  return data.items ?? [];
+}

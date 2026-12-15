@@ -2,8 +2,8 @@
 
 By default this only writes synthetic raw logs under samples/demo_attacks/generated.
 Pass --ingest to append them through the normal AES mapping/pipeline path. It never
-replaces ClickHouse partitions. Pass --score-network-ml to additionally run the
-experimental Network shadow scorer (requires --ingest).
+replaces ClickHouse partitions. Pass --score-ml (or legacy alias --score-network-ml)
+to additionally run the 3 MITRE ML scorers (T1046, T1110, T1078) after ingest.
 """
 
 from __future__ import annotations
@@ -34,6 +34,12 @@ def make_auth(start: dt.datetime, run_id: str, count: int = 22) -> list[str]:
             f"{iso(t)} demo-linux sshd[{24000 + i}]: Failed password for "
             f"demo-admin-{run_id} from 203.0.113.45 port {41000 + i} ssh2"
         )
+    # 1 login thành công ngay sau chuỗi thử sai -> kích hoạt cả T1110 compromise & T1078
+    t_ok = start + dt.timedelta(seconds=count * 2 + 2)
+    rows.append(
+        f"{iso(t_ok)} demo-linux sshd[{24000 + count}]: Accepted password for "
+        f"demo-admin-{run_id} from 203.0.113.45 port {41000 + count} ssh2"
+    )
     return rows
 
 
@@ -139,14 +145,19 @@ def ingest_files(selected: list[str], files: dict[str, Path], tenant: str) -> No
         client.close()
 
 
-def score_network(tenant: str, start: dt.datetime, end: dt.datetime) -> None:
+def score_ml_all(tenant: str, start: dt.datetime, end: dt.datetime,
+                 techniques: str = "T1046,T1110,T1078") -> None:
     score_script = ROOT / "scripts" / "run_ml_shadow.py"
     env = os.environ.copy()
     env["ML_SHADOW_ENABLED"] = "true"
-    cmd = [sys.executable, str(score_script), "--tenant", tenant,
-           "--source-system", "pfsense_fw", "--from", iso(start), "--to", iso(end),
-           "--limit", "1000"]
-    print("[ML] Chạy scorer Network ở shadow mode (không tạo alert).")
+    cmd = [
+        sys.executable, str(score_script),
+        "--tenant", tenant,
+        "--techniques", techniques,
+        "--from", iso(start), "--to", iso(end),
+        "--limit", "1000",
+    ]
+    print(f"[ML] Chạy bộ chấm điểm MITRE ML ({techniques}) theo cấu hình chế độ của tenant.")
     subprocess.run(cmd, cwd=ROOT, env=env, check=True)
 
 
@@ -157,8 +168,10 @@ def main() -> int:
                         help="Danh sách: ssh,windows,network,web")
     parser.add_argument("--ingest", action="store_true",
                         help="Append dữ liệu tổng hợp vào AES qua mapping hiện có")
+    parser.add_argument("--score-ml", action="store_true",
+                        help="Chạy bộ chấm điểm ML cho T1046, T1110, T1078 sau ingest")
     parser.add_argument("--score-network-ml", action="store_true",
-                        help="Chạy ML Network shadow sau ingest (không tạo alert)")
+                        help="Bí danh tương thích ngược của --score-ml")
     parser.add_argument("--start", type=str, default=None,
                         help="Thời điểm bắt đầu ISO-8601; mặc định là bây giờ UTC")
     args = parser.parse_args()
@@ -166,8 +179,9 @@ def main() -> int:
     unknown = sorted(set(selected) - set(SCENARIOS))
     if not selected or unknown:
         parser.error(f"domain không hợp lệ: {unknown or selected}; chọn {', '.join(SCENARIOS)}")
-    if args.score_network_ml and (not args.ingest or "network" not in selected):
-        parser.error("--score-network-ml cần --ingest và domain network")
+    run_ml = bool(args.score_ml or args.score_network_ml)
+    if run_ml and not args.ingest:
+        parser.error("--score-ml / --score-network-ml cần kèm --ingest")
     try:
         start = (dt.datetime.fromisoformat(args.start.replace("Z", "+00:00"))
                  if args.start else dt.datetime.now(UTC))
@@ -177,7 +191,7 @@ def main() -> int:
         parser.error("--start cần timezone, ví dụ 2026-12-06T03:00:00Z")
     start = start.astimezone(UTC).replace(second=0, microsecond=0)
     # Randomize within the first 10 seconds so all 60 scan flows stay inside
-    # one 30-second ML window, while separate demo runs produce fresh timestamps.
+    # one 60-second T1046 window, while separate demo runs produce fresh timestamps.
     start += dt.timedelta(seconds=secrets.randbelow(11))
 
     files = write_scenarios(selected, start)
@@ -185,9 +199,19 @@ def main() -> int:
         ingest_files(selected, files, args.tenant)
     else:
         print("Chỉ tạo file log; chưa ghi dữ liệu vào AES. Thêm --ingest để nạp.")
-    if args.score_network_ml:
-        score_network(args.tenant, start - dt.timedelta(seconds=5),
-                      start + dt.timedelta(minutes=2))
+    if run_ml:
+        techs: list[str] = []
+        if "network" in selected:
+            techs.append("T1046")
+        if "ssh" in selected or "windows" in selected:
+            techs.extend(["T1110", "T1078"])
+        if techs:
+            score_ml_all(
+                args.tenant,
+                start - dt.timedelta(seconds=5),
+                start + dt.timedelta(minutes=5),
+                techniques=",".join(techs),
+            )
     print("Lưu ý: sự kiện là dữ liệu mô phỏng, không phải phép đo chất lượng model.")
     return 0
 

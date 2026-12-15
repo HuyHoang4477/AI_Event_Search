@@ -1,0 +1,61 @@
+{
+  "technique_id": "T1046",
+  "technique_name": "Network Service Discovery",
+  "domain": "network",
+  "model_class": "XGBoost",
+  "model_version": "v1.0.0",
+  "artifact_format": "xgboost_ubj",
+  "input_format": "numpy",
+  "artifact_status": "split_ready",
+  "source_bundle": "notebooks/split/Network_T1046/T1046-output/models/t1046_xgb_detector_bundle.joblib",
+  "feature_version": "t1046_win60_v1.0",
+  "schema_version": "v1.0.0",
+  "window_seconds": 60,
+  "entity_type": "source_ip",
+  "features": [
+    "conn_count",
+    "unique_dst_ip_count",
+    "unique_dst_port_count",
+    "unique_service_count",
+    "failed_conn_count",
+    "failed_conn_ratio",
+    "conn_rate",
+    "avg_conn_duration",
+    "total_orig_bytes",
+    "total_resp_bytes",
+    "unique_dst_ip_port_count",
+    "dst_port_entropy",
+    "dst_ip_entropy",
+    "new_dst_port_ratio",
+    "conn_count_zscore"
+  ],
+  "decision_threshold": 0.15,
+  "severity_thresholds": {
+    "high": 0.7,
+    "medium": 0.15
+  },
+  "guardrails": {
+    "min_events": 5
+  },
+  "score_semantics": "positive-class probability; interpreted as attack score",
+  "evaluation": {
+    "source": "notebooks/split/Network_T1046/T1046-output/t1046_experiment_metadata.json",
+    "total_windows_evaluated": 672319,
+    "f1_score": 0.518,
+    "pr_auc": 0.5643,
+    "roc_auc": 0.9995,
+    "precision": 0.4865,
+    "recall": 0.5538,
+    "fpr": 5.7e-05,
+    "latency_ms_per_1k": 0.316,
+    "boosted_rounds": 250
+  },
+  "library_versions": {
+    "xgboost": "3.4.1",
+    "scikit_learn": "1.6.1",
+    "joblib": "1.6.0"
+  },
+  "artifact_file": "model.ubj",
+  "artifact_sha256": "f017bc0522d2f6a4b0fb6a669f5abaacdc08838dc91cbfc922e9fac82c442109",
+  "registered_at_utc": "2026-12-14T21:42:57+00:00"
+}

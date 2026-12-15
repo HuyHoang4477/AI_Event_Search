@@ -15,6 +15,7 @@ Bốn hệ quả:
 from __future__ import annotations
 
 import pathlib
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Any
@@ -193,6 +194,95 @@ def _run(tid: str, sig: dict, sql: str, tenant: str, signature: str,
 
 
 PROBES = {"T1046": probe_t1046, "T1110": probe_t1110, "T1078": probe_t1078}
+
+
+def probe_ml_scores(
+    tenant: str,
+    t0,
+    t1,
+    *,
+    sources: list[str] | None = None,
+    techniques: Sequence[str] = (),
+    host: str | None = None,
+    port: int | None = None,
+) -> list[ProbeResult]:
+    """Đọc tín hiệu ML đã vượt ngưỡng & guardrail từ soc.soc_ml_shadow_scores.
+
+    Chỉ được Security Agent gọi khi kỹ thuật tương ứng đang bật chế độ
+    `advisory` hoặc `hybrid`. Dùng tài khoản chỉ-đọc `soc_ai_<tenant>`
+    (Row Policy bắt buộc) và chỉ trả bảng tổng hợp (AggregateResult verified).
+    """
+    sigs = signatures()
+    lo, hi = _win(t0, t1)
+    safe_tenant = tenant.replace("\\", "\\\\").replace("'", "\\'")
+    out: list[ProbeResult] = []
+    for raw_tid in techniques:
+        tid = str(raw_tid).strip().upper()
+        if tid not in PROBES:
+            continue
+        sig = sigs[tid]
+        sql = f"""
+SELECT entity_key                         AS source_ip,
+       source_system                      AS nguon_log,
+       model_name                         AS mo_hinh_ml,
+       model_version                      AS phien_ban_ml,
+       count()                            AS so_cua_so_canh_bao,
+       round(max(score), 4)               AS diem_ml_toi_da,
+       round(avg(score), 4)               AS diem_ml_trung_binh,
+       round(max(threshold), 4)           AS nguong_ml,
+       argMax(severity, score)            AS muc_do_ml,
+       min(window_start)                  AS bat_dau,
+       max(window_end)                    AS ket_thuc
+FROM soc.soc_ml_shadow_scores FINAL
+WHERE tenant_id = '{safe_tenant}'
+  AND technique_id = '{tid}'
+  AND would_alert = 1
+  AND guardrail_passed = 1
+  AND window_end >= '{lo}'
+  AND window_start <= '{hi}'{_src(sources)}
+GROUP BY entity_key, source_system, model_name, model_version
+ORDER BY diem_ml_toi_da DESC, so_cua_so_canh_bao DESC
+LIMIT 10"""
+        thresholds = {"source": "ml_detector", "guardrail_passed": 1}
+        signature = (
+            f"Tín hiệu hành vi từ mô hình ML {tid} (notebooks/split) đã vượt ngưỡng "
+            "quyết định và vượt qua guardrail chống báo động giả."
+        )
+        try:
+            r = run_aggregate(
+                sql.strip(),
+                tenant,
+                verified=True,
+                provenance="ml_probe",
+                host=host,
+                port=port,
+            )
+        except QueryError as e:
+            out.append(
+                ProbeResult(
+                    tid,
+                    f"{sig['name']} (ML)",
+                    sig["tactic"],
+                    False,
+                    None,
+                    thresholds,
+                    signature,
+                    error=str(e),
+                )
+            )
+            continue
+        out.append(
+            ProbeResult(
+                tid,
+                f"{sig['name']} (ML)",
+                sig["tactic"],
+                bool(r.rows),
+                r,
+                thresholds,
+                signature,
+            )
+        )
+    return out
 
 
 def run_all(tenant: str, t0, t1, *, sources: list[str] | None = None,

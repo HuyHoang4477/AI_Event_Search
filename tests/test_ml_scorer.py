@@ -127,6 +127,9 @@ def _sample_reader() -> _FakeReader:
 
 
 def test_score_all_idempotent_guardrails_and_safe_snapshots(monkeypatch):
+    pytest.importorskip("xgboost")
+    pytest.importorskip("joblib")
+    pytest.importorskip("sklearn")
     monkeypatch.setattr(settings, "ml_shadow_enabled", True)
     clear_registry_cache()
     clear_mode_cache()

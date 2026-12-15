@@ -37,6 +37,7 @@ def _enable_ml(monkeypatch) -> None:
 
 def test_t1110_four_scenario_stress_test_exact_notebook_parity(monkeypatch):
     """Reproduces BruteForce(T1110).ipynb CELL 7 synthetic Linux auth.log scenarios."""
+    pytest.importorskip("xgboost")
     _enable_ml(monkeypatch)
     bundle = load_technique_model("T1110")
 
@@ -120,6 +121,9 @@ def test_t1110_four_scenario_stress_test_exact_notebook_parity(monkeypatch):
 
 
 def test_t1046_feature_parity_entropy_lookback_and_guardrail(monkeypatch):
+    pytest.importorskip("xgboost")
+    pytest.importorskip("joblib")
+    pytest.importorskip("sklearn")
     _enable_ml(monkeypatch)
     bundle_xgb = load_technique_model("T1046", variant="XGBoost")
     bundle_rf = load_technique_model("T1046", variant="RandomForest")
@@ -181,6 +185,8 @@ def test_t1046_feature_parity_entropy_lookback_and_guardrail(monkeypatch):
 
 
 def test_t1078_guardrail_blocks_zero_success_and_filters_auth_core(monkeypatch):
+    pytest.importorskip("joblib")
+    pytest.importorskip("sklearn")
     _enable_ml(monkeypatch)
     bundle = load_technique_model("T1078")
 

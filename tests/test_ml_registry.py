@@ -47,6 +47,11 @@ def test_legacy_unified_soc_ml_artifact_removed():
     ],
 )
 def test_load_all_four_split_models(monkeypatch, technique_id, variant, expected_format):
+    if expected_format == "xgboost_ubj":
+        pytest.importorskip("xgboost")
+    else:
+        pytest.importorskip("joblib")
+        pytest.importorskip("sklearn")
     _enable_ml(monkeypatch)
     bundle = load_technique_model(technique_id, variant=variant)
     assert bundle.technique_id == technique_id

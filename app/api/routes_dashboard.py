@@ -435,7 +435,9 @@ GROUP BY event_category""", user.tenant_id)}
     return out
 
 
-def ml_shadow_summary(hours: int, user: CurrentUser) -> dict:
+def ml_shadow_summary(hours: int, user: CurrentUser,
+                      ml_from: dt.datetime | None = None,
+                      ml_to: dt.datetime | None = None) -> dict:
     """Tóm tắt 3 bộ phát hiện ML (T1046, T1110, T1078) + chế độ hoạt động theo tenant."""
     from app.config import settings
     from app.ml.settings_store import get_tenant_ml_modes, summarize_effective_mode
@@ -443,6 +445,11 @@ def ml_shadow_summary(hours: int, user: CurrentUser) -> dict:
     modes = get_tenant_ml_modes(user.tenant_id, fetch_fn=fetch_all)
     overall_mode, affects_alerts = summarize_effective_mode(modes)
     tenant = _esc(user.tenant_id)
+    ml_time_filter = (
+        f"AND shadow.window_start >= toDateTime64('{ml_from.astimezone(dt.timezone.utc).strftime('%Y-%m-%d %H:%M:%S')}', 3, 'UTC') "
+        f"AND shadow.window_start < toDateTime64('{(ml_to.astimezone(dt.timezone.utc) + dt.timedelta(minutes=1)).strftime('%Y-%m-%d %H:%M:%S')}', 3, 'UTC')"
+        if ml_from and ml_to else "AND shadow.window_start >= now() - INTERVAL 30 DAY"
+    )
     rows = _q(f"""
 SELECT shadow.technique_id, shadow.model_name, shadow.model_version,
        count() AS windows_scored,
@@ -461,7 +468,7 @@ SELECT shadow.technique_id, shadow.model_name, shadow.model_version,
 FROM soc.soc_ml_shadow_scores AS shadow FINAL
 WHERE shadow.tenant_id = '{tenant}'
   AND shadow.technique_id IN ('T1046', 'T1110', 'T1078')
-  AND shadow.scored_at >= now() - INTERVAL 30 DAY
+  {ml_time_filter}
 GROUP BY shadow.technique_id, shadow.model_name, shadow.model_version
 ORDER BY shadow.technique_id, shadow.model_name, shadow.model_version
 """, user.tenant_id)
@@ -481,7 +488,14 @@ ORDER BY shadow.technique_id, shadow.model_name, shadow.model_version
         item["last_scored_at"] = _utc_iso(item.get("last_scored_at"))
         items.append(item)
 
-    ky = "24 giờ qua" if hours == 24 else f"{hours // 24} ngày qua"
+    ky = (f"{ml_from.astimezone(dt.timezone.utc).strftime('%d/%m %H:%M')}–"
+          f"{ml_to.astimezone(dt.timezone.utc).strftime('%d/%m %H:%M')} UTC"
+          if ml_from and ml_to else ("24 giờ qua" if hours == 24 else f"{hours // 24} ngày qua"))
+    alert_time_filter = (
+        f"AND window_start >= toDateTime64('{ml_from.astimezone(dt.timezone.utc).strftime('%Y-%m-%d %H:%M:%S')}', 3, 'UTC') "
+        f"AND window_start < toDateTime64('{(ml_to.astimezone(dt.timezone.utc) + dt.timedelta(minutes=1)).strftime('%Y-%m-%d %H:%M:%S')}', 3, 'UTC')"
+        if ml_from and ml_to else "AND window_start >= now() - INTERVAL 30 DAY"
+    )
     top_alerts: dict[str, list[dict]] = {"T1046": [], "T1110": [], "T1078": []}
     try:
         alert_rows = _q(f"""
@@ -495,7 +509,7 @@ WHERE tenant_id = '{tenant}'
   AND technique_id IN ('T1046', 'T1110', 'T1078')
   AND would_alert = 1
   AND guardrail_passed = 1
-  AND scored_at >= now() - INTERVAL 30 DAY
+  {alert_time_filter}
 GROUP BY technique_id, entity_key, source_system
 ORDER BY technique_id, max_score DESC, alert_windows DESC
 LIMIT 30
@@ -551,6 +565,8 @@ def overview(hours: int = Query(24, ge=1, le=720),
              field: str = Query("source_ip"),
              source: str = Query(""),
              hide_system: bool = Query(True),
+             ml_from: str | None = Query(None, max_length=40),
+             ml_to: str | None = Query(None, max_length=40),
              user: CurrentUser = Depends(current_user)) -> dict:
     """Toàn bộ trang Tổng quan trong MỘT lần gọi.
 
@@ -568,7 +584,18 @@ def overview(hours: int = Query(24, ge=1, le=720),
     from concurrent.futures import ThreadPoolExecutor
 
     _scope(source)       # kiểm `source` hợp lệ sớm: sai thì 400 chứ không thành "lỗi khối"
-    key = (user.tenant_id, hours, field, source, hide_system)
+    ml_start = ml_end = None
+    if bool(ml_from) != bool(ml_to):
+        raise HTTPException(400, "Cần chọn cả thời điểm bắt đầu và kết thúc cho bộ lọc ML")
+    if ml_from and ml_to:
+        try:
+            ml_start = dt.datetime.fromisoformat(ml_from.replace("Z", "+00:00"))
+            ml_end = dt.datetime.fromisoformat(ml_to.replace("Z", "+00:00"))
+        except ValueError:
+            raise HTTPException(400, "Thời gian ML không hợp lệ") from None
+        if ml_start.tzinfo is None or ml_end.tzinfo is None or ml_start >= ml_end:
+            raise HTTPException(400, "Khoảng thời gian ML không hợp lệ")
+    key = (user.tenant_id, hours, field, source, hide_system, ml_from, ml_to)
     hit = _ov_cache.get(key)
     if hit and time.monotonic() - hit[0] < _OV_TTL:
         return {**hit[1], "cached": True}
@@ -583,7 +610,7 @@ def overview(hours: int = Query(24, ge=1, le=720),
         "recent": lambda: recent(8, source, hide_system, user)["items"],
         "previous": lambda: previous_period(hours, user, source, hide_system),
         "signals": lambda: signals(hours, user),
-        "ml_shadow": lambda: ml_shadow_summary(hours, user),
+        "ml_shadow": lambda: ml_shadow_summary(hours, user, ml_start, ml_end),
         "sources": lambda: source_cards(hours, user),
         "attention": lambda: attention(hours, source, hide_system, user),
         "hidden_system": lambda: hidden_system(hours, source, user) if hide_system else 0,

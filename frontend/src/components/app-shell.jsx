@@ -112,7 +112,7 @@ function AIStatus() {
       <div className="flex items-center gap-2 text-xs text-slate-700">
         <span
           aria-hidden="true"
-          className={"h-1.5 w-1.5 rounded-full " + (online ? "bg-[#248A3D]" : "bg-slate-300")}
+          className={"h-1.5 w-1.5 rounded-full " + (online ? "bg-[#248A3D]" : "bg-slate-700")}
         />
         {nhan}
       </div>
@@ -439,7 +439,7 @@ function WorkspaceShell({ children }) {
                   href={item.href}
                   onClick={(event) => navigate(event, item.href)}
                   className={`rounded-full px-2.5 py-1.5 text-[11px] transition ${pathname?.startsWith(item.href)
-                    ? "bg-teal-50 text-cyan-200 border border-teal-200"
+                    ? "bg-teal-50 text-teal-800 border border-teal-200"
                     : "text-slate-500 border border-transparent"
                     }`}
                 >
@@ -451,7 +451,7 @@ function WorkspaceShell({ children }) {
         </header>
 
         {/* Page */}
-        <main className="px-4 py-6 sm:px-6 lg:px-8">
+        <main id="main-content" className="px-4 py-6 sm:px-6 lg:px-8">
           {children}
         </main>
       </div>

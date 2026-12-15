@@ -56,7 +56,7 @@ jobs:
 
       - name: Nạp dữ liệu mẫu cho E2E
         run: |
-          docker compose exec -T backend uv run python -m app.data.migrate --fixture
+          docker compose exec -T backend python -m app.data.migrate --fixture
 
       - name: Cài dependencies frontend và trình duyệt Chromium Playwright
         working-directory: frontend

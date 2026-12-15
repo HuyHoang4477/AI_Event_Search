@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 
 export function middleware(request) {
+  if (process.env.AUTH_REQUIRED === "false") {
+    return NextResponse.next();
+  }
+
   const { pathname } = request.nextUrl;
 
   // Cho phép truy cập trang login, tài nguyên tĩnh, font, ảnh, api

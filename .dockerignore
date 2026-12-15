@@ -1,27 +1,51 @@
-# Dependencies
+# Dependencies & virtualenvs
 node_modules
 **/node_modules
+.pnpm-store
+**/.pnpm-store
+.venv
+**/__pycache__
+*.pyc
+*.pyo
+*.pyd
 
-# Build artifacts
+# Heavy data, notebooks & offline directories (not baked into backend image)
+datasets
+data
+eval
+docs
+notebooks
+samples
+services
+sql
+tests
+frontend
+collector-release
+*.ipynb
+*.md
+!README.md
+package-lock.json
+
+# Build artifacts & caches
 .next
 **/.next
 dist
 build
+.cache
+.pytest_cache
+.mypy_cache
+.ruff_cache
+*.log
 
-# Python
-.venv
-**/__pycache__
-*.pyc
-
-# Git
+# Git & editor
 .git
 .gitignore
+.gitattributes
+.github
+.vscode
+.idea
 
-# Environment
+# Environment files
 .env
 .env.*
 !.env.example
-
-# Cache and logs
-.cache
-*.log

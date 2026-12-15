@@ -39,6 +39,14 @@ const KHOANG = [
   { h: 720, nhan: "30 ngày" }
 ];
 
+function bangkokInputValue(date) {
+  return new Date(date.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 16);
+}
+
+function bangkokInputToIso(value) {
+  return value ? new Date(`${value}:00+07:00`).toISOString() : "";
+}
+
 const LOAI = {
   authentication: "Xác thực / đăng nhập",
   web: "Truy cập web",
@@ -177,12 +185,12 @@ function tuongDoi(iso) {
 function Khung({ title, extra, loi, ghiChu, children }) {
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 className="font-display text-[19px] font-semibold leading-tight tracking-apple-tight text-slate-950">{title}</h3>
-          {ghiChu && <p className="mt-1 text-sm text-slate-500">{ghiChu}</p>}
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <h3 className="break-words font-display text-[19px] font-semibold leading-tight tracking-apple-tight text-slate-950">{title}</h3>
+          {ghiChu && <p className="mt-1 max-w-prose text-xs leading-relaxed text-slate-500">{ghiChu}</p>}
         </div>
-        {extra}
+        {extra && <div className="min-w-0 max-w-full">{extra}</div>}
       </div>
       {loi ? (
         <p className="rounded-lg bg-rose-50 p-3 text-xs text-rose-700">
@@ -319,6 +327,7 @@ function DaiNguon({ nguon, chon, setChon, nhanKy, tongSuKien }) {
 
 /** "Cần chú ý": nổi bật khi có việc; chỉ một dòng mảnh khi không có gì. */
 function CanChuY({ muc, tenNguon, tinHieu, nhanKy }) {
+  const [mo, setMo] = useState(true);
   const dong = [];
   for (const [idx, m] of (muc ?? []).entries()) {
     if (m.kind === "failures") {
@@ -423,8 +432,16 @@ function CanChuY({ muc, tenNguon, tinHieu, nhanKy }) {
         >
           {dong.length} việc
         </span>
+        <button
+          type="button"
+          aria-expanded={mo}
+          onClick={() => setMo((value) => !value)}
+          className="ml-auto rounded-lg px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
+        >
+          {mo ? "Thu gọn" : "Mở rộng"}
+        </button>
       </div>
-      <ul className="space-y-2">
+      {mo && <ul className="space-y-2">
         {dong.map((d) => (
           <li
             key={d.key}
@@ -441,7 +458,7 @@ function CanChuY({ muc, tenNguon, tinHieu, nhanKy }) {
             )}
           </li>
         ))}
-      </ul>
+      </ul>}
     </section>
   );
 }
@@ -628,6 +645,8 @@ function ThongTinTinHieu({ sg, nhanKy, dong }) {
 
 export default function DashboardPage() {
   const [gio, setGio] = useState(24);
+  const [mlFrom, setMlFrom] = useState(() => bangkokInputValue(new Date(Date.now() - 24 * 60 * 60 * 1000)));
+  const [mlTo, setMlTo] = useState(() => bangkokInputValue(new Date()));
   const [truong, setTruong] = useState("user_name");
   const [nguonChon, setNguonChon] = useState("");
   const [anHeThong, setAnHeThong] = useState(true);
@@ -661,8 +680,9 @@ export default function DashboardPage() {
 
   // MỘT request cho cả trang. Có bản lưu thì hiện NGAY (F5 không còn trang trống).
   const ov = useQuery({
-    queryKey: ["dash-overview", gio, truong, nguonChon, anHeThong],
-    queryFn: () => dashOverview(gio, truong, nguonChon, anHeThong),
+    queryKey: ["dash-overview", gio, truong, nguonChon, anHeThong, mlFrom, mlTo],
+    queryFn: () => dashOverview(gio, truong, nguonChon, anHeThong,
+      bangkokInputToIso(mlFrom), bangkokInputToIso(mlTo)),
     staleTime: 15000,
     placeholderData: (truoc) => daLuu ?? truoc,
     refetchOnWindowFocus: false,
@@ -970,17 +990,17 @@ export default function DashboardPage() {
       />
 
       <Khung
-        title="Phát hiện ML · MITRE ATT&CK (T1046 · T1110 · T1078)"
+        title="ML · MITRE ATT&CK"
         ghiChu={
           mlData?.affects_alerts
-            ? "Đang bật bổ trợ Security Agent theo từng kỹ thuật. Mọi tín hiệu đều qua guardrail chống báo động giả và không đọc log thô."
-            : "Đang ở chế độ Shadow (chỉ quan sát, không tạo cảnh báo, không ảnh hưởng AI). Quản trị viên có thể chuyển sang Advisory hoặc Hybrid."
+            ? "ML bổ trợ Security Agent; guardrail vẫn lọc tín hiệu."
+            : "Shadow chỉ ghi nhận điểm; Advisory/Hybrid có thể gửi tín hiệu vào điều tra."
         }
         loi={err.ml_shadow}
         extra={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full flex-wrap items-center justify-end gap-2 lg:w-auto lg:min-w-[620px]">
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-medium text-slate-500">Chế độ chung:</span>
+              <span className="text-[10px] font-medium text-slate-500">Chế độ:</span>
               <MlModeButtons
                 current={mlOverallMode}
                 disabled={!isAdmin}
@@ -989,6 +1009,27 @@ export default function DashboardPage() {
                 label="Chế độ ML chung cho cả 3 kỹ thuật"
               />
             </div>
+            <input
+              type="datetime-local"
+              step="60"
+              value={mlFrom}
+              max={mlTo}
+              aria-label="Bắt đầu khoảng xem cảnh báo"
+              title="Bắt đầu khoảng xem cảnh báo (UTC+7)"
+              onChange={(e) => setMlFrom(e.target.value)}
+              className="w-[190px] max-w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-800"
+            />
+            <span aria-hidden="true" className="text-xs text-slate-400">→</span>
+            <input
+              type="datetime-local"
+              step="60"
+              value={mlTo}
+              min={mlFrom}
+              aria-label="Kết thúc khoảng xem cảnh báo"
+              title="Kết thúc khoảng xem cảnh báo (UTC+7)"
+              onChange={(e) => setMlTo(e.target.value)}
+              className="w-[190px] max-w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-800"
+            />
             {isAdmin && (
               <button
                 type="button"
@@ -1001,9 +1042,12 @@ export default function DashboardPage() {
                 }
                 className="rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
               >
-                {mlBusy === "SCORE" ? "Đang chấm điểm..." : "Chấm điểm ML"}
+                {mlBusy === "SCORE" ? "Đang chấm điểm…" : "Chấm điểm ML"}
               </button>
             )}
+            <span className="w-full text-right text-[10px] leading-tight text-slate-400">
+              Chỉ lọc cửa sổ sự kiện đang xem; không chạy lại ML.
+            </span>
           </div>
         }
       >
@@ -1115,7 +1159,7 @@ export default function DashboardPage() {
                     </div>
                   ) : (
                     <p className="mt-3 rounded-lg border border-dashed border-slate-200 bg-white px-3 py-4 text-center text-xs text-slate-500">
-                      Chưa có cửa sổ nào được chấm trong 30 ngày gần nhất.
+                      Chưa có cửa sổ nào được chấm trong khoảng thời gian đã chọn.
                       {isAdmin && mlEnabled ? " Bấm «Chấm điểm ML» để chạy." : ""}
                     </p>
                   )}

@@ -22,6 +22,7 @@ import logging
 import datetime as dt
 import re
 import time
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
@@ -561,12 +562,12 @@ on_data_changed(_clear_overview)
 
 
 @router.get("/dashboard/overview")
-def overview(hours: int = Query(24, ge=1, le=720),
-             field: str = Query("source_ip"),
-             source: str = Query(""),
-             hide_system: bool = Query(True),
-             ml_from: str | None = Query(None, max_length=40),
-             ml_to: str | None = Query(None, max_length=40),
+def overview(hours: Annotated[int, Query(ge=1, le=720)] = 24,
+             field: Annotated[str, Query()] = "source_ip",
+             source: Annotated[str, Query()] = "",
+             hide_system: Annotated[bool, Query()] = True,
+             ml_from: Annotated[str | None, Query(max_length=40)] = None,
+             ml_to: Annotated[str | None, Query(max_length=40)] = None,
              user: CurrentUser = Depends(current_user)) -> dict:
     """Toàn bộ trang Tổng quan trong MỘT lần gọi.
 

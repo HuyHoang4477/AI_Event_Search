@@ -217,3 +217,37 @@ def test_reports_api_create_download_and_tenant_isolation(monkeypatch):
         assert denied.status_code == 404
     finally:
         app.dependency_overrides.pop(current_user, None)
+
+
+def test_reports_summary_endpoint_calls_dashboard_overview_without_ml_range(monkeypatch):
+    from app.api import routes_dashboard as d
+    from app.data import health
+    from app.detect import probes
+
+    d._ov_cache.clear()
+    monkeypatch.setattr(d, "_now", lambda t: dt.datetime(2026, 12, 6, tzinfo=dt.timezone.utc))
+    monkeypatch.setattr(d, "_q", lambda sql, tenant: [[10, 2, 3, 4, 1, 5, 5, 6]] if "tong_su_kien" in sql else [])
+    monkeypatch.setattr(d, "fetch_all", lambda *a, **k: [])
+    monkeypatch.setattr(health, "source_health", lambda tenant: [])
+    monkeypatch.setattr(probes, "run_all", lambda tenant, t0, t1, **kw: [])
+    monkeypatch.setattr(
+        routes_reports.report_store,
+        "create_report",
+        lambda **kwargs: {
+            "id": "rep-summary-1",
+            "report_type": kwargs["report_type"],
+            "title": kwargs["title"],
+            "content_sha256": kwargs["payload"]["integrity"]["content_sha256"],
+        },
+    )
+
+    user = CurrentUser(user_id=1, tenant_id="acme", email="analyst@acme.vn", role="analyst")
+    app.dependency_overrides[current_user] = lambda: user
+    try:
+        client = TestClient(app)
+        resp = client.post("/api/reports/summary", json={"hours": 24, "source": "", "hide_system": True})
+        assert resp.status_code == 201
+        assert resp.json()["report_type"] == "dashboard_summary"
+    finally:
+        app.dependency_overrides.pop(current_user, None)
+        d._ov_cache.clear()

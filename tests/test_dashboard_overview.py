@@ -27,6 +27,9 @@ def _patch(monkeypatch, fail_on: str | None = None):
     monkeypatch.setattr(d, "_q", fake_q)
     monkeypatch.setattr(d, "fetch_all", lambda *a, **k: [])
 
+    from app.data import health
+    monkeypatch.setattr(health, "source_health", lambda tenant: [])
+
     from app.detect import probes
     from app.query.results import AggregateResult
     res = AggregateResult(columns=["source_ip", "so_lan_hong", "tai_khoan"],
@@ -42,7 +45,7 @@ def _patch(monkeypatch, fail_on: str | None = None):
 
 def test_overview_tra_du_khoi_va_dem(monkeypatch):
     calls = _patch(monkeypatch)
-    a = d.overview(24, "source_ip", "", True, U)
+    a = d.overview(24, "source_ip", "", True, user=U)
     assert {"summary", "timeline", "by_category", "by_outcome", "top", "recent",
             "previous", "signals", "generated_at"} <= a.keys()
     assert a["previous"]["total_events"] == 10
@@ -53,13 +56,13 @@ def test_overview_tra_du_khoi_va_dem(monkeypatch):
     assert not sig["T1046"]["triggered"] and sig["T1046"]["rows"] == []
     assert a["summary"]["total_events"] == 10 and a["errors"] == {} and not a["cached"]
     n = len(calls)
-    b = d.overview(24, "source_ip", "", True, U)
+    b = d.overview(24, "source_ip", "", True, user=U)
     assert b["cached"] and len(calls) == n          # lần hai không đụng ClickHouse
 
 
 def test_overview_loi_mot_khoi_khong_lam_hong_ca_trang(monkeypatch):
     _patch(monkeypatch, fail_on="GROUP BY ts")      # chỉ timeline hỏng
-    a = d.overview(24, "source_ip", "", True, U)
+    a = d.overview(24, "source_ip", "", True, user=U)
     assert a["timeline"] is None and "timeline" in a["errors"]
     assert a["summary"]["total_events"] == 10
     assert not d._ov_cache                           # có lỗi thì không đệm
@@ -87,23 +90,23 @@ def test_now_cache_va_invalidate(monkeypatch):
 
 def test_nap_du_lieu_xoa_cache_tong_quan_cua_dung_khach_hang(monkeypatch):
     _patch(monkeypatch)
-    d.overview(24, "source_ip", "", True, U)
+    d.overview(24, "source_ip", "", True, user=U)
     other = CurrentUser(user_id=2, tenant_id="t_khac", email="y@z", role="admin")
-    d.overview(24, "source_ip", "", True, other)
+    d.overview(24, "source_ip", "", True, user=other)
     assert len(d._ov_cache) == 2
     executor.invalidate_now_cache("t_overview")      # đường nạp gọi đúng hàm này
     assert [k[0] for k in d._ov_cache] == ["t_khac"]   # chỉ xoá của khách hàng vừa nạp
-    assert d.overview(24, "source_ip", "", True, U)["cached"] is False
+    assert d.overview(24, "source_ip", "", True, user=U)["cached"] is False
 
 
 def test_loc_nguon_va_an_tai_khoan_he_thong_vao_sql(monkeypatch):
     calls = _patch(monkeypatch)
-    d.overview(24, "source_ip", "winsec_logon", True, U)
+    d.overview(24, "source_ip", "winsec_logon", True, user=U)
     sumsql = next(s for s in calls if "tong_su_kien" in s)
     assert "source_system = 'winsec_logon'" in sumsql and "NOT (lower(user_name) IN" in sumsql
     d._ov_cache.clear()
     calls.clear()
-    d.overview(24, "source_ip", "", False, U)
+    d.overview(24, "source_ip", "", False, user=U)
     assert all("NOT (lower(user_name)" not in s for s in calls if "tong_su_kien" in s)
 
 
@@ -111,8 +114,68 @@ def test_nguon_khong_hop_le_bi_tu_choi(monkeypatch):
     _patch(monkeypatch)
     import pytest
     with pytest.raises(HTTPException) as e:
-        d.overview(24, "source_ip", "x'; DROP TABLE a;--", True, U)
+        d.overview(24, "source_ip", "x'; DROP TABLE a;--", True, user=U)
     assert e.value.status_code == 400
+
+
+def test_loc_thoi_gian_ml_va_goi_khong_truyen_ml_range(monkeypatch):
+    import pytest
+    calls = _patch(monkeypatch)
+    # Gọi bằng keyword bỏ qua ml_from/ml_to (giống routes_reports.create_summary_report)
+    a = d.overview(hours=24, field="source_ip", source="", hide_system=True, user=U)
+    assert a["errors"] == {}
+    ml_sql = next(s for s in calls if "soc_ml_shadow_scores AS shadow" in s)
+    assert "INTERVAL 30 DAY" in ml_sql
+
+    # Truyền khoảng thời gian ML hợp lệ -> lọc đúng theo UTC và tách cache key
+    calls.clear()
+    b = d.overview(
+        hours=24,
+        field="source_ip",
+        source="",
+        hide_system=True,
+        ml_from="2026-03-07T00:00:00Z",
+        ml_to="2026-03-07T02:00:00Z",
+        user=U,
+    )
+    assert b["errors"] == {} and b["cached"] is False
+    ml_sql = next(s for s in calls if "soc_ml_shadow_scores AS shadow" in s)
+    assert "toDateTime64('2026-03-07 00:00:00', 3, 'UTC')" in ml_sql
+    assert "toDateTime64('2026-03-07 02:01:00', 3, 'UTC')" in ml_sql
+
+    # Thiếu một đầu hoặc khoảng không hợp lệ -> 400
+    for mf, mt in [
+        ("2026-03-07T00:00:00Z", None),
+        (None, "2026-03-07T02:00:00Z"),
+        ("not-a-date", "2026-03-07T02:00:00Z"),
+        ("2026-03-07T02:00:00Z", "2026-03-07T01:00:00Z"),
+        ("2026-03-07T00:00:00", "2026-03-07T02:00:00"),
+    ]:
+        with pytest.raises(HTTPException) as e:
+            d.overview(24, "source_ip", "", True, ml_from=mf, ml_to=mt, user=U)
+        assert e.value.status_code == 400
+
+
+def test_overview_http_route_query_validation(monkeypatch):
+    from fastapi.testclient import TestClient
+    from app.api.deps import current_user
+    from app.main import app
+
+    _patch(monkeypatch)
+    app.dependency_overrides[current_user] = lambda: U
+    try:
+        client = TestClient(app)
+        ok = client.get("/api/dashboard/overview")
+        assert ok.status_code == 200
+        assert ok.json()["summary"]["total_events"] == 10
+
+        bad_hours = client.get("/api/dashboard/overview?hours=0")
+        assert bad_hours.status_code == 422
+
+        too_long = client.get("/api/dashboard/overview", params={"ml_from": "x" * 41, "ml_to": "2026-03-07T02:00:00Z"})
+        assert too_long.status_code == 422
+    finally:
+        app.dependency_overrides.pop(current_user, None)
 
 
 def test_dai_nguon_va_chu_y_co_cau_truc(monkeypatch):

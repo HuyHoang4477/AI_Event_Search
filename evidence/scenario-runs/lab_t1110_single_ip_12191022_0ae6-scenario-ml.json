@@ -1,0 +1,59 @@
+{
+  "tenant": "lab_t1110_single_ip_12191022_0ae6",
+  "window_from": "2026-12-19T03:26:09Z",
+  "window_to": "2026-12-19T03:26:25Z",
+  "source_system": "sshd_auth",
+  "techniques": [
+    "T1110"
+  ],
+  "duration_ms": 2272,
+  "triggered_techniques": [
+    "T1110"
+  ],
+  "any_triggered": true,
+  "per_technique": {
+    "T1110": {
+      "technique_id": "T1110",
+      "windows_scored": 2,
+      "windows_above_threshold": 2,
+      "windows_triggered": 1,
+      "guardrail_blocked_count": 1,
+      "triggered": true,
+      "max_score": 0.9994999766349792,
+      "avg_score": 0.9329,
+      "threshold": 0.800000011920929,
+      "model_name": "XGBoost",
+      "model_version": "v1.0.0",
+      "top_entity": "192.168.137.1",
+      "top_severity": "none"
+    }
+  },
+  "scorer_raw": {
+    "tenant": "lab_t1110_single_ip_12191022_0ae6",
+    "window_from": "2026-12-19T03:26:09+00:00",
+    "window_to": "2026-12-19T03:26:25+00:00",
+    "techniques": [
+      "T1110"
+    ],
+    "total_windows_scored": 1,
+    "total_would_alert": 1,
+    "total_guardrail_blocked": 0,
+    "per_technique": {
+      "T1110": {
+        "run_id": "c21ccb92-c616-4527-9baa-3ffb575b4478",
+        "technique_id": "T1110",
+        "model_name": "XGBoost",
+        "model_version": "v1.0.0",
+        "scoring_mode": "hybrid",
+        "windows_scored": 1,
+        "would_alert": 1,
+        "guardrail_blocked": 0,
+        "alert_rate": 1.0,
+        "threshold": 0.8,
+        "truncated": false,
+        "scored_at": "2026-12-19T03:27:47.416483+00:00"
+      }
+    }
+  },
+  "query_error": ""
+}

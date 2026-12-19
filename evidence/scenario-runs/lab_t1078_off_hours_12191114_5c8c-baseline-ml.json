@@ -1,0 +1,57 @@
+{
+  "tenant": "lab_t1078_off_hours_12191114_5c8c",
+  "window_from": "2026-12-19T04:14:46Z",
+  "window_to": "2026-12-19T04:17:04Z",
+  "source_system": "zeek_conn",
+  "techniques": [
+    "T1078"
+  ],
+  "duration_ms": 3019,
+  "triggered_techniques": [],
+  "any_triggered": false,
+  "per_technique": {
+    "T1078": {
+      "technique_id": "T1078",
+      "windows_scored": 2,
+      "windows_above_threshold": 2,
+      "windows_triggered": 0,
+      "guardrail_blocked_count": 2,
+      "triggered": false,
+      "max_score": 0.8862000107765198,
+      "avg_score": 0.8756,
+      "threshold": 0.6499999761581421,
+      "model_name": "RandomForest",
+      "model_version": "v1.0.0",
+      "top_entity": "192.168.137.1",
+      "top_severity": "none"
+    }
+  },
+  "scorer_raw": {
+    "tenant": "lab_t1078_off_hours_12191114_5c8c",
+    "window_from": "2026-12-19T04:14:46+00:00",
+    "window_to": "2026-12-19T04:17:04+00:00",
+    "techniques": [
+      "T1078"
+    ],
+    "total_windows_scored": 2,
+    "total_would_alert": 0,
+    "total_guardrail_blocked": 2,
+    "per_technique": {
+      "T1078": {
+        "run_id": "1a184d64-09af-4ba7-90c4-603c6a1aa55b",
+        "technique_id": "T1078",
+        "model_name": "RandomForest",
+        "model_version": "v1.0.0",
+        "scoring_mode": "shadow",
+        "windows_scored": 2,
+        "would_alert": 0,
+        "guardrail_blocked": 2,
+        "alert_rate": 0.0,
+        "threshold": 0.65,
+        "truncated": false,
+        "scored_at": "2026-12-19T04:17:16.546671+00:00"
+      }
+    }
+  },
+  "query_error": ""
+}

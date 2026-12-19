@@ -1,0 +1,29 @@
+{
+  "tenant": "lab_t1078_fail_then_ok_12191130_3744",
+  "window_from": "2026-12-19T04:33:59Z",
+  "window_to": "2026-12-19T04:34:10Z",
+  "expected_source_system": "zeek_conn",
+  "telemetry_ok": true,
+  "wait_elapsed_ms": 5049,
+  "total_events": 94,
+  "expected_source_events": 39,
+  "by_source": [
+    {
+      "source_system": "sshd_auth",
+      "event_count": 55,
+      "distinct_src_ips": 1,
+      "distinct_users": 2,
+      "min_ts": "2026-12-19T04:34:03Z",
+      "max_ts": "2026-12-19T04:34:13Z"
+    },
+    {
+      "source_system": "zeek_conn",
+      "event_count": 39,
+      "distinct_src_ips": 4,
+      "distinct_users": 1,
+      "min_ts": "2026-12-19T04:33:54Z",
+      "max_ts": "2026-12-19T04:34:09Z"
+    }
+  ],
+  "error": ""
+}

@@ -1,0 +1,29 @@
+{
+  "tenant": "lab_t1078_many_ips_12191119_1f3f",
+  "window_from": "2026-12-19T04:24:21Z",
+  "window_to": "2026-12-19T04:24:29Z",
+  "expected_source_system": "zeek_conn",
+  "telemetry_ok": true,
+  "wait_elapsed_ms": 5039,
+  "total_events": 59,
+  "expected_source_events": 34,
+  "by_source": [
+    {
+      "source_system": "zeek_conn",
+      "event_count": 34,
+      "distinct_src_ips": 8,
+      "distinct_users": 1,
+      "min_ts": "2026-12-19T04:24:16Z",
+      "max_ts": "2026-12-19T04:24:30Z"
+    },
+    {
+      "source_system": "sshd_auth",
+      "event_count": 25,
+      "distinct_src_ips": 5,
+      "distinct_users": 2,
+      "min_ts": "2026-12-19T04:24:24Z",
+      "max_ts": "2026-12-19T04:24:32Z"
+    }
+  ],
+  "error": ""
+}

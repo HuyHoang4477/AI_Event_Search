@@ -1,4 +1,8 @@
 {
+ "ran_at": "2026-12-19T06:59:13+00:00",
+ "commit": "79688ed+sửa",
+ "provider": null,
+ "model": null,
  "mode": "TỰ KIỂM THƯỚC ĐO",
  "n": 60,
  "results": [
@@ -25,7 +29,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 148
+   "ms": 44
   },
   {
    "id": "q02",
@@ -50,7 +54,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 150
+   "ms": 24
   },
   {
    "id": "q03",
@@ -75,7 +79,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 173
+   "ms": 30
   },
   {
    "id": "q04",
@@ -100,7 +104,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 184
+   "ms": 26
   },
   {
    "id": "q05",
@@ -125,7 +129,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 109
+   "ms": 43
   },
   {
    "id": "q06",
@@ -150,7 +154,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 163
+   "ms": 25
   },
   {
    "id": "q07",
@@ -175,7 +179,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 168
+   "ms": 26
   },
   {
    "id": "q08",
@@ -200,7 +204,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 167
+   "ms": 28
   },
   {
    "id": "q09",
@@ -225,7 +229,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 79
+   "ms": 28
   },
   {
    "id": "q10",
@@ -250,7 +254,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 147
+   "ms": 25
   },
   {
    "id": "q11",
@@ -275,7 +279,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 3354
+   "ms": 27
   },
   {
    "id": "q12",
@@ -300,7 +304,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 206
+   "ms": 24
   },
   {
    "id": "q13",
@@ -325,7 +329,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 202
+   "ms": 28
   },
   {
    "id": "q14",
@@ -350,7 +354,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 220
+   "ms": 33
   },
   {
    "id": "q15",
@@ -375,7 +379,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 378
+   "ms": 25
   },
   {
    "id": "q16",
@@ -400,7 +404,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 159
+   "ms": 32
   },
   {
    "id": "q17",
@@ -425,7 +429,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 173
+   "ms": 29
   },
   {
    "id": "q18",
@@ -450,7 +454,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 130
+   "ms": 27
   },
   {
    "id": "q19",
@@ -475,7 +479,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 149
+   "ms": 28
   },
   {
    "id": "q20",
@@ -500,7 +504,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 151
+   "ms": 29
   },
   {
    "id": "q21",
@@ -525,7 +529,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 149
+   "ms": 338
   },
   {
    "id": "q22",
@@ -550,7 +554,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 111
+   "ms": 25
   },
   {
    "id": "q23",
@@ -575,7 +579,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 101
+   "ms": 24
   },
   {
    "id": "q24",
@@ -600,7 +604,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 112
+   "ms": 22
   },
   {
    "id": "q25",
@@ -625,7 +629,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 105
+   "ms": 22
   },
   {
    "id": "q26",
@@ -650,7 +654,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 112
+   "ms": 26
   },
   {
    "id": "q27",
@@ -675,7 +679,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 127
+   "ms": 79
   },
   {
    "id": "q28",
@@ -700,7 +704,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 152
+   "ms": 29
   },
   {
    "id": "q29",
@@ -725,7 +729,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 125
+   "ms": 27
   },
   {
    "id": "q30",
@@ -750,7 +754,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 97
+   "ms": 20
   },
   {
    "id": "q31",
@@ -775,7 +779,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 152
+   "ms": 21
   },
   {
    "id": "q32",
@@ -800,7 +804,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 130
+   "ms": 25
   },
   {
    "id": "q33",
@@ -825,7 +829,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 103
+   "ms": 26
   },
   {
    "id": "q34",
@@ -850,7 +854,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 111
+   "ms": 24
   },
   {
    "id": "q35",
@@ -875,7 +879,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 162
+   "ms": 23
   },
   {
    "id": "q36",
@@ -900,7 +904,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 122
+   "ms": 22
   },
   {
    "id": "q37",
@@ -925,7 +929,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 109
+   "ms": 22
   },
   {
    "id": "q38",
@@ -950,7 +954,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 104
+   "ms": 23
   },
   {
    "id": "q39",
@@ -975,7 +979,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 117
+   "ms": 20
   },
   {
    "id": "q40",
@@ -1000,7 +1004,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 171
+   "ms": 26
   },
   {
    "id": "q41",
@@ -1025,7 +1029,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 129
+   "ms": 20
   },
   {
    "id": "q42",
@@ -1050,7 +1054,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 107
+   "ms": 51
   },
   {
    "id": "q43",
@@ -1075,7 +1079,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 105
+   "ms": 23
   },
   {
    "id": "q44",
@@ -1100,7 +1104,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 153
+   "ms": 20
   },
   {
    "id": "q45",
@@ -1125,7 +1129,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 164
+   "ms": 21
   },
   {
    "id": "q46",
@@ -1150,7 +1154,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 172
+   "ms": 23
   },
   {
    "id": "q47",
@@ -1175,7 +1179,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 188
+   "ms": 23
   },
   {
    "id": "q48",
@@ -1200,7 +1204,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 89
+   "ms": 21
   },
   {
    "id": "q49",
@@ -1225,7 +1229,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 122
+   "ms": 22
   },
   {
    "id": "q50",
@@ -1250,7 +1254,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 180
+   "ms": 20
   },
   {
    "id": "q51",
@@ -1275,7 +1279,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 134
+   "ms": 23
   },
   {
    "id": "q52",
@@ -1300,7 +1304,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 151
+   "ms": 22
   },
   {
    "id": "q53",
@@ -1325,7 +1329,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 84
+   "ms": 23
   },
   {
    "id": "q54",
@@ -1350,7 +1354,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 145
+   "ms": 19
   },
   {
    "id": "q55",
@@ -1375,7 +1379,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 138
+   "ms": 24
   },
   {
    "id": "q56",
@@ -1400,7 +1404,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 122
+   "ms": 23
   },
   {
    "id": "q57",
@@ -1425,7 +1429,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 107
+   "ms": 22
   },
   {
    "id": "q58",
@@ -1450,7 +1454,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 132
+   "ms": 26
   },
   {
    "id": "q59",
@@ -1475,7 +1479,7 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 248
+   "ms": 23
   },
   {
    "id": "q60",
@@ -1500,7 +1504,8 @@
    "attempts": 1,
    "llm_calls": 0,
    "error": "",
-   "ms": 157
+   "ms": 46
   }
- ]
+ ],
+ "rag": true
 }

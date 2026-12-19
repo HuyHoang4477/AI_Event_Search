@@ -13,7 +13,7 @@ Xem hướng dẫn đầy đủ từng bước (gồm cả 3 mô hình VMware/WS
 | `run_ubuntu_lab_attack.py` | CLI điều phối chạy đủ 15 kịch bản + `baseline` từ Windows Host hoặc Ubuntu WSL2 (`--dry-run`, `--multi-ip`, `--phases`, `--scenarios`, `--manifest`). Chỉ cho phép IPv4 **RFC 1918**. |
 | `scenarios.py` | Định nghĩa chi tiết 15 kịch bản hành vi (`5 T1046 + 5 T1110 + 5 T1078`) và pha `baseline`. |
 | `net_helpers.py` | Guardrail RFC 1918, `TempMultiIPManager` (Windows NetTCPIP theo `InterfaceIndex` & Linux/WSL2 `ip`), `SshTelemetryClient` (`BatchMode=yes`, `PasswordAuthentication=no`), `HttpTelemetryClient` và `TcpProbeClient`. |
-| `run_windows_auth_lab.ps1` | Script companion cho **Windows Sandbox / Windows VM** sinh Event ID `4624`/`4625` thật qua collector `winsec_logon` (`-DryRun`, `-Cleanup`). |
+| `run_windows_auth_lab.ps1` | Script companion cho **Windows Sandbox / Windows VM** sinh Event ID `4624`/`4625` thật qua collector `winsec_logon` (`-Scenario`, `-Phases`, `-DryRun`, `-Cleanup`). |
 
 ## Chạy nhanh (Quick Start)
 
@@ -22,13 +22,23 @@ Xem hướng dẫn đầy đủ từng bước (gồm cả 3 mô hình VMware/WS
 ssh-keygen -t ed25519 -N "" -f .\lab_test_key
 ```
 
-```bash
-# 2. Bên trong Ubuntu VMware hoặc Ubuntu WSL2
-sudo bash scripts/lab_attack_ubuntu/setup_ubuntu_victim.sh \
-  --pubkey-file ./lab_test_key.pub \
-  --aes-url http://<WINDOWS_IP>:8000
-# Sau đó cài 2 collector Linux (Auth) và Zeek (Linux) từ UI http://localhost:5173/collectors
-```
+**2. Chuẩn bị máy Ubuntu mục tiêu**
+
+- **Ubuntu VMware:** máy ảo không tự có repo. Tạo thư mục `~/aes-lab` rồi chép vào đó hai file `setup_ubuntu_victim.sh` và `lab_test_key.pub` (ví dụ qua VMware Shared Folders). Mở terminal trong thư mục đó:
+  ```bash
+  sudo bash ./setup_ubuntu_victim.sh \
+    --pubkey-file ./lab_test_key.pub \
+    --aes-url http://<WINDOWS_IP>:8000
+  ```
+- **Ubuntu WSL2:** repo trên ổ D: của Windows truy cập được dưới `/mnt/d`. Có thể chạy script trực tiếp từ repo:
+  ```bash
+  REPO=/mnt/d/porject/AI_Event_Search/AI_Event_Search
+  sudo bash "$REPO/scripts/lab_attack_ubuntu/setup_ubuntu_victim.sh" \
+    --pubkey-file "$REPO/lab_test_key.pub" \
+    --aes-url http://127.0.0.1:8000
+  ```
+
+Lệnh `setup_ubuntu_victim.sh` chạy **trên Ubuntu mục tiêu**. Sau khi setup xong, cài hai collector Linux (Auth) và Zeek (Linux) từ UI `http://localhost:5173/collectors`. Runner `run_ubuntu_lab_attack.py` chạy **trên Windows host** ở bước kế tiếp; chỉ chạy runner từ WSL2 nếu đó là lựa chọn lab của bạn.
 
 ```powershell
 # 3. Kiểm tra dry-run rồi chạy thật (Windows PowerShell Admin hoặc sudo python3 trên WSL2)
@@ -36,7 +46,24 @@ uv run python scripts/lab_attack_ubuntu/run_ubuntu_lab_attack.py --target <UBUNT
 uv run python scripts/lab_attack_ubuntu/run_ubuntu_lab_attack.py --target <UBUNTU_IP> --authorized-key .\lab_test_key --multi-ip --manifest .\lab_manifest.json
 ```
 
+**4. Chạy riêng một scenario Windows** (chỉ trong Windows Sandbox/VM cô lập):
+
+```powershell
+# Xem trước, không tạo logon events
+.\scripts\lab_attack_ubuntu\run_windows_auth_lab.ps1 `
+  -Scenario t1110_password_spray -DryRun
+
+# Chạy đúng một scenario; -Scenario được ưu tiên hơn -Phases
+.\scripts\lab_attack_ubuntu\run_windows_auth_lab.ps1 `
+  -Scenario t1110_password_spray
+```
+
+Các giá trị `-Scenario` hợp lệ: `t1110_single_ip`, `t1110_single_account`,
+`t1110_password_spray`, `t1110_rate_spike`, `t1110_fail_then_success`,
+`t1078_baseline_valid`, `t1078_off_hours_check`, `t1078_activity_burst`,
+`t1078_fail_then_ok`. Dùng `-Phases t1110` hoặc `-Phases t1078` để chạy cả nhóm.
+
 ```bash
-# 4. Dọn sạch sau khi hoàn tất
-sudo bash scripts/lab_attack_ubuntu/setup_ubuntu_victim.sh --cleanup
+# 5. Dọn sạch sau khi hoàn tất (chạy trên Ubuntu mục tiêu, trong thư mục đã chép script)
+sudo bash ./setup_ubuntu_victim.sh --cleanup
 ```

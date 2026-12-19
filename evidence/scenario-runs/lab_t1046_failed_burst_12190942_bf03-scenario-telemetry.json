@@ -1,0 +1,21 @@
+{
+  "tenant": "lab_t1046_failed_burst_12190942_bf03",
+  "window_from": "2026-12-19T02:47:23Z",
+  "window_to": "2026-12-19T02:48:09Z",
+  "expected_source_system": "zeek_conn",
+  "telemetry_ok": true,
+  "wait_elapsed_ms": 5049,
+  "total_events": 127,
+  "expected_source_events": 127,
+  "by_source": [
+    {
+      "source_system": "zeek_conn",
+      "event_count": 127,
+      "distinct_src_ips": 4,
+      "distinct_users": 1,
+      "min_ts": "2026-12-19T02:47:18Z",
+      "max_ts": "2026-12-19T02:48:13Z"
+    }
+  ],
+  "error": ""
+}

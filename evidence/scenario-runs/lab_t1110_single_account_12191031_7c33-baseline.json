@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "started_at": "2026-12-19T03:31:41Z",
+  "finished_at": "2026-12-19T03:33:49Z",
+  "host_os": "Windows",
+  "target_ip": "192.168.137.128",
+  "dry_run": false,
+  "interrupted": false,
+  "multi_ip": {
+    "requested": false,
+    "active": false,
+    "interface_alias": null,
+    "secondary_ips": [],
+    "route_added": false,
+    "fallback_reason": null
+  },
+  "scenario_count": 1,
+  "scenarios": [
+    {
+      "name": "baseline",
+      "technique": "BASELINE",
+      "indicator": "Normal HTTP :8080 + low-volume SSH baseline",
+      "started_at": "2026-12-19T03:31:41Z",
+      "finished_at": "2026-12-19T03:33:49Z",
+      "status": "ok",
+      "source_ips": [
+        "primary"
+      ],
+      "counts": {
+        "baseline_minutes": 3,
+        "http_requests": 9,
+        "ssh_sessions": 3
+      },
+      "notes": ""
+    }
+  ]
+}

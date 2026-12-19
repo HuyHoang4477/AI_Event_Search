@@ -1,0 +1,29 @@
+{
+  "tenant": "lab_t1078_activity_burst_12191125_7e91",
+  "window_from": "2026-12-19T04:26:18Z",
+  "window_to": "2026-12-19T04:28:25Z",
+  "expected_source_system": "zeek_conn",
+  "telemetry_ok": true,
+  "wait_elapsed_ms": 5048,
+  "total_events": 63,
+  "expected_source_events": 39,
+  "by_source": [
+    {
+      "source_system": "zeek_conn",
+      "event_count": 39,
+      "distinct_src_ips": 2,
+      "distinct_users": 1,
+      "min_ts": "2026-12-19T04:26:13Z",
+      "max_ts": "2026-12-19T04:28:16Z"
+    },
+    {
+      "source_system": "sshd_auth",
+      "event_count": 24,
+      "distinct_src_ips": 1,
+      "distinct_users": 4,
+      "min_ts": "2026-12-19T04:26:13Z",
+      "max_ts": "2026-12-19T04:28:29Z"
+    }
+  ],
+  "error": ""
+}

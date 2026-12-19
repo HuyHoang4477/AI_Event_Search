@@ -16,6 +16,8 @@
 .EXAMPLE
     .\run_windows_auth_lab.ps1 -Phases all
 .EXAMPLE
+    .\run_windows_auth_lab.ps1 -Scenario t1110_password_spray
+.EXAMPLE
     .\run_windows_auth_lab.ps1 -Cleanup
 #>
 [CmdletBinding()]
@@ -24,6 +26,18 @@ param(
     [string]$LabPassword = "LabWinAuth@2026!",
     [ValidateSet("all", "t1110", "t1078")]
     [string]$Phases = "all",
+    [ValidateSet(
+        "t1110_single_ip",
+        "t1110_single_account",
+        "t1110_password_spray",
+        "t1110_rate_spike",
+        "t1110_fail_then_success",
+        "t1078_baseline_valid",
+        "t1078_off_hours_check",
+        "t1078_activity_burst",
+        "t1078_fail_then_ok"
+    )]
+    [string]$Scenario,
     [int]$DelayMs = 400,
     [switch]$DryRun,
     [switch]$Cleanup
@@ -139,15 +153,54 @@ Initialize-LabAccounts
 
 $summary = [System.Collections.Generic.List[object]]::new()
 
-if ($Phases -in @("all", "t1110")) {
+if ($Scenario) {
+    $selectedScenarios = @($Scenario)
+} elseif ($Phases -eq "all") {
+    $selectedScenarios = @(
+        "t1110_single_ip",
+        "t1110_single_account",
+        "t1110_password_spray",
+        "t1110_rate_spike",
+        "t1110_fail_then_success",
+        "t1078_baseline_valid",
+        "t1078_off_hours_check",
+        "t1078_activity_burst",
+        "t1078_fail_then_ok"
+    )
+} elseif ($Phases -eq "t1110") {
+    $selectedScenarios = @(
+        "t1110_single_ip",
+        "t1110_single_account",
+        "t1110_password_spray",
+        "t1110_rate_spike",
+        "t1110_fail_then_success"
+    )
+} else {
+    $selectedScenarios = @(
+        "t1078_baseline_valid",
+        "t1078_off_hours_check",
+        "t1078_activity_burst",
+        "t1078_fail_then_ok"
+    )
+}
+
+if ($Scenario) {
+    Write-Info "Running only scenario '$Scenario' (-Scenario overrides -Phases)."
+}
+
+if ($selectedScenarios -contains "t1110_single_ip") {
     Write-Info "Running T1110 #1 (single_ip): 25 failed Event 4625 checks on lab_win_victim..."
     1..25 | ForEach-Object { Invoke-LogonCheck -User "lab_win_victim" -Secret "InvalidLabToken_S1_$_" }
     $summary.Add([pscustomobject]@{ Scenario = "t1110_single_ip"; Technique = "T1110"; Failed = 25; Succeeded = 0 })
+}
 
+if ($selectedScenarios -contains "t1110_single_account") {
     Write-Info "Running T1110 #2 (single_account): 24 failed Event 4625 checks targeting lab_win_target..."
     1..24 | ForEach-Object { Invoke-LogonCheck -User "lab_win_target" -Secret "InvalidLabToken_S2_$_" }
     $summary.Add([pscustomobject]@{ Scenario = "t1110_single_account"; Technique = "T1110"; Failed = 24; Succeeded = 0 })
+}
 
+if ($selectedScenarios -contains "t1110_password_spray") {
     Write-Info "Running T1110 #3 (password_spray): 12 accounts (5 lab + 7 unknown) x 2 rounds..."
     $sprayList = $LabAccounts + $UnknownAccounts
     1..2 | ForEach-Object {
@@ -157,31 +210,44 @@ if ($Phases -in @("all", "t1110")) {
         }
     }
     $summary.Add([pscustomobject]@{ Scenario = "t1110_password_spray"; Technique = "T1110"; Failed = ($sprayList.Count * 2); Succeeded = 0 })
+}
 
+if ($selectedScenarios -contains "t1110_rate_spike") {
     Write-Info "Running T1110 #4 (rate_spike): 30 rapid failed Event 4625 checks..."
     $savedDelay = $DelayMs
     $DelayMs = 100
     1..30 | ForEach-Object { Invoke-LogonCheck -User "lab_win_victim" -Secret "InvalidLabSpike_$_" }
     $DelayMs = $savedDelay
     $summary.Add([pscustomobject]@{ Scenario = "t1110_rate_spike"; Technique = "T1110"; Failed = 30; Succeeded = 0 })
+}
 
+if ($selectedScenarios -contains "t1110_fail_then_success") {
     Write-Info "Running T1110 #5 (fail_then_success): 15 Event 4625 + 1 Event 4624 on lab_win_victim..."
     1..15 | ForEach-Object { Invoke-LogonCheck -User "lab_win_victim" -Secret "InvalidLabFts_$_" }
     Invoke-LogonCheck -User "lab_win_victim" -Secret $LabPassword -ExpectSuccess
     $summary.Add([pscustomobject]@{ Scenario = "t1110_fail_then_success"; Technique = "T1110"; Failed = 15; Succeeded = 1 })
 }
 
-if ($Phases -in @("all", "t1078")) {
-    Write-Info "Running T1078 valid-account telemetry checks (Event 4624 + preceding failures)..."
+if ($selectedScenarios -contains "t1078_baseline_valid") {
+    Write-Info "Running T1078 baseline valid-login scenario..."
     1..2 | ForEach-Object { Invoke-LogonCheck -User "lab_win_alice" -Secret $LabPassword -ExpectSuccess }
     $summary.Add([pscustomobject]@{ Scenario = "t1078_baseline_valid"; Technique = "T1078"; Failed = 0; Succeeded = 2 })
+}
 
+if ($selectedScenarios -contains "t1078_off_hours_check") {
+    Write-Info "Running T1078 off-hours login scenario..."
     1..3 | ForEach-Object { Invoke-LogonCheck -User "lab_win_bob" -Secret $LabPassword -ExpectSuccess }
     $summary.Add([pscustomobject]@{ Scenario = "t1078_off_hours_check"; Technique = "T1078"; Failed = 0; Succeeded = 3 })
+}
 
+if ($selectedScenarios -contains "t1078_activity_burst") {
+    Write-Info "Running T1078 activity-burst scenario..."
     1..6 | ForEach-Object { Invoke-LogonCheck -User "lab_win_burst" -Secret $LabPassword -ExpectSuccess }
     $summary.Add([pscustomobject]@{ Scenario = "t1078_activity_burst"; Technique = "T1078"; Failed = 0; Succeeded = 6 })
+}
 
+if ($selectedScenarios -contains "t1078_fail_then_ok") {
+    Write-Info "Running T1078 fail-then-success scenario..."
     1..12 | ForEach-Object { Invoke-LogonCheck -User "lab_win_victim" -Secret "InvalidLabT1078_$_" }
     1..4  | ForEach-Object { Invoke-LogonCheck -User "lab_win_victim" -Secret $LabPassword -ExpectSuccess }
     $summary.Add([pscustomobject]@{ Scenario = "t1078_fail_then_ok"; Technique = "T1078"; Failed = 12; Succeeded = 4 })

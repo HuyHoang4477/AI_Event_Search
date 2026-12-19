@@ -1,0 +1,29 @@
+{
+  "tenant": "lab_t1078_off_hours_12191114_5c8c",
+  "window_from": "2026-12-19T04:14:51Z",
+  "window_to": "2026-12-19T04:16:59Z",
+  "expected_source_system": "zeek_conn",
+  "telemetry_ok": true,
+  "wait_elapsed_ms": 5045,
+  "total_events": 73,
+  "expected_source_events": 47,
+  "by_source": [
+    {
+      "source_system": "zeek_conn",
+      "event_count": 47,
+      "distinct_src_ips": 2,
+      "distinct_users": 1,
+      "min_ts": "2026-12-19T04:14:46Z",
+      "max_ts": "2026-12-19T04:16:57Z"
+    },
+    {
+      "source_system": "sshd_auth",
+      "event_count": 26,
+      "distinct_src_ips": 1,
+      "distinct_users": 4,
+      "min_ts": "2026-12-19T04:14:46Z",
+      "max_ts": "2026-12-19T04:17:02Z"
+    }
+  ],
+  "error": ""
+}

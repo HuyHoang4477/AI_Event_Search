@@ -545,7 +545,7 @@ phát hiện T1110/T1046.
 ### Nâng CSDL đang chạy
 
 ```bash
-docker exec -w /app -e PYTHONPATH=/app ai-event-search-backend /app/.venv/bin/python scripts/migrate_b12.py
+docker compose exec -w /app backend python scripts/migrate_b12.py
 ```
 
 (thư mục `scripts/` không được mount vào container — `docker cp` vào trước, hoặc chạy từ máy

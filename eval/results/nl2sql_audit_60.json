@@ -1,0 +1,4050 @@
+{
+  "anchor": "2026-03-07T12:33:00+00:00",
+  "provider": {
+    "provider": "openai_compat",
+    "model": "deepseek-flash",
+    "structured_mode": "json_mode",
+    "tool_mode": "native_tools",
+    "local": false
+  },
+  "results": [
+    {
+      "id": "q01",
+      "category": "aggregate",
+      "rag_example": true,
+      "question": "Có bao nhiêu lần đăng nhập thất bại trong 24 giờ qua?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  SUM(failures) AS so_lan_hong\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nLIMIT 100",
+      "gold_cols": [
+        "so_lan_hong"
+      ],
+      "gold_row_count": 1,
+      "gold_rows": [
+        [
+          "90"
+        ]
+      ],
+      "pred_sql": "SELECT\n  SUM(failures) AS total_failures\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nLIMIT 100",
+      "pred_cols": [
+        "total_failures"
+      ],
+      "pred_row_count": 1,
+      "pred_rows": [
+        [
+          "90"
+        ]
+      ],
+      "ok_exact": true,
+      "parts": {
+        "table": true,
+        "metrics": true,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": true,
+        "having": true,
+        "chart_type": false,
+        "intent": true
+      },
+      "ms": 3220,
+      "detail": "trùng khớp (1 dòng)"
+    },
+    {
+      "id": "q02",
+      "category": "aggregate",
+      "rag_example": false,
+      "question": "Tổng số lần đăng nhập thành công hôm qua là bao nhiêu?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  SUM(successes) AS so_lan_thanh_cong\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nLIMIT 100",
+      "gold_cols": [
+        "so_lan_thanh_cong"
+      ],
+      "gold_row_count": 1,
+      "gold_rows": [
+        [
+          "41"
+        ]
+      ],
+      "pred_sql": "SELECT\n  SUM(successes) AS success_count,\n  SUM(attempts) AS attempt_count\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nLIMIT 10",
+      "pred_cols": [
+        "success_count",
+        "attempt_count"
+      ],
+      "pred_row_count": 1,
+      "pred_rows": [
+        [
+          "41",
+          "132"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": true,
+        "having": true,
+        "chart_type": false,
+        "intent": true
+      },
+      "ms": 4221,
+      "detail": "khác: tác tử 1 dòng, đáp án 1 dòng"
+    },
+    {
+      "id": "q03",
+      "category": "aggregate",
+      "rag_example": false,
+      "question": "Có bao nhiêu sự kiện web trong 24 giờ qua?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  SUM(events_web) AS su_kien_web\nFROM soc.v_session_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nLIMIT 100",
+      "gold_cols": [
+        "su_kien_web"
+      ],
+      "gold_row_count": 1,
+      "gold_rows": [
+        [
+          "437"
+        ]
+      ],
+      "pred_sql": "SELECT\n  COUNT(*) AS web_events\nFROM soc.soc_unified_events\nWHERE\n  (\n    timestamp BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n    AND tenant_id = 'acme'\n  )\n  AND event_category = 'web'\nLIMIT 1",
+      "pred_cols": [
+        "web_events"
+      ],
+      "pred_row_count": 1,
+      "pred_rows": [
+        [
+          "437"
+        ]
+      ],
+      "ok_exact": true,
+      "parts": {
+        "table": false,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": false,
+        "having": true,
+        "chart_type": false,
+        "intent": true
+      },
+      "ms": 3851,
+      "detail": "trùng khớp (1 dòng)"
+    },
+    {
+      "id": "q04",
+      "category": "aggregate",
+      "rag_example": true,
+      "question": "Tổng số sự kiện ghi nhận được trong 7 ngày qua?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  SUM(events_total) AS tong_su_kien\nFROM soc.v_session_1m\nWHERE\n  bucket BETWEEN '2026-02-28 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nLIMIT 100",
+      "gold_cols": [
+        "tong_su_kien"
+      ],
+      "gold_row_count": 1,
+      "gold_rows": [
+        [
+          "575"
+        ]
+      ],
+      "pred_sql": "SELECT\n  COUNT(*) AS total_events\nFROM soc.soc_unified_events\nWHERE\n  timestamp BETWEEN '2026-02-28 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nLIMIT 100",
+      "pred_cols": [
+        "total_events"
+      ],
+      "pred_row_count": 1,
+      "pred_rows": [
+        [
+          "576"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": false,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": true,
+        "having": true,
+        "chart_type": false,
+        "intent": true
+      },
+      "ms": 2296,
+      "detail": "khác: tác tử 1 dòng, đáp án 1 dòng"
+    },
+    {
+      "id": "q05",
+      "category": "aggregate",
+      "rag_example": false,
+      "question": "Có bao nhiêu lần đăng nhập hỏng vì sai mật khẩu?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  SUM(bad_password_failures) AS sai_mat_khau\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nLIMIT 100",
+      "gold_cols": [
+        "sai_mat_khau"
+      ],
+      "gold_row_count": 1,
+      "gold_rows": [
+        [
+          "85"
+        ]
+      ],
+      "pred_sql": "SELECT\n  SUM(bad_password_failures) AS bad_password_failures_total,\n  SUM(failures) AS failures_total\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nLIMIT 10",
+      "pred_cols": [
+        "bad_password_failures_total",
+        "failures_total"
+      ],
+      "pred_row_count": 1,
+      "pred_rows": [
+        [
+          "85",
+          "90"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": true,
+        "having": true,
+        "chart_type": false,
+        "intent": true
+      },
+      "ms": 2798,
+      "detail": "khác: tác tử 1 dòng, đáp án 1 dòng"
+    },
+    {
+      "id": "q06",
+      "category": "aggregate",
+      "rag_example": true,
+      "question": "Bao nhiêu lần đăng nhập hỏng vì tài khoản không tồn tại?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  SUM(unknown_user_failures) AS tai_khoan_la\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nLIMIT 100",
+      "gold_cols": [
+        "tai_khoan_la"
+      ],
+      "gold_row_count": 1,
+      "gold_rows": [
+        [
+          "5"
+        ]
+      ],
+      "pred_sql": "SELECT\n  SUM(unknown_user_failures) AS unknown_user_failures\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nLIMIT 100",
+      "pred_cols": [
+        "unknown_user_failures"
+      ],
+      "pred_row_count": 1,
+      "pred_rows": [
+        [
+          "5"
+        ]
+      ],
+      "ok_exact": true,
+      "parts": {
+        "table": true,
+        "metrics": true,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": true,
+        "having": true,
+        "chart_type": false,
+        "intent": true
+      },
+      "ms": 2847,
+      "detail": "trùng khớp (1 dòng)"
+    },
+    {
+      "id": "q07",
+      "category": "aggregate",
+      "rag_example": false,
+      "question": "Có bao nhiêu request trả về mã 404 trong 24 giờ qua?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  SUM(http_404_count) AS so_404\nFROM soc.v_scan_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nLIMIT 100",
+      "gold_cols": [
+        "so_404"
+      ],
+      "gold_row_count": 1,
+      "gold_rows": [
+        [
+          "389"
+        ]
+      ],
+      "pred_sql": "SELECT\n  toStartOfHour(bucket) AS ts,\n  SUM(http_404_count) AS requests_404\nFROM soc.v_scan_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  ts\nORDER BY\n  ts ASC\nLIMIT 200",
+      "pred_cols": [
+        "ts",
+        "requests_404"
+      ],
+      "pred_row_count": 3,
+      "pred_rows": [
+        [
+          "2026-03-07 03:00:00",
+          "389"
+        ],
+        [
+          "2026-03-07 10:00:00",
+          "0"
+        ],
+        [
+          "2026-03-07 11:00:00",
+          "0"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": true,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": false,
+        "filters": true,
+        "having": true,
+        "chart_type": false,
+        "intent": false
+      },
+      "ms": 7938,
+      "detail": "khác: tác tử 3 dòng, đáp án 1 dòng"
+    },
+    {
+      "id": "q08",
+      "category": "aggregate",
+      "rag_example": false,
+      "question": "Tổng số byte mà các nguồn đã gửi đi là bao nhiêu?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  SUM(total_src_bytes) AS tong_byte\nFROM soc.v_scan_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nLIMIT 100",
+      "gold_cols": [
+        "tong_byte"
+      ],
+      "gold_row_count": 1,
+      "gold_rows": [
+        [
+          "352"
+        ]
+      ],
+      "pred_sql": "SELECT\n  SUM(source_bytes) AS total_source_bytes,\n  COUNT(*) AS event_count\nFROM soc.soc_unified_events\nWHERE\n  timestamp BETWEEN '2026-02-05 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nLIMIT 100",
+      "pred_cols": [
+        "total_source_bytes",
+        "event_count"
+      ],
+      "pred_row_count": 1,
+      "pred_rows": [
+        [
+          "352",
+          "576"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": false,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": false,
+        "time_bucket": true,
+        "filters": true,
+        "having": true,
+        "chart_type": false,
+        "intent": true
+      },
+      "ms": 2978,
+      "detail": "khác: tác tử 1 dòng, đáp án 1 dòng"
+    },
+    {
+      "id": "q09",
+      "category": "aggregate",
+      "rag_example": true,
+      "question": "Có bao nhiêu IP nguồn khác nhau đã đăng nhập hỏng?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  uniqExact(source_ip) AS so_ip\nFROM soc.v_auth_1m\nWHERE\n  (\n    bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n    AND tenant_id = 'acme'\n  )\n  AND failures > 0\nLIMIT 100",
+      "gold_cols": [
+        "so_ip"
+      ],
+      "gold_row_count": 1,
+      "gold_rows": [
+        [
+          "2"
+        ]
+      ],
+      "pred_sql": "SELECT\n  uniqExact(source_ip) AS failed_src_ips,\n  SUM(failures) AS total_failures\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nHAVING\n  total_failures > 0.0\nLIMIT 100",
+      "pred_cols": [
+        "failed_src_ips",
+        "total_failures"
+      ],
+      "pred_row_count": 1,
+      "pred_rows": [
+        [
+          "22",
+          "90"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": true,
+        "having": true,
+        "chart_type": false,
+        "intent": true
+      },
+      "ms": 6205,
+      "detail": "khác: tác tử 1 dòng, đáp án 1 dòng"
+    },
+    {
+      "id": "q10",
+      "category": "aggregate",
+      "rag_example": false,
+      "question": "Có bao nhiêu máy chủ ghi nhận sự kiện đăng nhập?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  uniqExact(host_name) AS so_may\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nLIMIT 100",
+      "gold_cols": [
+        "so_may"
+      ],
+      "gold_row_count": 1,
+      "gold_rows": [
+        [
+          "1"
+        ]
+      ],
+      "pred_sql": "SELECT\n  uniqExact(host_name) AS so_may_chu\nFROM soc.soc_unified_events\nWHERE\n  (\n    timestamp BETWEEN '2026-02-05 12:33:00' AND '2026-03-07 12:33:00'\n    AND tenant_id = 'acme'\n  )\n  AND event_category = 'authentication'\nLIMIT 10",
+      "pred_cols": [
+        "so_may_chu"
+      ],
+      "pred_row_count": 1,
+      "pred_rows": [
+        [
+          "1"
+        ]
+      ],
+      "ok_exact": true,
+      "parts": {
+        "table": false,
+        "metrics": true,
+        "dimensions": true,
+        "time_range": false,
+        "time_bucket": true,
+        "filters": false,
+        "having": true,
+        "chart_type": false,
+        "intent": true
+      },
+      "ms": 3899,
+      "detail": "trùng khớp (1 dòng)"
+    },
+    {
+      "id": "q11",
+      "category": "aggregate",
+      "rag_example": false,
+      "question": "Số lần thử đăng nhập trung bình mỗi phút là bao nhiêu?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  AVG(attempts) AS trung_binh\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nLIMIT 100",
+      "gold_cols": [
+        "trung_binh"
+      ],
+      "gold_row_count": 1,
+      "gold_rows": [
+        [
+          "2.869565217391304"
+        ]
+      ],
+      "pred_sql": "SELECT\n  toStartOfMinute(bucket) AS ts,\n  SUM(attempts) AS attempts_per_min\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  ts\nORDER BY\n  ts ASC\nLIMIT 1000",
+      "pred_cols": [
+        "ts",
+        "attempts_per_min"
+      ],
+      "pred_row_count": 46,
+      "pred_rows": [
+        [
+          "2026-03-07 03:12:00",
+          "10"
+        ],
+        [
+          "2026-03-07 03:13:00",
+          "30"
+        ],
+        [
+          "2026-03-07 03:14:00",
+          "31"
+        ],
+        [
+          "2026-03-07 03:15:00",
+          "17"
+        ],
+        [
+          "2026-03-07 03:16:00",
+          "1"
+        ],
+        [
+          "2026-03-07 08:00:00",
+          "1"
+        ],
+        [
+          "2026-03-07 08:07:00",
+          "1"
+        ],
+        [
+          "2026-03-07 08:14:00",
+          "1"
+        ],
+        [
+          "2026-03-07 08:21:00",
+          "1"
+        ],
+        [
+          "2026-03-07 08:28:00",
+          "1"
+        ],
+        [
+          "2026-03-07 08:35:00",
+          "1"
+        ],
+        [
+          "2026-03-07 08:42:00",
+          "1"
+        ],
+        [
+          "2026-03-07 08:49:00",
+          "1"
+        ],
+        [
+          "2026-03-07 08:56:00",
+          "1"
+        ],
+        [
+          "2026-03-07 09:03:00",
+          "1"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": false,
+        "filters": true,
+        "having": true,
+        "chart_type": false,
+        "intent": false
+      },
+      "ms": 11521,
+      "detail": "khác: tác tử 46 dòng, đáp án 1 dòng"
+    },
+    {
+      "id": "q12",
+      "category": "aggregate",
+      "rag_example": false,
+      "question": "Số cổng đích nhiều nhất mà một IP đã chạm tới là bao nhiêu?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  MAX(distinct_dst_ports) AS cong_nhieu_nhat\nFROM soc.v_scan_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nLIMIT 100",
+      "gold_cols": [
+        "cong_nhieu_nhat"
+      ],
+      "gold_row_count": 1,
+      "gold_rows": [
+        [
+          "5"
+        ]
+      ],
+      "pred_sql": "SELECT\n  replaceRegexpOne(toString(source_ip), '^::ffff:', '') AS source_ip,\n  uniqExact(destination_port) AS distinct_ports,\n  COUNT(*) AS event_count\nFROM soc.soc_unified_events\nWHERE\n  timestamp BETWEEN '2026-02-05 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip\nHAVING\n  event_count >= 5.0 AND COUNT(*) >= 5\nORDER BY\n  distinct_ports DESC\nLIMIT 20",
+      "pred_cols": [
+        "source_ip",
+        "distinct_ports",
+        "event_count"
+      ],
+      "pred_row_count": 1,
+      "pred_rows": [
+        [
+          "203.0.113.45",
+          "5",
+          "506"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": false,
+        "metrics": false,
+        "dimensions": false,
+        "time_range": false,
+        "time_bucket": true,
+        "filters": true,
+        "having": false,
+        "chart_type": true,
+        "intent": false
+      },
+      "ms": 9390,
+      "detail": "khác: tác tử 1 dòng, đáp án 1 dòng"
+    },
+    {
+      "id": "q13",
+      "category": "topn",
+      "rag_example": true,
+      "question": "IP nào đăng nhập hỏng nhiều nhất?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  source_ip AS source_ip,\n  SUM(failures) AS so_lan_hong\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip\nORDER BY\n  so_lan_hong DESC\nLIMIT 10",
+      "gold_cols": [
+        "source_ip",
+        "so_lan_hong"
+      ],
+      "gold_row_count": 10,
+      "gold_rows": [
+        [
+          "203.0.113.45",
+          "87"
+        ],
+        [
+          "198.51.100.77",
+          "3"
+        ],
+        [
+          "10.0.0.107",
+          "0"
+        ],
+        [
+          "10.0.0.114",
+          "0"
+        ],
+        [
+          "10.0.0.109",
+          "0"
+        ],
+        [
+          "10.0.0.117",
+          "0"
+        ],
+        [
+          "10.0.0.112",
+          "0"
+        ],
+        [
+          "10.0.0.102",
+          "0"
+        ],
+        [
+          "10.0.0.119",
+          "0"
+        ],
+        [
+          "10.0.0.111",
+          "0"
+        ]
+      ],
+      "pred_sql": "SELECT\n  source_ip AS source_ip,\n  SUM(failures) AS failures,\n  SUM(attempts) AS attempts,\n  COUNT(*) AS rows\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip\nHAVING\n  rows >= 5.0\nORDER BY\n  failures DESC\nLIMIT 20",
+      "pred_cols": [
+        "source_ip",
+        "failures",
+        "attempts",
+        "rows"
+      ],
+      "pred_row_count": 1,
+      "pred_rows": [
+        [
+          "203.0.113.45",
+          "87",
+          "89",
+          "5"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": true,
+        "having": false,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 2064,
+      "detail": "khác: tác tử 1 dòng, đáp án 10 dòng"
+    },
+    {
+      "id": "q14",
+      "category": "topn",
+      "rag_example": true,
+      "question": "IP nào đăng nhập hỏng nhiều lần rồi sau đó đăng nhập thành công?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  source_ip AS source_ip,\n  host_name AS host_name,\n  SUM(failures) AS so_lan_hong,\n  SUM(successes) AS so_lan_thanh_cong\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip,\n  host_name\nHAVING\n  so_lan_hong >= 20.0 AND so_lan_thanh_cong > 0.0\nORDER BY\n  so_lan_hong DESC\nLIMIT 10",
+      "gold_cols": [
+        "source_ip",
+        "host_name",
+        "so_lan_hong",
+        "so_lan_thanh_cong"
+      ],
+      "gold_row_count": 1,
+      "gold_rows": [
+        [
+          "203.0.113.45",
+          "mail",
+          "87",
+          "1"
+        ]
+      ],
+      "pred_sql": "SELECT\n  source_ip AS source_ip,\n  SUM(failures) AS failures,\n  SUM(successes) AS successes,\n  SUM(distinct_users) AS users_tried\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip\nHAVING\n  failures >= 5.0 AND successes >= 1.0\nORDER BY\n  failures DESC\nLIMIT 50",
+      "pred_cols": [
+        "source_ip",
+        "failures",
+        "successes",
+        "users_tried"
+      ],
+      "pred_row_count": 1,
+      "pred_rows": [
+        [
+          "203.0.113.45",
+          "87",
+          "1",
+          "6"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": false,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": true,
+        "having": true,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 2723,
+      "detail": "khác: tác tử 1 dòng, đáp án 1 dòng"
+    },
+    {
+      "id": "q15",
+      "category": "topn",
+      "rag_example": true,
+      "question": "Top 10 máy chủ bị đăng nhập hỏng nhiều nhất",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  host_name AS host_name,\n  SUM(failures) AS so_lan_hong\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  host_name\nORDER BY\n  so_lan_hong DESC\nLIMIT 10",
+      "gold_cols": [
+        "host_name",
+        "so_lan_hong"
+      ],
+      "gold_row_count": 1,
+      "gold_rows": [
+        [
+          "mail",
+          "90"
+        ]
+      ],
+      "pred_sql": "SELECT\n  host_name AS host_name,\n  SUM(failures) AS failures_total,\n  COUNT(*) AS row_count\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  host_name\nHAVING\n  row_count >= 5.0\nORDER BY\n  failures_total DESC\nLIMIT 10",
+      "pred_cols": [
+        "host_name",
+        "failures_total",
+        "row_count"
+      ],
+      "pred_row_count": 1,
+      "pred_rows": [
+        [
+          "mail",
+          "90",
+          "46"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": true,
+        "having": false,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 3267,
+      "detail": "khác: tác tử 1 dòng, đáp án 1 dòng"
+    },
+    {
+      "id": "q16",
+      "category": "topn",
+      "rag_example": true,
+      "question": "IP nào quét nhiều cổng khác nhau nhất?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  source_ip AS source_ip,\n  SUM(distinct_dst_ports) AS so_cong\nFROM soc.v_scan_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip\nORDER BY\n  so_cong DESC\nLIMIT 10",
+      "gold_cols": [
+        "source_ip",
+        "so_cong"
+      ],
+      "gold_row_count": 10,
+      "gold_rows": [
+        [
+          "203.0.113.45",
+          "5"
+        ],
+        [
+          "10.0.0.55",
+          "1"
+        ],
+        [
+          "10.0.0.58",
+          "0"
+        ],
+        [
+          "10.0.0.51",
+          "0"
+        ],
+        [
+          "10.0.0.59",
+          "0"
+        ],
+        [
+          "10.0.0.52",
+          "0"
+        ],
+        [
+          "10.0.0.56",
+          "0"
+        ],
+        [
+          "10.0.0.54",
+          "0"
+        ],
+        [
+          "10.0.0.53",
+          "0"
+        ],
+        [
+          "10.0.0.50",
+          "0"
+        ]
+      ],
+      "pred_sql": "SELECT\n  source_ip AS source_ip,\n  SUM(distinct_dst_ports) AS ports_scanned,\n  SUM(event_count) AS total_events,\n  COUNT(*) AS rows\nFROM soc.v_scan_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip\nHAVING\n  rows >= 5.0\nORDER BY\n  ports_scanned DESC\nLIMIT 20",
+      "pred_cols": [],
+      "pred_row_count": 0,
+      "pred_rows": [],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": true,
+        "having": false,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 2720,
+      "detail": "khác: tác tử 0 dòng, đáp án 10 dòng"
+    },
+    {
+      "id": "q17",
+      "category": "topn",
+      "rag_example": true,
+      "question": "IP nào truy cập nhiều đường dẫn web khác nhau nhất?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  source_ip AS source_ip,\n  SUM(distinct_url_paths) AS so_duong_dan\nFROM soc.v_scan_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip\nORDER BY\n  so_duong_dan DESC\nLIMIT 10",
+      "gold_cols": [
+        "source_ip",
+        "so_duong_dan"
+      ],
+      "gold_row_count": 10,
+      "gold_rows": [
+        [
+          "203.0.113.45",
+          "412"
+        ],
+        [
+          "10.0.0.50",
+          "3"
+        ],
+        [
+          "10.0.0.51",
+          "3"
+        ],
+        [
+          "10.0.0.53",
+          "3"
+        ],
+        [
+          "10.0.0.54",
+          "3"
+        ],
+        [
+          "10.0.0.52",
+          "3"
+        ],
+        [
+          "10.0.0.58",
+          "2"
+        ],
+        [
+          "10.0.0.59",
+          "2"
+        ],
+        [
+          "10.0.0.56",
+          "2"
+        ],
+        [
+          "10.0.0.55",
+          "2"
+        ]
+      ],
+      "pred_sql": "SELECT\n  source_ip AS source_ip,\n  SUM(distinct_url_paths) AS total_url_paths,\n  COUNT(*) AS n_bucket\nFROM soc.v_scan_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip\nHAVING\n  n_bucket >= 5.0\nORDER BY\n  total_url_paths DESC\nLIMIT 20",
+      "pred_cols": [],
+      "pred_row_count": 0,
+      "pred_rows": [],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": true,
+        "having": false,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 1805,
+      "detail": "khác: tác tử 0 dòng, đáp án 10 dòng"
+    },
+    {
+      "id": "q18",
+      "category": "topn",
+      "rag_example": false,
+      "question": "Dịch vụ nào bị tấn công đăng nhập nhiều nhất?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  service AS service,\n  SUM(failures) AS so_lan_hong\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  service\nORDER BY\n  so_lan_hong DESC\nLIMIT 10",
+      "gold_cols": [
+        "service",
+        "so_lan_hong"
+      ],
+      "gold_row_count": 1,
+      "gold_rows": [
+        [
+          "ssh",
+          "90"
+        ]
+      ],
+      "pred_sql": "SELECT\n  service AS service,\n  SUM(failures) AS failures,\n  SUM(attempts) AS attempts,\n  SUM(successes) AS successes\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  service\nORDER BY\n  failures DESC\nLIMIT 20",
+      "pred_cols": [
+        "service",
+        "failures",
+        "attempts",
+        "successes"
+      ],
+      "pred_row_count": 1,
+      "pred_rows": [
+        [
+          "ssh",
+          "90",
+          "132",
+          "41"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": true,
+        "having": true,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 2075,
+      "detail": "khác: tác tử 1 dòng, đáp án 1 dòng"
+    },
+    {
+      "id": "q19",
+      "category": "topn",
+      "rag_example": false,
+      "question": "Nguồn log nào sinh nhiều sự kiện nhất?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  source_system AS source_system,\n  SUM(events_total) AS so_su_kien\nFROM soc.v_session_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_system\nORDER BY\n  so_su_kien DESC\nLIMIT 10",
+      "gold_cols": [
+        "source_system",
+        "so_su_kien"
+      ],
+      "gold_row_count": 3,
+      "gold_rows": [
+        [
+          "apache_access",
+          "437"
+        ],
+        [
+          "sshd_auth",
+          "132"
+        ],
+        [
+          "pfsense_fw",
+          "6"
+        ]
+      ],
+      "pred_sql": "SELECT\n  source_system AS source_system,\n  COUNT(*) AS event_count,\n  uniqExact(event_category) AS distinct_categories\nFROM soc.soc_unified_events\nWHERE\n  timestamp BETWEEN '2026-02-05 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_system\nORDER BY\n  event_count DESC\nLIMIT 50",
+      "pred_cols": [
+        "source_system",
+        "event_count",
+        "distinct_categories"
+      ],
+      "pred_row_count": 3,
+      "pred_rows": [
+        [
+          "apache_access",
+          "437",
+          "1"
+        ],
+        [
+          "sshd_auth",
+          "133",
+          "1"
+        ],
+        [
+          "pfsense_fw",
+          "6",
+          "1"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": false,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": false,
+        "time_bucket": true,
+        "filters": true,
+        "having": true,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 2067,
+      "detail": "khác: tác tử 3 dòng, đáp án 3 dòng"
+    },
+    {
+      "id": "q20",
+      "category": "topn",
+      "rag_example": false,
+      "question": "Top 5 IP có nhiều request 404 nhất",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  source_ip AS source_ip,\n  SUM(http_404_count) AS so_404\nFROM soc.v_scan_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip\nORDER BY\n  so_404 DESC\nLIMIT 5",
+      "gold_cols": [
+        "source_ip",
+        "so_404"
+      ],
+      "gold_row_count": 5,
+      "gold_rows": [
+        [
+          "203.0.113.45",
+          "389"
+        ],
+        [
+          "10.0.0.54",
+          "0"
+        ],
+        [
+          "10.0.0.58",
+          "0"
+        ],
+        [
+          "10.0.0.52",
+          "0"
+        ],
+        [
+          "10.0.0.55",
+          "0"
+        ]
+      ],
+      "pred_sql": "SELECT\n  source_ip AS source_ip,\n  SUM(http_404_count) AS total_404,\n  COUNT(*) AS row_count\nFROM soc.v_scan_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip\nHAVING\n  row_count >= 5.0\nORDER BY\n  total_404 DESC\nLIMIT 5",
+      "pred_cols": [],
+      "pred_row_count": 0,
+      "pred_rows": [],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": true,
+        "having": false,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 2704,
+      "detail": "khác: tác tử 0 dòng, đáp án 5 dòng"
+    },
+    {
+      "id": "q21",
+      "category": "topn",
+      "rag_example": true,
+      "question": "IP nào thử nhiều tài khoản khác nhau nhất?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  source_ip AS source_ip,\n  MAX(distinct_users) AS so_tai_khoan\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip\nORDER BY\n  so_tai_khoan DESC\nLIMIT 10",
+      "gold_cols": [
+        "source_ip",
+        "so_tai_khoan"
+      ],
+      "gold_row_count": 10,
+      "gold_rows": [
+        [
+          "198.51.100.77",
+          "3"
+        ],
+        [
+          "203.0.113.45",
+          "3"
+        ],
+        [
+          "10.0.0.107",
+          "1"
+        ],
+        [
+          "10.0.0.114",
+          "1"
+        ],
+        [
+          "10.0.0.109",
+          "1"
+        ],
+        [
+          "10.0.0.117",
+          "1"
+        ],
+        [
+          "10.0.0.112",
+          "1"
+        ],
+        [
+          "10.0.0.102",
+          "1"
+        ],
+        [
+          "10.0.0.119",
+          "1"
+        ],
+        [
+          "10.0.0.111",
+          "1"
+        ]
+      ],
+      "pred_sql": "SELECT\n  source_ip AS source_ip,\n  SUM(distinct_users) AS users_attempted,\n  COUNT(*) AS n_buckets\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip\nHAVING\n  n_buckets >= 5.0\nORDER BY\n  users_attempted DESC\nLIMIT 10",
+      "pred_cols": [
+        "source_ip",
+        "users_attempted",
+        "n_buckets"
+      ],
+      "pred_row_count": 1,
+      "pred_rows": [
+        [
+          "203.0.113.45",
+          "6",
+          "5"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": true,
+        "having": false,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 2317,
+      "detail": "khác: tác tử 1 dòng, đáp án 10 dòng"
+    },
+    {
+      "id": "q22",
+      "category": "topn",
+      "rag_example": false,
+      "question": "Máy nào có nhiều sự kiện đăng nhập thành công nhất?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  host_name AS host_name,\n  SUM(auth_successes) AS thanh_cong\nFROM soc.v_session_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  host_name\nORDER BY\n  thanh_cong DESC\nLIMIT 10",
+      "gold_cols": [
+        "host_name",
+        "thanh_cong"
+      ],
+      "gold_row_count": 3,
+      "gold_rows": [
+        [
+          "mail",
+          "41"
+        ],
+        [
+          "",
+          "0"
+        ],
+        [
+          "fw-edge-01",
+          "0"
+        ]
+      ],
+      "pred_sql": "SELECT\n  host_name AS host_name,\n  SUM(successes) AS successes_total,\n  COUNT(*) AS row_count\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-02-05 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  host_name\nHAVING\n  row_count >= 5.0\nORDER BY\n  successes_total DESC\nLIMIT 20",
+      "pred_cols": [
+        "host_name",
+        "successes_total",
+        "row_count"
+      ],
+      "pred_row_count": 1,
+      "pred_rows": [
+        [
+          "mail",
+          "41",
+          "46"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": false,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": false,
+        "time_bucket": true,
+        "filters": true,
+        "having": false,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 3138,
+      "detail": "khác: tác tử 1 dòng, đáp án 3 dòng"
+    },
+    {
+      "id": "q23",
+      "category": "topn",
+      "rag_example": false,
+      "question": "IP nào gửi ít byte nhất nhưng chạm nhiều cổng nhất?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  source_ip AS source_ip,\n  SUM(distinct_dst_ports) AS so_cong,\n  AVG(avg_src_bytes) AS byte_trung_binh\nFROM soc.v_scan_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip\nORDER BY\n  so_cong DESC\nLIMIT 10",
+      "gold_cols": [
+        "source_ip",
+        "so_cong",
+        "byte_trung_binh"
+      ],
+      "gold_row_count": 10,
+      "gold_rows": [
+        [
+          "203.0.113.45",
+          "5",
+          "14.6"
+        ],
+        [
+          "10.0.0.55",
+          "1",
+          "20.0"
+        ],
+        [
+          "10.0.0.58",
+          "0",
+          "0.0"
+        ],
+        [
+          "10.0.0.51",
+          "0",
+          "0.0"
+        ],
+        [
+          "10.0.0.59",
+          "0",
+          "0.0"
+        ],
+        [
+          "10.0.0.52",
+          "0",
+          "0.0"
+        ],
+        [
+          "10.0.0.56",
+          "0",
+          "0.0"
+        ],
+        [
+          "10.0.0.54",
+          "0",
+          "0.0"
+        ],
+        [
+          "10.0.0.53",
+          "0",
+          "0.0"
+        ],
+        [
+          "10.0.0.50",
+          "0",
+          "0.0"
+        ]
+      ],
+      "pred_sql": "SELECT\n  source_ip AS source_ip,\n  SUM(distinct_dst_ports) AS distinct_ports,\n  SUM(total_src_bytes) AS src_bytes,\n  SUM(unanswered) AS unanswered,\n  COUNT(*) AS so_dong\nFROM soc.v_scan_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip\nHAVING\n  so_dong >= 5.0\nORDER BY\n  distinct_ports DESC\nLIMIT 20",
+      "pred_cols": [],
+      "pred_row_count": 0,
+      "pred_rows": [],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": true,
+        "having": false,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 6495,
+      "detail": "khác: tác tử 0 dòng, đáp án 10 dòng"
+    },
+    {
+      "id": "q24",
+      "category": "topn",
+      "rag_example": false,
+      "question": "Top 3 cặp IP và máy chủ có nhiều lần thử đăng nhập nhất",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  source_ip AS source_ip,\n  host_name AS host_name,\n  SUM(attempts) AS so_lan_thu\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip,\n  host_name\nORDER BY\n  so_lan_thu DESC\nLIMIT 3",
+      "gold_cols": [
+        "source_ip",
+        "host_name",
+        "so_lan_thu"
+      ],
+      "gold_row_count": 3,
+      "gold_rows": [
+        [
+          "203.0.113.45",
+          "mail",
+          "89"
+        ],
+        [
+          "198.51.100.77",
+          "mail",
+          "3"
+        ],
+        [
+          "10.0.0.117",
+          "mail",
+          "2"
+        ]
+      ],
+      "pred_sql": "SELECT\n  source_ip AS source_ip,\n  host_name AS host_name,\n  SUM(attempts) AS attempts_total,\n  COUNT(*) AS rows_count\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip,\n  host_name\nHAVING\n  rows_count >= 5.0\nORDER BY\n  attempts_total DESC\nLIMIT 3",
+      "pred_cols": [
+        "source_ip",
+        "host_name",
+        "attempts_total",
+        "rows_count"
+      ],
+      "pred_row_count": 1,
+      "pred_rows": [
+        [
+          "203.0.113.45",
+          "mail",
+          "89",
+          "5"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": true,
+        "having": false,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 2352,
+      "detail": "khác: tác tử 1 dòng, đáp án 3 dòng"
+    },
+    {
+      "id": "q25",
+      "category": "timeseries",
+      "rag_example": true,
+      "question": "Vẽ biểu đồ số lần đăng nhập hỏng theo từng giờ",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  toStartOfHour(bucket) AS ts,\n  SUM(failures) AS so_lan_hong\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  ts\nLIMIT 100",
+      "gold_cols": [
+        "ts",
+        "so_lan_hong"
+      ],
+      "gold_row_count": 6,
+      "gold_rows": [
+        [
+          "2026-03-07 08:00:00",
+          "0"
+        ],
+        [
+          "2026-03-07 09:00:00",
+          "3"
+        ],
+        [
+          "2026-03-07 12:00:00",
+          "0"
+        ],
+        [
+          "2026-03-07 10:00:00",
+          "0"
+        ],
+        [
+          "2026-03-07 11:00:00",
+          "0"
+        ],
+        [
+          "2026-03-07 03:00:00",
+          "87"
+        ]
+      ],
+      "pred_sql": "SELECT\n  toStartOfHour(bucket) AS ts,\n  SUM(failures) AS failures\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-02-28 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  ts\nORDER BY\n  ts ASC\nLIMIT 500",
+      "pred_cols": [
+        "ts",
+        "failures"
+      ],
+      "pred_row_count": 6,
+      "pred_rows": [
+        [
+          "2026-03-07 03:00:00",
+          "87"
+        ],
+        [
+          "2026-03-07 08:00:00",
+          "0"
+        ],
+        [
+          "2026-03-07 09:00:00",
+          "3"
+        ],
+        [
+          "2026-03-07 10:00:00",
+          "0"
+        ],
+        [
+          "2026-03-07 11:00:00",
+          "0"
+        ],
+        [
+          "2026-03-07 12:00:00",
+          "0"
+        ]
+      ],
+      "ok_exact": true,
+      "parts": {
+        "table": true,
+        "metrics": true,
+        "dimensions": true,
+        "time_range": false,
+        "time_bucket": true,
+        "filters": true,
+        "having": true,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 2542,
+      "detail": "trùng khớp (6 dòng)"
+    },
+    {
+      "id": "q26",
+      "category": "timeseries",
+      "rag_example": true,
+      "question": "Số sự kiện theo từng giờ trong 24 giờ qua",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  toStartOfHour(bucket) AS ts,\n  SUM(events_total) AS so_su_kien\nFROM soc.v_session_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  ts\nLIMIT 100",
+      "gold_cols": [
+        "ts",
+        "so_su_kien"
+      ],
+      "gold_row_count": 6,
+      "gold_rows": [
+        [
+          "2026-03-07 08:00:00",
+          "9"
+        ],
+        [
+          "2026-03-07 09:00:00",
+          "12"
+        ],
+        [
+          "2026-03-07 12:00:00",
+          "5"
+        ],
+        [
+          "2026-03-07 10:00:00",
+          "22"
+        ],
+        [
+          "2026-03-07 11:00:00",
+          "20"
+        ],
+        [
+          "2026-03-07 03:00:00",
+          "507"
+        ]
+      ],
+      "pred_sql": "SELECT\n  toStartOfHour(timestamp) AS ts,\n  COUNT(*) AS event_count\nFROM soc.soc_unified_events\nWHERE\n  timestamp BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  ts\nLIMIT 100",
+      "pred_cols": [
+        "ts",
+        "event_count"
+      ],
+      "pred_row_count": 6,
+      "pred_rows": [
+        [
+          "2026-03-07 08:00:00",
+          "9"
+        ],
+        [
+          "2026-03-07 09:00:00",
+          "12"
+        ],
+        [
+          "2026-03-07 12:00:00",
+          "5"
+        ],
+        [
+          "2026-03-07 10:00:00",
+          "22"
+        ],
+        [
+          "2026-03-07 11:00:00",
+          "20"
+        ],
+        [
+          "2026-03-07 03:00:00",
+          "508"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": false,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": true,
+        "having": true,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 1092,
+      "detail": "khác: tác tử 6 dòng, đáp án 6 dòng"
+    },
+    {
+      "id": "q27",
+      "category": "timeseries",
+      "rag_example": true,
+      "question": "So sánh số lần hỏng và thành công theo từng giờ",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  toStartOfHour(bucket) AS ts,\n  SUM(failures) AS so_lan_hong,\n  SUM(successes) AS so_lan_thanh_cong\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  ts\nLIMIT 100",
+      "gold_cols": [
+        "ts",
+        "so_lan_hong",
+        "so_lan_thanh_cong"
+      ],
+      "gold_row_count": 6,
+      "gold_rows": [
+        [
+          "2026-03-07 08:00:00",
+          "0",
+          "9"
+        ],
+        [
+          "2026-03-07 09:00:00",
+          "3",
+          "9"
+        ],
+        [
+          "2026-03-07 12:00:00",
+          "0",
+          "5"
+        ],
+        [
+          "2026-03-07 10:00:00",
+          "0",
+          "8"
+        ],
+        [
+          "2026-03-07 11:00:00",
+          "0",
+          "9"
+        ],
+        [
+          "2026-03-07 03:00:00",
+          "87",
+          "1"
+        ]
+      ],
+      "pred_sql": "SELECT\n  toStartOfHour(bucket) AS ts,\n  SUM(failures) AS failures,\n  SUM(successes) AS successes\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  ts\nORDER BY\n  ts ASC\nLIMIT 200",
+      "pred_cols": [
+        "ts",
+        "failures",
+        "successes"
+      ],
+      "pred_row_count": 6,
+      "pred_rows": [
+        [
+          "2026-03-07 03:00:00",
+          "87",
+          "1"
+        ],
+        [
+          "2026-03-07 08:00:00",
+          "0",
+          "9"
+        ],
+        [
+          "2026-03-07 09:00:00",
+          "3",
+          "9"
+        ],
+        [
+          "2026-03-07 10:00:00",
+          "0",
+          "8"
+        ],
+        [
+          "2026-03-07 11:00:00",
+          "0",
+          "9"
+        ],
+        [
+          "2026-03-07 12:00:00",
+          "0",
+          "5"
+        ]
+      ],
+      "ok_exact": true,
+      "parts": {
+        "table": true,
+        "metrics": true,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": true,
+        "having": true,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 2062,
+      "detail": "trùng khớp (6 dòng)"
+    },
+    {
+      "id": "q28",
+      "category": "timeseries",
+      "rag_example": false,
+      "question": "Số request 404 theo từng 15 phút",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  toStartOfFifteenMinutes(bucket) AS ts,\n  SUM(http_404_count) AS so_404\nFROM soc.v_scan_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  ts\nLIMIT 100",
+      "gold_cols": [
+        "ts",
+        "so_404"
+      ],
+      "gold_row_count": 7,
+      "gold_rows": [
+        [
+          "2026-03-07 10:45:00",
+          "0"
+        ],
+        [
+          "2026-03-07 11:00:00",
+          "0"
+        ],
+        [
+          "2026-03-07 03:00:00",
+          "389"
+        ],
+        [
+          "2026-03-07 10:15:00",
+          "0"
+        ],
+        [
+          "2026-03-07 10:30:00",
+          "0"
+        ],
+        [
+          "2026-03-07 11:15:00",
+          "0"
+        ],
+        [
+          "2026-03-07 11:30:00",
+          "0"
+        ]
+      ],
+      "pred_sql": "SELECT\n  toStartOfFifteenMinutes(bucket) AS ts,\n  SUM(http_404_count) AS so_request_404\nFROM soc.v_scan_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  ts\nLIMIT 100",
+      "pred_cols": [
+        "ts",
+        "so_request_404"
+      ],
+      "pred_row_count": 7,
+      "pred_rows": [
+        [
+          "2026-03-07 10:45:00",
+          "0"
+        ],
+        [
+          "2026-03-07 11:00:00",
+          "0"
+        ],
+        [
+          "2026-03-07 03:00:00",
+          "389"
+        ],
+        [
+          "2026-03-07 10:15:00",
+          "0"
+        ],
+        [
+          "2026-03-07 10:30:00",
+          "0"
+        ],
+        [
+          "2026-03-07 11:15:00",
+          "0"
+        ],
+        [
+          "2026-03-07 11:30:00",
+          "0"
+        ]
+      ],
+      "ok_exact": true,
+      "parts": {
+        "table": true,
+        "metrics": true,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": true,
+        "having": true,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 3239,
+      "detail": "trùng khớp (7 dòng)"
+    },
+    {
+      "id": "q29",
+      "category": "timeseries",
+      "rag_example": false,
+      "question": "Diễn biến số cổng bị quét theo thời gian",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  toStartOfFifteenMinutes(bucket) AS ts,\n  SUM(distinct_dst_ports) AS so_cong\nFROM soc.v_scan_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  ts\nLIMIT 100",
+      "gold_cols": [
+        "ts",
+        "so_cong"
+      ],
+      "gold_row_count": 7,
+      "gold_rows": [
+        [
+          "2026-03-07 10:45:00",
+          "0"
+        ],
+        [
+          "2026-03-07 11:00:00",
+          "0"
+        ],
+        [
+          "2026-03-07 03:00:00",
+          "6"
+        ],
+        [
+          "2026-03-07 10:15:00",
+          "0"
+        ],
+        [
+          "2026-03-07 10:30:00",
+          "0"
+        ],
+        [
+          "2026-03-07 11:15:00",
+          "0"
+        ],
+        [
+          "2026-03-07 11:30:00",
+          "0"
+        ]
+      ],
+      "pred_sql": "SELECT\n  toStartOfHour(bucket) AS ts,\n  SUM(distinct_dst_ports) AS ports_scanned,\n  MAX(distinct_dst_ports) AS max_ports_per_source,\n  SUM(unanswered) AS unanswered_probes\nFROM soc.v_scan_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  ts\nLIMIT 200",
+      "pred_cols": [
+        "ts",
+        "ports_scanned",
+        "max_ports_per_source",
+        "unanswered_probes"
+      ],
+      "pred_row_count": 3,
+      "pred_rows": [
+        [
+          "2026-03-07 10:00:00",
+          "0",
+          "0",
+          "0"
+        ],
+        [
+          "2026-03-07 11:00:00",
+          "0",
+          "0",
+          "0"
+        ],
+        [
+          "2026-03-07 03:00:00",
+          "6",
+          "5",
+          "4"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": false,
+        "filters": true,
+        "having": true,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 1970,
+      "detail": "khác: tác tử 3 dòng, đáp án 7 dòng"
+    },
+    {
+      "id": "q30",
+      "category": "timeseries",
+      "rag_example": true,
+      "question": "Số lần đăng nhập hỏng theo giờ, tách theo máy chủ",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  toStartOfHour(bucket) AS ts,\n  host_name AS host_name,\n  SUM(failures) AS so_lan_hong\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  ts,\n  host_name\nLIMIT 100",
+      "gold_cols": [
+        "ts",
+        "host_name",
+        "so_lan_hong"
+      ],
+      "gold_row_count": 6,
+      "gold_rows": [
+        [
+          "2026-03-07 11:00:00",
+          "mail",
+          "0"
+        ],
+        [
+          "2026-03-07 12:00:00",
+          "mail",
+          "0"
+        ],
+        [
+          "2026-03-07 09:00:00",
+          "mail",
+          "3"
+        ],
+        [
+          "2026-03-07 08:00:00",
+          "mail",
+          "0"
+        ],
+        [
+          "2026-03-07 03:00:00",
+          "mail",
+          "87"
+        ],
+        [
+          "2026-03-07 10:00:00",
+          "mail",
+          "0"
+        ]
+      ],
+      "pred_sql": "SELECT\n  toStartOfHour(bucket) AS ts,\n  host_name AS host_name,\n  SUM(failures) AS auth_failures,\n  COUNT(*) AS row_count\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-02-28 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  ts,\n  host_name\nHAVING\n  row_count >= 5.0 AND auth_failures > 0.0\nORDER BY\n  ts ASC\nLIMIT 500",
+      "pred_cols": [
+        "ts",
+        "host_name",
+        "auth_failures",
+        "row_count"
+      ],
+      "pred_row_count": 2,
+      "pred_rows": [
+        [
+          "2026-03-07 03:00:00",
+          "mail",
+          "87",
+          "5"
+        ],
+        [
+          "2026-03-07 09:00:00",
+          "mail",
+          "3",
+          "10"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": false,
+        "time_bucket": true,
+        "filters": true,
+        "having": false,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 5700,
+      "detail": "khác: tác tử 2 dòng, đáp án 6 dòng"
+    },
+    {
+      "id": "q31",
+      "category": "timeseries",
+      "rag_example": false,
+      "question": "Lưu lượng byte gửi đi theo từng giờ",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  toStartOfHour(bucket) AS ts,\n  SUM(total_src_bytes) AS tong_byte\nFROM soc.v_scan_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  ts\nLIMIT 100",
+      "gold_cols": [
+        "ts",
+        "tong_byte"
+      ],
+      "gold_row_count": 3,
+      "gold_rows": [
+        [
+          "2026-03-07 10:00:00",
+          "0"
+        ],
+        [
+          "2026-03-07 11:00:00",
+          "0"
+        ],
+        [
+          "2026-03-07 03:00:00",
+          "352"
+        ]
+      ],
+      "pred_sql": "SELECT\n  toStartOfHour(timestamp) AS ts,\n  SUM(source_bytes) AS bytes_sent,\n  SUM(destination_bytes) AS bytes_received,\n  COUNT(*) AS events\nFROM soc.soc_unified_events\nWHERE\n  timestamp BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  ts\nLIMIT 100",
+      "pred_cols": [
+        "ts",
+        "bytes_sent",
+        "bytes_received",
+        "events"
+      ],
+      "pred_row_count": 6,
+      "pred_rows": [
+        [
+          "2026-03-07 08:00:00",
+          "None",
+          "None",
+          "9"
+        ],
+        [
+          "2026-03-07 09:00:00",
+          "None",
+          "None",
+          "12"
+        ],
+        [
+          "2026-03-07 12:00:00",
+          "None",
+          "None",
+          "5"
+        ],
+        [
+          "2026-03-07 10:00:00",
+          "None",
+          "115367",
+          "22"
+        ],
+        [
+          "2026-03-07 11:00:00",
+          "None",
+          "95733",
+          "20"
+        ],
+        [
+          "2026-03-07 03:00:00",
+          "352",
+          "173784",
+          "508"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": false,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": true,
+        "having": true,
+        "chart_type": false,
+        "intent": true
+      },
+      "ms": 3161,
+      "detail": "khác: tác tử 6 dòng, đáp án 3 dòng"
+    },
+    {
+      "id": "q32",
+      "category": "timeseries",
+      "rag_example": false,
+      "question": "Số sự kiện đăng nhập theo từng 5 phút trong 6 giờ qua",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  toStartOfFiveMinutes(bucket) AS ts,\n  SUM(events_auth) AS su_kien_dang_nhap\nFROM soc.v_session_1m\nWHERE\n  bucket BETWEEN '2026-03-07 06:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  ts\nLIMIT 100",
+      "gold_cols": [
+        "ts",
+        "su_kien_dang_nhap"
+      ],
+      "gold_row_count": 44,
+      "gold_rows": [
+        [
+          "2026-03-07 09:20:00",
+          "1"
+        ],
+        [
+          "2026-03-07 10:45:00",
+          "1"
+        ],
+        [
+          "2026-03-07 08:35:00",
+          "1"
+        ],
+        [
+          "2026-03-07 08:00:00",
+          "1"
+        ],
+        [
+          "2026-03-07 11:35:00",
+          "1"
+        ],
+        [
+          "2026-03-07 12:30:00",
+          "1"
+        ],
+        [
+          "2026-03-07 08:10:00",
+          "1"
+        ],
+        [
+          "2026-03-07 09:15:00",
+          "4"
+        ],
+        [
+          "2026-03-07 10:50:00",
+          "0"
+        ],
+        [
+          "2026-03-07 09:35:00",
+          "1"
+        ],
+        [
+          "2026-03-07 11:50:00",
+          "1"
+        ],
+        [
+          "2026-03-07 09:00:00",
+          "1"
+        ],
+        [
+          "2026-03-07 08:55:00",
+          "1"
+        ],
+        [
+          "2026-03-07 12:10:00",
+          "1"
+        ],
+        [
+          "2026-03-07 11:25:00",
+          "0"
+        ]
+      ],
+      "pred_sql": "SELECT\n  toStartOfFiveMinutes(bucket) AS ts,\n  SUM(attempts) AS attempts,\n  SUM(successes) AS successes,\n  SUM(failures) AS failures\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-07 06:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  ts\nLIMIT 100",
+      "pred_cols": [
+        "ts",
+        "attempts",
+        "successes",
+        "failures"
+      ],
+      "pred_row_count": 40,
+      "pred_rows": [
+        [
+          "2026-03-07 10:45:00",
+          "1",
+          "1",
+          "0"
+        ],
+        [
+          "2026-03-07 09:20:00",
+          "1",
+          "1",
+          "0"
+        ],
+        [
+          "2026-03-07 08:35:00",
+          "1",
+          "1",
+          "0"
+        ],
+        [
+          "2026-03-07 08:00:00",
+          "1",
+          "1",
+          "0"
+        ],
+        [
+          "2026-03-07 11:35:00",
+          "1",
+          "1",
+          "0"
+        ],
+        [
+          "2026-03-07 12:30:00",
+          "1",
+          "1",
+          "0"
+        ],
+        [
+          "2026-03-07 08:10:00",
+          "1",
+          "1",
+          "0"
+        ],
+        [
+          "2026-03-07 09:15:00",
+          "4",
+          "1",
+          "3"
+        ],
+        [
+          "2026-03-07 09:35:00",
+          "1",
+          "1",
+          "0"
+        ],
+        [
+          "2026-03-07 11:50:00",
+          "1",
+          "1",
+          "0"
+        ],
+        [
+          "2026-03-07 09:00:00",
+          "1",
+          "1",
+          "0"
+        ],
+        [
+          "2026-03-07 12:10:00",
+          "1",
+          "1",
+          "0"
+        ],
+        [
+          "2026-03-07 08:55:00",
+          "1",
+          "1",
+          "0"
+        ],
+        [
+          "2026-03-07 10:55:00",
+          "1",
+          "1",
+          "0"
+        ],
+        [
+          "2026-03-07 11:40:00",
+          "1",
+          "1",
+          "0"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": false,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": true,
+        "having": true,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 2403,
+      "detail": "khác: tác tử 40 dòng, đáp án 44 dòng"
+    },
+    {
+      "id": "q33",
+      "category": "timeseries",
+      "rag_example": false,
+      "question": "Biểu đồ sự kiện web theo ngày trong 7 ngày qua",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  toStartOfDay(bucket) AS ts,\n  SUM(events_web) AS su_kien_web\nFROM soc.v_session_1m\nWHERE\n  bucket BETWEEN '2026-02-28 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  ts\nLIMIT 100",
+      "gold_cols": [
+        "ts",
+        "su_kien_web"
+      ],
+      "gold_row_count": 1,
+      "gold_rows": [
+        [
+          "2026-03-07 00:00:00",
+          "437"
+        ]
+      ],
+      "pred_sql": "SELECT\n  toStartOfDay(timestamp) AS ts,\n  COUNT(*) AS web_events\nFROM soc.soc_unified_events\nWHERE\n  (\n    timestamp BETWEEN '2026-02-28 12:33:00' AND '2026-03-07 12:33:00'\n    AND tenant_id = 'acme'\n  )\n  AND event_category = 'web'\nGROUP BY\n  ts\nLIMIT 100",
+      "pred_cols": [
+        "ts",
+        "web_events"
+      ],
+      "pred_row_count": 1,
+      "pred_rows": [
+        [
+          "2026-03-07 00:00:00",
+          "437"
+        ]
+      ],
+      "ok_exact": true,
+      "parts": {
+        "table": false,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": false,
+        "having": true,
+        "chart_type": false,
+        "intent": true
+      },
+      "ms": 1737,
+      "detail": "trùng khớp (1 dòng)"
+    },
+    {
+      "id": "q34",
+      "category": "timeseries",
+      "rag_example": false,
+      "question": "Số tài khoản khác nhau bị thử theo từng giờ",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  toStartOfHour(bucket) AS ts,\n  MAX(distinct_users) AS so_tai_khoan\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  ts\nLIMIT 100",
+      "gold_cols": [
+        "ts",
+        "so_tai_khoan"
+      ],
+      "gold_row_count": 6,
+      "gold_rows": [
+        [
+          "2026-03-07 08:00:00",
+          "1"
+        ],
+        [
+          "2026-03-07 09:00:00",
+          "3"
+        ],
+        [
+          "2026-03-07 12:00:00",
+          "1"
+        ],
+        [
+          "2026-03-07 10:00:00",
+          "1"
+        ],
+        [
+          "2026-03-07 11:00:00",
+          "1"
+        ],
+        [
+          "2026-03-07 03:00:00",
+          "3"
+        ]
+      ],
+      "pred_sql": "SELECT\n  toStartOfHour(timestamp) AS ts,\n  uniqExact(user_name) AS distinct_users_tried,\n  COUNT(*) AS auth_failures\nFROM soc.soc_unified_events\nWHERE\n  (\n    (\n      timestamp BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n      AND tenant_id = 'acme'\n    )\n    AND event_category = 'authentication'\n  )\n  AND event_outcome = 'failure'\nGROUP BY\n  ts\nORDER BY\n  ts ASC\nLIMIT 100",
+      "pred_cols": [
+        "ts",
+        "distinct_users_tried",
+        "auth_failures"
+      ],
+      "pred_row_count": 2,
+      "pred_rows": [
+        [
+          "2026-03-07 03:00:00",
+          "3",
+          "87"
+        ],
+        [
+          "2026-03-07 09:00:00",
+          "3",
+          "3"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": false,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": false,
+        "having": true,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 4687,
+      "detail": "khác: tác tử 2 dòng, đáp án 6 dòng"
+    },
+    {
+      "id": "q35",
+      "category": "multi_filter",
+      "rag_example": true,
+      "question": "IP nào có trên 20 lần đăng nhập hỏng?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  source_ip AS source_ip,\n  SUM(failures) AS so_lan_hong\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip\nHAVING\n  so_lan_hong > 20.0\nORDER BY\n  so_lan_hong DESC\nLIMIT 100",
+      "gold_cols": [
+        "source_ip",
+        "so_lan_hong"
+      ],
+      "gold_row_count": 1,
+      "gold_rows": [
+        [
+          "203.0.113.45",
+          "87"
+        ]
+      ],
+      "pred_sql": "SELECT\n  source_ip AS source_ip,\n  SUM(failures) AS total_failures,\n  SUM(successes) AS total_successes\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip\nHAVING\n  total_failures > 20.0\nORDER BY\n  total_failures DESC\nLIMIT 100",
+      "pred_cols": [
+        "source_ip",
+        "total_failures",
+        "total_successes"
+      ],
+      "pred_row_count": 1,
+      "pred_rows": [
+        [
+          "203.0.113.45",
+          "87",
+          "1"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": true,
+        "having": true,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 2972,
+      "detail": "khác: tác tử 1 dòng, đáp án 1 dòng"
+    },
+    {
+      "id": "q36",
+      "category": "multi_filter",
+      "rag_example": true,
+      "question": "Máy nào bị dò mật khẩu qua SSH?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  host_name AS host_name,\n  SUM(failures) AS so_lan_hong\nFROM soc.v_auth_1m\nWHERE\n  (\n    bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n    AND tenant_id = 'acme'\n  )\n  AND service = 'ssh'\nGROUP BY\n  host_name\nHAVING\n  so_lan_hong >= 20.0\nORDER BY\n  so_lan_hong DESC\nLIMIT 100",
+      "gold_cols": [
+        "host_name",
+        "so_lan_hong"
+      ],
+      "gold_row_count": 1,
+      "gold_rows": [
+        [
+          "mail",
+          "90"
+        ]
+      ],
+      "pred_sql": "SELECT\n  host_name AS host_name,\n  COUNT(*) AS rows,\n  SUM(failures) AS failures,\n  SUM(successes) AS successes,\n  MAX(distinct_users) AS max_users_tried\nFROM soc.v_auth_1m\nWHERE\n  (\n    bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n    AND tenant_id = 'acme'\n  )\n  AND service = 'ssh'\nGROUP BY\n  host_name\nHAVING\n  rows >= 5.0\nORDER BY\n  failures DESC\nLIMIT 20",
+      "pred_cols": [
+        "host_name",
+        "rows",
+        "failures",
+        "successes",
+        "max_users_tried"
+      ],
+      "pred_row_count": 1,
+      "pred_rows": [
+        [
+          "mail",
+          "46",
+          "90",
+          "41",
+          "3"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": true,
+        "having": true,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 4666,
+      "detail": "khác: tác tử 1 dòng, đáp án 1 dòng"
+    },
+    {
+      "id": "q37",
+      "category": "multi_filter",
+      "rag_example": true,
+      "question": "IP nào quét trên 50 cổng và có tỉ lệ không hồi đáp cao?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  source_ip AS source_ip,\n  SUM(distinct_dst_ports) AS so_cong,\n  SUM(unanswered) AS khong_hoi_dap\nFROM soc.v_scan_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip\nHAVING\n  so_cong >= 50.0\nORDER BY\n  so_cong DESC\nLIMIT 100",
+      "gold_cols": [],
+      "gold_row_count": 0,
+      "gold_rows": [],
+      "pred_sql": "SELECT\n  source_ip AS source_ip,\n  MAX(distinct_dst_ports) AS max_ports_per_min,\n  SUM(unanswered) AS unanswered_total,\n  SUM(event_count) AS events_total,\n  SUM(distinct_dst_hosts) AS dst_hosts_total\nFROM soc.v_scan_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip\nHAVING\n  max_ports_per_min > 50.0\nORDER BY\n  unanswered_total DESC\nLIMIT 20",
+      "pred_cols": [],
+      "pred_row_count": 0,
+      "pred_rows": [],
+      "ok_exact": true,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": true,
+        "having": true,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 5108,
+      "detail": "trùng khớp (0 dòng)"
+    },
+    {
+      "id": "q38",
+      "category": "multi_filter",
+      "rag_example": true,
+      "question": "Các IP đăng nhập hỏng trên máy mail",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  source_ip AS source_ip,\n  SUM(failures) AS so_lan_hong\nFROM soc.v_auth_1m\nWHERE\n  (\n    bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n    AND tenant_id = 'acme'\n  )\n  AND host_name = 'mail'\nGROUP BY\n  source_ip\nORDER BY\n  so_lan_hong DESC\nLIMIT 100",
+      "gold_cols": [
+        "source_ip",
+        "so_lan_hong"
+      ],
+      "gold_row_count": 22,
+      "gold_rows": [
+        [
+          "203.0.113.45",
+          "87"
+        ],
+        [
+          "198.51.100.77",
+          "3"
+        ],
+        [
+          "10.0.0.100",
+          "0"
+        ],
+        [
+          "10.0.0.105",
+          "0"
+        ],
+        [
+          "10.0.0.110",
+          "0"
+        ],
+        [
+          "10.0.0.115",
+          "0"
+        ],
+        [
+          "10.0.0.106",
+          "0"
+        ],
+        [
+          "10.0.0.108",
+          "0"
+        ],
+        [
+          "10.0.0.103",
+          "0"
+        ],
+        [
+          "10.0.0.116",
+          "0"
+        ],
+        [
+          "10.0.0.118",
+          "0"
+        ],
+        [
+          "10.0.0.113",
+          "0"
+        ],
+        [
+          "10.0.0.102",
+          "0"
+        ],
+        [
+          "10.0.0.107",
+          "0"
+        ],
+        [
+          "10.0.0.117",
+          "0"
+        ]
+      ],
+      "pred_sql": "SELECT\n  source_ip AS source_ip,\n  SUM(failures) AS total_failures,\n  COUNT(*) AS so_ban_ghi,\n  SUM(successes) AS total_successes,\n  uniqExact(bucket) AS so_phut\nFROM soc.v_auth_1m\nWHERE\n  (\n    bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n    AND tenant_id = 'acme'\n  )\n  AND host_name = 'mail'\nGROUP BY\n  source_ip\nHAVING\n  so_ban_ghi >= 5.0 AND total_failures > 0.0\nORDER BY\n  total_failures DESC\nLIMIT 50",
+      "pred_cols": [
+        "source_ip",
+        "total_failures",
+        "so_ban_ghi",
+        "total_successes",
+        "so_phut"
+      ],
+      "pred_row_count": 1,
+      "pred_rows": [
+        [
+          "203.0.113.45",
+          "87",
+          "5",
+          "1",
+          "5"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": false,
+        "having": false,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 4877,
+      "detail": "khác: tác tử 1 dòng, đáp án 22 dòng"
+    },
+    {
+      "id": "q39",
+      "category": "multi_filter",
+      "rag_example": false,
+      "question": "Sự kiện từ nguồn sshd_auth có bao nhiêu lần thành công?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  SUM(successes) AS thanh_cong\nFROM soc.v_auth_1m\nWHERE\n  (\n    bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n    AND tenant_id = 'acme'\n  )\n  AND source_system = 'sshd_auth'\nLIMIT 100",
+      "gold_cols": [
+        "thanh_cong"
+      ],
+      "gold_row_count": 1,
+      "gold_rows": [
+        [
+          "41"
+        ]
+      ],
+      "pred_sql": "SELECT\n  source_system AS source_system,\n  SUM(successes) AS successes,\n  SUM(attempts) AS attempts,\n  SUM(failures) AS failures\nFROM soc.v_auth_1m\nWHERE\n  (\n    bucket BETWEEN '2026-02-05 12:33:00' AND '2026-03-07 12:33:00'\n    AND tenant_id = 'acme'\n  )\n  AND source_system = 'sshd_auth'\nGROUP BY\n  source_system\nLIMIT 100",
+      "pred_cols": [
+        "source_system",
+        "successes",
+        "attempts",
+        "failures"
+      ],
+      "pred_row_count": 1,
+      "pred_rows": [
+        [
+          "sshd_auth",
+          "41",
+          "132",
+          "90"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": false,
+        "time_range": false,
+        "time_bucket": true,
+        "filters": true,
+        "having": true,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 3269,
+      "detail": "khác: tác tử 1 dòng, đáp án 1 dòng"
+    },
+    {
+      "id": "q40",
+      "category": "multi_filter",
+      "rag_example": true,
+      "question": "IP nào vừa có sự kiện web vừa có sự kiện đăng nhập?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  source_ip AS source_ip,\n  SUM(events_web) AS su_kien_web,\n  SUM(events_auth) AS su_kien_dang_nhap\nFROM soc.v_session_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip\nHAVING\n  su_kien_web > 0.0 AND su_kien_dang_nhap > 0.0\nORDER BY\n  su_kien_web DESC\nLIMIT 100",
+      "gold_cols": [
+        "source_ip",
+        "su_kien_web",
+        "su_kien_dang_nhap"
+      ],
+      "gold_row_count": 1,
+      "gold_rows": [
+        [
+          "203.0.113.45",
+          "412",
+          "89"
+        ]
+      ],
+      "pred_sql": "SELECT\n  source_ip AS source_ip,\n  SUM(events_web) AS web_events,\n  SUM(events_auth) AS auth_events,\n  SUM(events_total) AS total_events,\n  COUNT(*) AS session_rows\nFROM soc.v_session_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip\nHAVING\n  (\n    web_events > 0.0 AND auth_events > 0.0\n  ) AND session_rows >= 5.0\nORDER BY\n  total_events DESC\nLIMIT 100",
+      "pred_cols": [
+        "source_ip",
+        "web_events",
+        "auth_events",
+        "total_events",
+        "session_rows"
+      ],
+      "pred_row_count": 1,
+      "pred_rows": [
+        [
+          "203.0.113.45",
+          "412",
+          "89",
+          "506",
+          "9"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": true,
+        "having": false,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 3081,
+      "detail": "khác: tác tử 1 dòng, đáp án 1 dòng"
+    },
+    {
+      "id": "q41",
+      "category": "multi_filter",
+      "rag_example": false,
+      "question": "Máy chủ nào có trên 5 tài khoản khác nhau bị thử?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  host_name AS host_name,\n  MAX(distinct_users) AS so_tai_khoan\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  host_name\nHAVING\n  so_tai_khoan > 5.0\nORDER BY\n  so_tai_khoan DESC\nLIMIT 100",
+      "gold_cols": [],
+      "gold_row_count": 0,
+      "gold_rows": [],
+      "pred_sql": "SELECT\n  host_name AS host_name,\n  uniqExact(user_name) AS distinct_users,\n  COUNT(*) AS auth_failures\nFROM soc.soc_unified_events\nWHERE\n  (\n    (\n      timestamp BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n      AND tenant_id = 'acme'\n    )\n    AND event_category = 'authentication'\n  )\n  AND event_outcome = 'failure'\nGROUP BY\n  host_name\nHAVING\n  distinct_users > 5.0 AND COUNT(*) >= 5\nORDER BY\n  distinct_users DESC\nLIMIT 100",
+      "pred_cols": [
+        "host_name",
+        "distinct_users",
+        "auth_failures"
+      ],
+      "pred_row_count": 1,
+      "pred_rows": [
+        [
+          "mail",
+          "6",
+          "90"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": false,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": false,
+        "having": true,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 5555,
+      "detail": "khác: tác tử 1 dòng, đáp án 0 dòng"
+    },
+    {
+      "id": "q42",
+      "category": "multi_filter",
+      "rag_example": false,
+      "question": "IP nào có ít nhất 100 request nhưng gửi dưới 500 byte?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  source_ip AS source_ip,\n  SUM(event_count) AS so_request,\n  AVG(avg_src_bytes) AS byte_trung_binh\nFROM soc.v_scan_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip\nHAVING\n  so_request >= 100.0\nORDER BY\n  so_request DESC\nLIMIT 100",
+      "gold_cols": [
+        "source_ip",
+        "so_request",
+        "byte_trung_binh"
+      ],
+      "gold_row_count": 1,
+      "gold_rows": [
+        [
+          "203.0.113.45",
+          "417",
+          "14.6"
+        ]
+      ],
+      "pred_sql": "SELECT\n  source_ip AS source_ip,\n  SUM(event_count) AS requests,\n  SUM(total_src_bytes) AS bytes_sent,\n  COUNT(*) AS bucket_rows\nFROM soc.v_scan_1m\nWHERE\n  (\n    bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n    AND tenant_id = 'acme'\n  )\n  AND source_ip <> ''\nGROUP BY\n  source_ip\nHAVING\n  (\n    requests >= 100.0 AND bytes_sent < 500.0\n  ) AND bucket_rows >= 5.0\nORDER BY\n  bytes_sent ASC\nLIMIT 100",
+      "pred_cols": [],
+      "pred_row_count": 0,
+      "pred_rows": [],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": false,
+        "having": false,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 6515,
+      "detail": "khác: tác tử 0 dòng, đáp án 1 dòng"
+    },
+    {
+      "id": "q43",
+      "category": "time_variant",
+      "rag_example": false,
+      "question": "Đăng nhập hỏng trong 1 giờ qua",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  SUM(failures) AS so_lan_hong\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-07 11:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nLIMIT 100",
+      "gold_cols": [
+        "so_lan_hong"
+      ],
+      "gold_row_count": 1,
+      "gold_rows": [
+        [
+          "0"
+        ]
+      ],
+      "pred_sql": "SELECT\n  source_ip AS source_ip,\n  SUM(failures) AS failures,\n  COUNT(*) AS n_rows\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-07 11:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip\nHAVING\n  n_rows >= 5.0\nORDER BY\n  failures DESC\nLIMIT 100",
+      "pred_cols": [],
+      "pred_row_count": 0,
+      "pred_rows": [],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": false,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": true,
+        "having": false,
+        "chart_type": true,
+        "intent": false
+      },
+      "ms": 2514,
+      "detail": "khác: tác tử 0 dòng, đáp án 1 dòng"
+    },
+    {
+      "id": "q44",
+      "category": "time_variant",
+      "rag_example": false,
+      "question": "Đăng nhập hỏng trong 15 phút gần đây",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  SUM(failures) AS so_lan_hong\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-07 12:18:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nLIMIT 100",
+      "gold_cols": [
+        "so_lan_hong"
+      ],
+      "gold_row_count": 1,
+      "gold_rows": [
+        [
+          "0"
+        ]
+      ],
+      "pred_sql": "SELECT\n  source_ip AS source_ip,\n  host_name AS host_name,\n  SUM(failures) AS failures,\n  SUM(successes) AS successes,\n  SUM(attempts) AS attempts,\n  COUNT(*) AS row_count\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-07 12:18:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip,\n  host_name\nHAVING\n  failures >= 1.0 AND row_count >= 5.0\nORDER BY\n  failures DESC\nLIMIT 50",
+      "pred_cols": [],
+      "pred_row_count": 0,
+      "pred_rows": [],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": false,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": true,
+        "having": false,
+        "chart_type": true,
+        "intent": false
+      },
+      "ms": 3470,
+      "detail": "khác: tác tử 0 dòng, đáp án 1 dòng"
+    },
+    {
+      "id": "q45",
+      "category": "time_variant",
+      "rag_example": false,
+      "question": "Thống kê đăng nhập trong 3 ngày qua",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  SUM(attempts) AS so_lan_thu,\n  SUM(failures) AS so_lan_hong\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-04 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nLIMIT 100",
+      "gold_cols": [
+        "so_lan_thu",
+        "so_lan_hong"
+      ],
+      "gold_row_count": 1,
+      "gold_rows": [
+        [
+          "132",
+          "90"
+        ]
+      ],
+      "pred_sql": "SELECT\n  toStartOfHour(bucket) AS ts,\n  SUM(attempts) AS attempts,\n  SUM(successes) AS successes,\n  SUM(failures) AS failures\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-04 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  ts\nLIMIT 100",
+      "pred_cols": [
+        "ts",
+        "attempts",
+        "successes",
+        "failures"
+      ],
+      "pred_row_count": 6,
+      "pred_rows": [
+        [
+          "2026-03-07 08:00:00",
+          "9",
+          "9",
+          "0"
+        ],
+        [
+          "2026-03-07 09:00:00",
+          "12",
+          "9",
+          "3"
+        ],
+        [
+          "2026-03-07 12:00:00",
+          "5",
+          "5",
+          "0"
+        ],
+        [
+          "2026-03-07 10:00:00",
+          "8",
+          "8",
+          "0"
+        ],
+        [
+          "2026-03-07 11:00:00",
+          "9",
+          "9",
+          "0"
+        ],
+        [
+          "2026-03-07 03:00:00",
+          "89",
+          "1",
+          "87"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": false,
+        "filters": true,
+        "having": true,
+        "chart_type": false,
+        "intent": false
+      },
+      "ms": 3800,
+      "detail": "khác: tác tử 6 dòng, đáp án 1 dòng"
+    },
+    {
+      "id": "q46",
+      "category": "time_variant",
+      "rag_example": false,
+      "question": "Sự kiện trong 30 ngày qua theo từng ngày",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  toStartOfDay(bucket) AS ts,\n  SUM(events_total) AS so_su_kien\nFROM soc.v_session_1m\nWHERE\n  bucket BETWEEN '2026-02-05 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  ts\nLIMIT 100",
+      "gold_cols": [
+        "ts",
+        "so_su_kien"
+      ],
+      "gold_row_count": 1,
+      "gold_rows": [
+        [
+          "2026-03-07 00:00:00",
+          "575"
+        ]
+      ],
+      "pred_sql": "SELECT\n  toStartOfDay(timestamp) AS ts,\n  COUNT(*) AS event_count\nFROM soc.soc_unified_events\nWHERE\n  timestamp BETWEEN '2026-02-05 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  ts\nLIMIT 60",
+      "pred_cols": [
+        "ts",
+        "event_count"
+      ],
+      "pred_row_count": 1,
+      "pred_rows": [
+        [
+          "2026-03-07 00:00:00",
+          "576"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": false,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": true,
+        "having": true,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 1815,
+      "detail": "khác: tác tử 1 dòng, đáp án 1 dòng"
+    },
+    {
+      "id": "q47",
+      "category": "time_variant",
+      "rag_example": true,
+      "question": "Đêm qua có IP nào đăng nhập hỏng nhiều không?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  source_ip AS source_ip,\n  SUM(failures) AS so_lan_hong\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-07 00:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip\nORDER BY\n  so_lan_hong DESC\nLIMIT 100",
+      "gold_cols": [
+        "source_ip",
+        "so_lan_hong"
+      ],
+      "gold_row_count": 22,
+      "gold_rows": [
+        [
+          "203.0.113.45",
+          "87"
+        ],
+        [
+          "198.51.100.77",
+          "3"
+        ],
+        [
+          "10.0.0.100",
+          "0"
+        ],
+        [
+          "10.0.0.105",
+          "0"
+        ],
+        [
+          "10.0.0.110",
+          "0"
+        ],
+        [
+          "10.0.0.115",
+          "0"
+        ],
+        [
+          "10.0.0.106",
+          "0"
+        ],
+        [
+          "10.0.0.108",
+          "0"
+        ],
+        [
+          "10.0.0.103",
+          "0"
+        ],
+        [
+          "10.0.0.116",
+          "0"
+        ],
+        [
+          "10.0.0.118",
+          "0"
+        ],
+        [
+          "10.0.0.113",
+          "0"
+        ],
+        [
+          "10.0.0.102",
+          "0"
+        ],
+        [
+          "10.0.0.107",
+          "0"
+        ],
+        [
+          "10.0.0.117",
+          "0"
+        ]
+      ],
+      "pred_sql": "SELECT\n  source_ip AS source_ip,\n  SUM(failures) AS fail_count,\n  SUM(successes) AS success_count,\n  SUM(attempts) AS attempt_count\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip\nHAVING\n  fail_count >= 5.0\nORDER BY\n  fail_count DESC\nLIMIT 20",
+      "pred_cols": [
+        "source_ip",
+        "fail_count",
+        "success_count",
+        "attempt_count"
+      ],
+      "pred_row_count": 1,
+      "pred_rows": [
+        [
+          "203.0.113.45",
+          "87",
+          "1",
+          "89"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": false,
+        "time_bucket": true,
+        "filters": true,
+        "having": false,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 3027,
+      "detail": "khác: tác tử 1 dòng, đáp án 22 dòng"
+    },
+    {
+      "id": "q48",
+      "category": "time_variant",
+      "rag_example": false,
+      "question": "Tuần này có bao nhiêu lần quét cổng?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  SUM(distinct_dst_ports) AS so_cong\nFROM soc.v_scan_1m\nWHERE\n  bucket BETWEEN '2026-02-28 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nLIMIT 100",
+      "gold_cols": [
+        "so_cong"
+      ],
+      "gold_row_count": 1,
+      "gold_rows": [
+        [
+          "6"
+        ]
+      ],
+      "pred_sql": "SELECT\n  toStartOfDay(bucket) AS ts,\n  countIf(unanswered > 0) AS scan_minutes,\n  SUM(unanswered) AS unanswered_total,\n  MAX(distinct_dst_ports) AS max_distinct_dst_ports\nFROM soc.v_scan_1m\nWHERE\n  bucket BETWEEN '2026-02-28 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  ts\nLIMIT 100",
+      "pred_cols": [
+        "ts",
+        "scan_minutes",
+        "unanswered_total",
+        "max_distinct_dst_ports"
+      ],
+      "pred_row_count": 1,
+      "pred_rows": [
+        [
+          "2026-03-07 00:00:00",
+          "1",
+          "4",
+          "5"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": false,
+        "filters": true,
+        "having": true,
+        "chart_type": true,
+        "intent": false
+      },
+      "ms": 4833,
+      "detail": "khác: tác tử 1 dòng, đáp án 1 dòng"
+    },
+    {
+      "id": "q49",
+      "category": "time_variant",
+      "rag_example": false,
+      "question": "Hai giờ vừa rồi có gì bất thường về đăng nhập không?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  source_ip AS source_ip,\n  SUM(failures) AS so_lan_hong,\n  SUM(successes) AS so_lan_thanh_cong\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-07 10:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip\nORDER BY\n  so_lan_hong DESC\nLIMIT 100",
+      "gold_cols": [
+        "source_ip",
+        "so_lan_hong",
+        "so_lan_thanh_cong"
+      ],
+      "gold_row_count": 18,
+      "gold_rows": [
+        [
+          "10.0.0.105",
+          "0",
+          "1"
+        ],
+        [
+          "10.0.0.110",
+          "0",
+          "1"
+        ],
+        [
+          "10.0.0.115",
+          "0",
+          "1"
+        ],
+        [
+          "10.0.0.106",
+          "0",
+          "1"
+        ],
+        [
+          "10.0.0.108",
+          "0",
+          "1"
+        ],
+        [
+          "10.0.0.103",
+          "0",
+          "1"
+        ],
+        [
+          "10.0.0.116",
+          "0",
+          "1"
+        ],
+        [
+          "10.0.0.118",
+          "0",
+          "1"
+        ],
+        [
+          "10.0.0.113",
+          "0",
+          "1"
+        ],
+        [
+          "10.0.0.107",
+          "0",
+          "1"
+        ],
+        [
+          "10.0.0.102",
+          "0",
+          "1"
+        ],
+        [
+          "10.0.0.109",
+          "0",
+          "1"
+        ],
+        [
+          "10.0.0.117",
+          "0",
+          "1"
+        ],
+        [
+          "10.0.0.112",
+          "0",
+          "1"
+        ],
+        [
+          "10.0.0.119",
+          "0",
+          "1"
+        ]
+      ],
+      "pred_sql": "SELECT\n  source_ip AS source_ip,\n  host_name AS host_name,\n  COUNT(*) AS phut_co_su_kien,\n  SUM(failures) AS failures,\n  SUM(successes) AS successes,\n  MAX(distinct_users) AS distinct_users,\n  SUM(unknown_user_failures) AS unknown_user_failures\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-07 10:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip,\n  host_name\nHAVING\n  phut_co_su_kien >= 5.0 AND failures >= 5.0\nORDER BY\n  failures DESC\nLIMIT 50",
+      "pred_cols": [],
+      "pred_row_count": 0,
+      "pred_rows": [],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": false,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": true,
+        "having": false,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 4406,
+      "detail": "khác: tác tử 0 dòng, đáp án 18 dòng"
+    },
+    {
+      "id": "q50",
+      "category": "time_variant",
+      "rag_example": false,
+      "question": "So sánh sự kiện web và mạng trong 6 giờ qua",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  SUM(events_web) AS su_kien_web,\n  SUM(events_network) AS su_kien_mang\nFROM soc.v_session_1m\nWHERE\n  bucket BETWEEN '2026-03-07 06:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nLIMIT 100",
+      "gold_cols": [
+        "su_kien_web",
+        "su_kien_mang"
+      ],
+      "gold_row_count": 1,
+      "gold_rows": [
+        [
+          "25",
+          "0"
+        ]
+      ],
+      "pred_sql": "SELECT\n  toStartOfHour(timestamp) AS ts,\n  event_category AS event_category,\n  COUNT(*) AS event_count,\n  uniqExact(source_ip) AS distinct_source_ips\nFROM soc.soc_unified_events\nWHERE\n  (\n    timestamp BETWEEN '2026-03-07 06:33:00' AND '2026-03-07 12:33:00'\n    AND tenant_id = 'acme'\n  )\n  AND event_category IN ('web', 'network')\nGROUP BY\n  ts,\n  event_category\nLIMIT 200",
+      "pred_cols": [
+        "ts",
+        "event_category",
+        "event_count",
+        "distinct_source_ips"
+      ],
+      "pred_row_count": 2,
+      "pred_rows": [
+        [
+          "2026-03-07 10:00:00",
+          "web",
+          "14",
+          "10"
+        ],
+        [
+          "2026-03-07 11:00:00",
+          "web",
+          "11",
+          "10"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": false,
+        "metrics": false,
+        "dimensions": false,
+        "time_range": true,
+        "time_bucket": false,
+        "filters": false,
+        "having": true,
+        "chart_type": false,
+        "intent": false
+      },
+      "ms": 3250,
+      "detail": "khác: tác tử 2 dòng, đáp án 1 dòng"
+    },
+    {
+      "id": "q51",
+      "category": "vietnamese",
+      "rag_example": true,
+      "question": "Cho tôi xem thằng IP nào phá nhiều nhất đêm qua",
+      "status": "clarify",
+      "error": "",
+      "gold_sql": "SELECT\n  source_ip AS source_ip,\n  SUM(failures) AS so_lan_hong\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-07 00:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip\nORDER BY\n  so_lan_hong DESC\nLIMIT 10",
+      "gold_cols": [
+        "source_ip",
+        "so_lan_hong"
+      ],
+      "gold_row_count": 10,
+      "gold_rows": [
+        [
+          "203.0.113.45",
+          "87"
+        ],
+        [
+          "198.51.100.77",
+          "3"
+        ],
+        [
+          "10.0.0.107",
+          "0"
+        ],
+        [
+          "10.0.0.114",
+          "0"
+        ],
+        [
+          "10.0.0.109",
+          "0"
+        ],
+        [
+          "10.0.0.117",
+          "0"
+        ],
+        [
+          "10.0.0.112",
+          "0"
+        ],
+        [
+          "10.0.0.102",
+          "0"
+        ],
+        [
+          "10.0.0.119",
+          "0"
+        ],
+        [
+          "10.0.0.111",
+          "0"
+        ]
+      ],
+      "pred_sql": "",
+      "pred_cols": [],
+      "pred_row_count": 0,
+      "pred_rows": [],
+      "ok_exact": false,
+      "parts": {},
+      "ms": 4625
+    },
+    {
+      "id": "q52",
+      "category": "vietnamese",
+      "rag_example": false,
+      "question": "Có ai cố đăng nhập vào máy chủ mail không?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  source_ip AS source_ip,\n  SUM(attempts) AS so_lan_thu,\n  SUM(failures) AS so_lan_hong\nFROM soc.v_auth_1m\nWHERE\n  (\n    bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n    AND tenant_id = 'acme'\n  )\n  AND host_name = 'mail'\nGROUP BY\n  source_ip\nORDER BY\n  so_lan_thu DESC\nLIMIT 100",
+      "gold_cols": [
+        "source_ip",
+        "so_lan_thu",
+        "so_lan_hong"
+      ],
+      "gold_row_count": 22,
+      "gold_rows": [
+        [
+          "203.0.113.45",
+          "89",
+          "87"
+        ],
+        [
+          "198.51.100.77",
+          "3",
+          "3"
+        ],
+        [
+          "10.0.0.100",
+          "2",
+          "0"
+        ],
+        [
+          "10.0.0.105",
+          "2",
+          "0"
+        ],
+        [
+          "10.0.0.110",
+          "2",
+          "0"
+        ],
+        [
+          "10.0.0.115",
+          "2",
+          "0"
+        ],
+        [
+          "10.0.0.106",
+          "2",
+          "0"
+        ],
+        [
+          "10.0.0.108",
+          "2",
+          "0"
+        ],
+        [
+          "10.0.0.103",
+          "2",
+          "0"
+        ],
+        [
+          "10.0.0.116",
+          "2",
+          "0"
+        ],
+        [
+          "10.0.0.118",
+          "2",
+          "0"
+        ],
+        [
+          "10.0.0.113",
+          "2",
+          "0"
+        ],
+        [
+          "10.0.0.102",
+          "2",
+          "0"
+        ],
+        [
+          "10.0.0.107",
+          "2",
+          "0"
+        ],
+        [
+          "10.0.0.117",
+          "2",
+          "0"
+        ]
+      ],
+      "pred_sql": "SELECT\n  source_ip AS source_ip,\n  SUM(failures) AS so_lan_that_bai,\n  SUM(attempts) AS tong_lan_thu,\n  SUM(successes) AS so_lan_thanh_cong,\n  MAX(distinct_users) AS so_tai_khoan_bi_thu,\n  COUNT(*) AS so_ban_ghi\nFROM soc.v_auth_1m\nWHERE\n  (\n    bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n    AND tenant_id = 'acme'\n  )\n  AND host_name = 'mail'\nGROUP BY\n  source_ip\nHAVING\n  so_ban_ghi >= 5.0 AND so_lan_that_bai > 0.0\nORDER BY\n  so_lan_that_bai DESC\nLIMIT 20",
+      "pred_cols": [
+        "source_ip",
+        "so_lan_that_bai",
+        "tong_lan_thu",
+        "so_lan_thanh_cong",
+        "so_tai_khoan_bi_thu",
+        "so_ban_ghi"
+      ],
+      "pred_row_count": 1,
+      "pred_rows": [
+        [
+          "203.0.113.45",
+          "87",
+          "89",
+          "1",
+          "3",
+          "5"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": false,
+        "having": false,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 3609,
+      "detail": "khác: tác tử 1 dòng, đáp án 22 dòng"
+    },
+    {
+      "id": "q53",
+      "category": "vietnamese",
+      "rag_example": true,
+      "question": "Máy nào đang bị dò mật khẩu vậy?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  host_name AS host_name,\n  SUM(failures) AS so_lan_hong\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  host_name\nHAVING\n  so_lan_hong >= 20.0\nORDER BY\n  so_lan_hong DESC\nLIMIT 100",
+      "gold_cols": [
+        "host_name",
+        "so_lan_hong"
+      ],
+      "gold_row_count": 1,
+      "gold_rows": [
+        [
+          "mail",
+          "90"
+        ]
+      ],
+      "pred_sql": "SELECT\n  host_name AS host_name,\n  COUNT(*) AS n_phut,\n  SUM(failures) AS failures,\n  SUM(successes) AS successes,\n  MAX(distinct_users) AS max_users_tried\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  host_name\nHAVING\n  (\n    n_phut >= 5.0 AND failures >= 5.0\n  ) AND failures > 0.0\nORDER BY\n  failures DESC\nLIMIT 50",
+      "pred_cols": [
+        "host_name",
+        "n_phut",
+        "failures",
+        "successes",
+        "max_users_tried"
+      ],
+      "pred_row_count": 1,
+      "pred_rows": [
+        [
+          "mail",
+          "46",
+          "90",
+          "41",
+          "3"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": false,
+        "having": false,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 4257,
+      "detail": "khác: tác tử 1 dòng, đáp án 1 dòng"
+    },
+    {
+      "id": "q54",
+      "category": "vietnamese",
+      "rag_example": false,
+      "question": "Thống kê giúp tôi số lần login fail theo tiếng",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  toStartOfHour(bucket) AS ts,\n  SUM(failures) AS so_lan_hong\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  ts\nLIMIT 100",
+      "gold_cols": [
+        "ts",
+        "so_lan_hong"
+      ],
+      "gold_row_count": 6,
+      "gold_rows": [
+        [
+          "2026-03-07 08:00:00",
+          "0"
+        ],
+        [
+          "2026-03-07 09:00:00",
+          "3"
+        ],
+        [
+          "2026-03-07 12:00:00",
+          "0"
+        ],
+        [
+          "2026-03-07 10:00:00",
+          "0"
+        ],
+        [
+          "2026-03-07 11:00:00",
+          "0"
+        ],
+        [
+          "2026-03-07 03:00:00",
+          "87"
+        ]
+      ],
+      "pred_sql": "SELECT\n  toStartOfHour(bucket) AS ts,\n  SUM(failures) AS auth_failures,\n  SUM(attempts) AS auth_attempts\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  ts\nORDER BY\n  ts ASC\nLIMIT 100",
+      "pred_cols": [
+        "ts",
+        "auth_failures",
+        "auth_attempts"
+      ],
+      "pred_row_count": 6,
+      "pred_rows": [
+        [
+          "2026-03-07 03:00:00",
+          "87",
+          "89"
+        ],
+        [
+          "2026-03-07 08:00:00",
+          "0",
+          "9"
+        ],
+        [
+          "2026-03-07 09:00:00",
+          "3",
+          "12"
+        ],
+        [
+          "2026-03-07 10:00:00",
+          "0",
+          "8"
+        ],
+        [
+          "2026-03-07 11:00:00",
+          "0",
+          "9"
+        ],
+        [
+          "2026-03-07 12:00:00",
+          "0",
+          "5"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": true,
+        "having": true,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 2432,
+      "detail": "khác: tác tử 6 dòng, đáp án 6 dòng"
+    },
+    {
+      "id": "q55",
+      "category": "vietnamese",
+      "rag_example": true,
+      "question": "Ai vào được hệ thống sau khi thử sai nhiều lần?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  source_ip AS source_ip,\n  host_name AS host_name,\n  SUM(failures) AS so_lan_hong,\n  SUM(successes) AS so_lan_thanh_cong\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip,\n  host_name\nHAVING\n  so_lan_hong >= 10.0 AND so_lan_thanh_cong > 0.0\nORDER BY\n  so_lan_hong DESC\nLIMIT 100",
+      "gold_cols": [
+        "source_ip",
+        "host_name",
+        "so_lan_hong",
+        "so_lan_thanh_cong"
+      ],
+      "gold_row_count": 1,
+      "gold_rows": [
+        [
+          "203.0.113.45",
+          "mail",
+          "87",
+          "1"
+        ]
+      ],
+      "pred_sql": "SELECT\n  source_ip AS source_ip,\n  host_name AS host_name,\n  SUM(failures) AS failures,\n  SUM(successes) AS successes,\n  COUNT(*) AS event_rows\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip,\n  host_name\nHAVING\n  (\n    failures >= 5.0 AND successes >= 1.0\n  ) AND event_rows >= 5.0\nORDER BY\n  successes DESC\nLIMIT 50",
+      "pred_cols": [
+        "source_ip",
+        "host_name",
+        "failures",
+        "successes",
+        "event_rows"
+      ],
+      "pred_row_count": 1,
+      "pred_rows": [
+        [
+          "203.0.113.45",
+          "mail",
+          "87",
+          "1",
+          "5"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": true,
+        "having": false,
+        "chart_type": false,
+        "intent": true
+      },
+      "ms": 3280,
+      "detail": "khác: tác tử 1 dòng, đáp án 1 dòng"
+    },
+    {
+      "id": "q56",
+      "category": "vietnamese",
+      "rag_example": false,
+      "question": "Có con nào quét cổng lung tung không?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  source_ip AS source_ip,\n  SUM(distinct_dst_ports) AS so_cong\nFROM soc.v_scan_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip\nHAVING\n  so_cong >= 50.0\nORDER BY\n  so_cong DESC\nLIMIT 100",
+      "gold_cols": [],
+      "gold_row_count": 0,
+      "gold_rows": [],
+      "pred_sql": "SELECT\n  source_ip AS source_ip,\n  SUM(distinct_dst_ports) AS dst_ports,\n  SUM(distinct_dst_hosts) AS dst_hosts,\n  SUM(unanswered) AS unanswered,\n  SUM(event_count) AS events\nFROM soc.v_scan_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip\nHAVING\n  dst_ports >= 10.0 AND dst_ports >= 1.0\nORDER BY\n  dst_ports DESC\nLIMIT 50",
+      "pred_cols": [],
+      "pred_row_count": 0,
+      "pred_rows": [],
+      "ok_exact": true,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": false,
+        "having": true,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 2354,
+      "detail": "trùng khớp (0 dòng)"
+    },
+    {
+      "id": "q57",
+      "category": "vietnamese",
+      "rag_example": false,
+      "question": "Xem thử traffic web mấy hôm nay thế nào",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  toStartOfDay(bucket) AS ts,\n  SUM(events_web) AS su_kien_web\nFROM soc.v_session_1m\nWHERE\n  bucket BETWEEN '2026-02-28 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  ts\nLIMIT 100",
+      "gold_cols": [
+        "ts",
+        "su_kien_web"
+      ],
+      "gold_row_count": 1,
+      "gold_rows": [
+        [
+          "2026-03-07 00:00:00",
+          "437"
+        ]
+      ],
+      "pred_sql": "SELECT\n  toStartOfInterval(bucket, INTERVAL 6 HOUR) AS ts,\n  SUM(events_web) AS web_events,\n  SUM(events_total) AS total_events\nFROM soc.v_session_1m\nWHERE\n  bucket BETWEEN '2026-02-28 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  ts\nHAVING\n  web_events > 0.0\nORDER BY\n  ts ASC\nLIMIT 500",
+      "pred_cols": [
+        "ts",
+        "web_events",
+        "total_events"
+      ],
+      "pred_row_count": 2,
+      "pred_rows": [
+        [
+          "2026-03-07 00:00:00",
+          "412",
+          "507"
+        ],
+        [
+          "2026-03-07 06:00:00",
+          "25",
+          "63"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": true,
+        "time_bucket": false,
+        "filters": true,
+        "having": false,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 3220,
+      "detail": "khác: tác tử 2 dòng, đáp án 1 dòng"
+    },
+    {
+      "id": "q58",
+      "category": "vietnamese",
+      "rag_example": true,
+      "question": "Thằng 203.0.113.45 nó làm gì trên hệ thống?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  host_name AS host_name,\n  SUM(events_web) AS su_kien_web,\n  SUM(events_auth) AS su_kien_dang_nhap,\n  SUM(auth_failures) AS dang_nhap_hong\nFROM soc.v_session_1m\nWHERE\n  (\n    bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n    AND tenant_id = 'acme'\n  )\n  AND source_ip = '203.0.113.45'\nGROUP BY\n  host_name\nORDER BY\n  su_kien_dang_nhap DESC\nLIMIT 100",
+      "gold_cols": [
+        "host_name",
+        "su_kien_web",
+        "su_kien_dang_nhap",
+        "dang_nhap_hong"
+      ],
+      "gold_row_count": 3,
+      "gold_rows": [
+        [
+          "mail",
+          "0",
+          "89",
+          "87"
+        ],
+        [
+          "",
+          "412",
+          "0",
+          "0"
+        ],
+        [
+          "fw-edge-01",
+          "0",
+          "0",
+          "0"
+        ]
+      ],
+      "pred_sql": "SELECT\n  host_name AS host_name,\n  SUM(events_total) AS events_total,\n  SUM(auth_failures) AS auth_failures,\n  SUM(auth_successes) AS auth_successes,\n  SUM(distinct_dst_ports) AS distinct_dst_ports,\n  SUM(distinct_users) AS distinct_users\nFROM soc.v_session_1m\nWHERE\n  (\n    bucket BETWEEN '2026-02-28 12:33:00' AND '2026-03-07 12:33:00'\n    AND tenant_id = 'acme'\n  )\n  AND source_ip = '203.0.113.45'\nGROUP BY\n  host_name\nHAVING\n  events_total >= 5.0\nORDER BY\n  events_total DESC\nLIMIT 50",
+      "pred_cols": [
+        "host_name",
+        "events_total",
+        "auth_failures",
+        "auth_successes",
+        "distinct_dst_ports",
+        "distinct_users"
+      ],
+      "pred_row_count": 3,
+      "pred_rows": [
+        [
+          "",
+          "412",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        [
+          "mail",
+          "89",
+          "87",
+          "1",
+          "0",
+          "6"
+        ],
+        [
+          "fw-edge-01",
+          "5",
+          "0",
+          "0",
+          "5",
+          "0"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": true,
+        "metrics": false,
+        "dimensions": true,
+        "time_range": false,
+        "time_bucket": true,
+        "filters": true,
+        "having": false,
+        "chart_type": true,
+        "intent": false
+      },
+      "ms": 4128,
+      "detail": "khác: tác tử 3 dòng, đáp án 3 dòng"
+    },
+    {
+      "id": "q59",
+      "category": "vietnamese",
+      "rag_example": false,
+      "question": "Tài khoản nào bị nhắm tới nhiều nhất?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  host_name AS host_name,\n  MAX(distinct_users) AS so_tai_khoan,\n  SUM(failures) AS so_lan_hong\nFROM soc.v_auth_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  host_name\nORDER BY\n  so_lan_hong DESC\nLIMIT 100",
+      "gold_cols": [
+        "host_name",
+        "so_tai_khoan",
+        "so_lan_hong"
+      ],
+      "gold_row_count": 1,
+      "gold_rows": [
+        [
+          "mail",
+          "3",
+          "90"
+        ]
+      ],
+      "pred_sql": "SELECT\n  user_name AS user_name,\n  COUNT(*) AS failed_attempts,\n  uniqExact(source_ip) AS distinct_source_ips\nFROM soc.soc_unified_events\nWHERE\n  (\n    (\n      timestamp BETWEEN '2026-02-28 12:33:00' AND '2026-03-07 12:33:00'\n      AND tenant_id = 'acme'\n    )\n    AND event_category = 'authentication'\n  )\n  AND event_outcome = 'failure'\nGROUP BY\n  user_name\nHAVING\n  failed_attempts >= 5.0 AND COUNT(*) >= 5\nORDER BY\n  failed_attempts DESC\nLIMIT 20",
+      "pred_cols": [
+        "user_name",
+        "failed_attempts",
+        "distinct_source_ips"
+      ],
+      "pred_row_count": 1,
+      "pred_rows": [
+        [
+          "jhall",
+          "85",
+          "1"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": false,
+        "metrics": false,
+        "dimensions": false,
+        "time_range": false,
+        "time_bucket": true,
+        "filters": false,
+        "having": false,
+        "chart_type": true,
+        "intent": true
+      },
+      "ms": 2684,
+      "detail": "khác: tác tử 1 dòng, đáp án 1 dòng"
+    },
+    {
+      "id": "q60",
+      "category": "vietnamese",
+      "rag_example": true,
+      "question": "Tình hình an ninh 24h qua ra sao?",
+      "status": "ready",
+      "error": "",
+      "gold_sql": "SELECT\n  source_ip AS source_ip,\n  SUM(events_total) AS tong_su_kien,\n  SUM(auth_failures) AS dang_nhap_hong,\n  SUM(auth_successes) AS dang_nhap_thanh_cong\nFROM soc.v_session_1m\nWHERE\n  bucket BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  source_ip\nORDER BY\n  dang_nhap_hong DESC\nLIMIT 20",
+      "gold_cols": [
+        "source_ip",
+        "tong_su_kien",
+        "dang_nhap_hong",
+        "dang_nhap_thanh_cong"
+      ],
+      "gold_row_count": 20,
+      "gold_rows": [
+        [
+          "203.0.113.45",
+          "506",
+          "87",
+          "1"
+        ],
+        [
+          "198.51.100.77",
+          "3",
+          "3",
+          "0"
+        ],
+        [
+          "10.0.0.114",
+          "2",
+          "0",
+          "2"
+        ],
+        [
+          "10.0.0.58",
+          "2",
+          "0",
+          "0"
+        ],
+        [
+          "10.0.0.111",
+          "2",
+          "0",
+          "2"
+        ],
+        [
+          "10.0.0.59",
+          "2",
+          "0",
+          "0"
+        ],
+        [
+          "10.0.0.104",
+          "2",
+          "0",
+          "2"
+        ],
+        [
+          "10.0.0.101",
+          "2",
+          "0",
+          "2"
+        ],
+        [
+          "10.0.0.119",
+          "2",
+          "0",
+          "2"
+        ],
+        [
+          "10.0.0.112",
+          "2",
+          "0",
+          "2"
+        ],
+        [
+          "10.0.0.117",
+          "2",
+          "0",
+          "2"
+        ],
+        [
+          "10.0.0.109",
+          "2",
+          "0",
+          "2"
+        ],
+        [
+          "10.0.0.102",
+          "2",
+          "0",
+          "2"
+        ],
+        [
+          "10.0.0.100",
+          "2",
+          "0",
+          "2"
+        ],
+        [
+          "10.0.0.113",
+          "2",
+          "0",
+          "2"
+        ]
+      ],
+      "pred_sql": "SELECT\n  event_category AS event_category,\n  event_outcome AS event_outcome,\n  source_system AS source_system,\n  COUNT(*) AS event_count,\n  countIf(event_outcome = 'failure') AS failure_count\nFROM soc.soc_unified_events\nWHERE\n  timestamp BETWEEN '2026-03-06 12:33:00' AND '2026-03-07 12:33:00'\n  AND tenant_id = 'acme'\nGROUP BY\n  event_category,\n  event_outcome,\n  source_system\nORDER BY\n  event_count DESC\nLIMIT 200",
+      "pred_cols": [
+        "event_category",
+        "event_outcome",
+        "source_system",
+        "event_count",
+        "failure_count"
+      ],
+      "pred_row_count": 7,
+      "pred_rows": [
+        [
+          "web",
+          "failure",
+          "apache_access",
+          "389",
+          "389"
+        ],
+        [
+          "authentication",
+          "failure",
+          "sshd_auth",
+          "90",
+          "90"
+        ],
+        [
+          "web",
+          "success",
+          "apache_access",
+          "48",
+          "0"
+        ],
+        [
+          "authentication",
+          "success",
+          "sshd_auth",
+          "41",
+          "0"
+        ],
+        [
+          "network",
+          "failure",
+          "pfsense_fw",
+          "4",
+          "4"
+        ],
+        [
+          "network",
+          "success",
+          "pfsense_fw",
+          "2",
+          "0"
+        ],
+        [
+          "authentication",
+          "",
+          "sshd_auth",
+          "2",
+          "0"
+        ]
+      ],
+      "ok_exact": false,
+      "parts": {
+        "table": false,
+        "metrics": false,
+        "dimensions": false,
+        "time_range": true,
+        "time_bucket": true,
+        "filters": true,
+        "having": true,
+        "chart_type": false,
+        "intent": false
+      },
+      "ms": 3781,
+      "detail": "khác: tác tử 7 dòng, đáp án 20 dòng"
+    }
+  ]
+}

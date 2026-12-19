@@ -9,7 +9,10 @@ node_modules/
 *.xlsx
 !*sample*.csv
 !*sample*.parquet
+!evidence/scenario-runs/e2e_scores.csv
 .env
+.env.lab
+evidence/scenario-runs/session-*.txt
 data/mitre/_enterprise-attack-full.json
 
 # Docs revision and build artifacts

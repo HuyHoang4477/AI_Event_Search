@@ -1,0 +1,21 @@
+{
+  "tenant": "lab_t1110_rate_spike_12191044_6a3a",
+  "window_from": "2026-12-19T03:49:07Z",
+  "window_to": "2026-12-19T03:49:14Z",
+  "expected_source_system": "sshd_auth",
+  "telemetry_ok": true,
+  "wait_elapsed_ms": 5045,
+  "total_events": 80,
+  "expected_source_events": 80,
+  "by_source": [
+    {
+      "source_system": "sshd_auth",
+      "event_count": 80,
+      "distinct_src_ips": 1,
+      "distinct_users": 1,
+      "min_ts": "2026-12-19T03:49:10Z",
+      "max_ts": "2026-12-19T03:49:17Z"
+    }
+  ],
+  "error": ""
+}

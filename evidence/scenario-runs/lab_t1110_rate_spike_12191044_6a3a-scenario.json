@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0",
+  "started_at": "2026-12-19T03:48:56Z",
+  "finished_at": "2026-12-19T03:49:24Z",
+  "host_os": "Windows",
+  "target_ip": "192.168.137.128",
+  "dry_run": false,
+  "interrupted": false,
+  "multi_ip": {
+    "requested": true,
+    "active": true,
+    "interface_alias": "VMware Network Adapter VMnet8",
+    "secondary_ips": [
+      "192.168.137.240",
+      "192.168.137.239",
+      "192.168.137.238",
+      "192.168.137.237",
+      "192.168.137.236",
+      "192.168.137.235",
+      "192.168.137.234",
+      "192.168.137.233"
+    ],
+    "route_added": true,
+    "fallback_reason": null
+  },
+  "scenario_count": 1,
+  "scenarios": [
+    {
+      "name": "t1110_rate_spike",
+      "technique": "T1110",
+      "indicator": "Abnormally high authentication failure rate vs baseline",
+      "started_at": "2026-12-19T03:49:07Z",
+      "finished_at": "2026-12-19T03:49:14Z",
+      "status": "ok",
+      "source_ips": [
+        "primary"
+      ],
+      "counts": {
+        "ssh_failures": 40,
+        "web_401": 20,
+        "web_429": 20
+      },
+      "notes": ""
+    }
+  ]
+}

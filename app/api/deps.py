@@ -30,8 +30,24 @@ class CurrentUser:
 def authenticated_account(request: Request) -> CurrentUser:
     """Resolve a server-side session that has completed MFA."""
     if not settings.auth_required:
+        from app.db.engine import fetch_one
+
+        if settings.auth_dev_user_id == 0:
+            row = fetch_one(
+                "SELECT u.id FROM users u JOIN tenants t ON t.id=u.tenant_id "
+                "WHERE u.tenant_id=%s AND lower(u.email)=lower(%s) AND t.status='active'",
+                (settings.auth_dev_tenant_id, settings.auth_dev_email),
+            )
+        else:
+            row = fetch_one(
+                "SELECT u.id FROM users u JOIN tenants t ON t.id=u.tenant_id "
+                "WHERE u.id=%s AND u.tenant_id=%s AND t.status='active'",
+                (settings.auth_dev_user_id, settings.auth_dev_tenant_id),
+            )
+        if row is None:
+            raise HTTPException(503, "Tài khoản dev chưa được tạo trong tenant đang hoạt động")
         return CurrentUser(
-            user_id=settings.auth_dev_user_id,
+            user_id=row["id"],
             tenant_id=settings.auth_dev_tenant_id,
             email=settings.auth_dev_email,
             role=settings.auth_dev_role,

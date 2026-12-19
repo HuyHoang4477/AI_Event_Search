@@ -1,0 +1,21 @@
+{
+  "tenant": "lab_t1110_single_ip_12191022_0ae6",
+  "window_from": "2026-12-19T03:26:14Z",
+  "window_to": "2026-12-19T03:26:20Z",
+  "expected_source_system": "sshd_auth",
+  "telemetry_ok": true,
+  "wait_elapsed_ms": 5038,
+  "total_events": 50,
+  "expected_source_events": 50,
+  "by_source": [
+    {
+      "source_system": "sshd_auth",
+      "event_count": 50,
+      "distinct_src_ips": 1,
+      "distinct_users": 1,
+      "min_ts": "2026-12-19T03:26:18Z",
+      "max_ts": "2026-12-19T03:26:23Z"
+    }
+  ],
+  "error": ""
+}

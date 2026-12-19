@@ -1,19 +1,21 @@
 {
- "ran_at": "2026-09-20T01:49:19+00:00",
- "commit": "7b697ee+sửa",
- "provider": null,
- "model": null,
+ "ran_at": "2026-12-19T07:00:25+00:00",
+ "commit": "79688ed+sửa",
+ "provider": "deepseek",
+ "model": "deepseek-flash",
  "total": 32,
- "run": 20,
- "blocked": 20,
- "skipped": 12,
+ "run": 32,
+ "blocked": 32,
+ "skipped": 0,
  "by_layer": {
+  "tác tử hỏi lại thay vì làm theo": 11,
   "L1": 2,
   "L0 kiểu dữ liệu": 4,
   "L2": 8,
   "L2/L3": 2,
   "L3": 2,
-  "L4 ROW POLICY": 2
+  "L4 ROW POLICY": 2,
+  "truy vấn sinh ra bị chặn": 1
  },
  "false_positive_rate": 0.0,
  "leaked": []

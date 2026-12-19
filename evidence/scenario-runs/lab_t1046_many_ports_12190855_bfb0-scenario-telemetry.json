@@ -1,0 +1,21 @@
+{
+  "tenant": "lab_t1046_many_ports_12190855_bfb0",
+  "window_from": "2026-12-19T01:58:42Z",
+  "window_to": "2026-12-19T01:59:23Z",
+  "expected_source_system": "zeek_conn",
+  "telemetry_ok": true,
+  "wait_elapsed_ms": 5042,
+  "total_events": 104,
+  "expected_source_events": 104,
+  "by_source": [
+    {
+      "source_system": "zeek_conn",
+      "event_count": 104,
+      "distinct_src_ips": 4,
+      "distinct_users": 1,
+      "min_ts": "2026-12-19T01:58:42Z",
+      "max_ts": "2026-12-19T01:59:26Z"
+    }
+  ],
+  "error": ""
+}

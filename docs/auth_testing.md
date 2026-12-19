@@ -10,12 +10,46 @@ AUTH_REQUIRED=false
 ```
 
 Chế độ này chỉ được phép ở `development` hoặc `test`, dùng principal dev
-`acme` và không được bật khi triển khai production. Mặc định an toàn là
-`AUTH_REQUIRED=true`.
+cấu hình trong `AUTH_DEV_*` và không được bật khi triển khai production. Mặc
+định an toàn là `AUTH_REQUIRED=true`.
 
 Khi dùng chế độ bypass, có thể mở trực tiếp các trang ứng dụng; không cần tạo
 invitation. Các bước Google OAuth bên dưới chỉ áp dụng khi
 `AUTH_REQUIRED=true`.
+
+## Lab local độc lập với tenant/admin ảo
+
+Stack này dùng Compose project, volumes và cổng localhost riêng, không dùng
+hoặc reset dữ liệu của stack thông thường. Trong PowerShell tại thư mục gốc:
+
+```powershell
+if (Test-Path .env.lab) { throw ".env.lab already exists; preserve it and edit it instead." }
+Copy-Item .env.lab.example .env.lab
+docker compose -p aes-lab --env-file .env.lab up -d --build
+docker compose -p aes-lab --env-file .env.lab exec backend python -m scripts.provision_dev_tenant
+```
+
+Mở `http://localhost:15173`. Lab dùng tenant `lab` và admin ảo
+`lab-admin@example.invalid`; không cần Google hoặc OTP. Lệnh provision có thể
+chạy lại an toàn và chỉ hoạt động khi auth bypass được bật trong development
+hoặc test. Để đổi tenant/email, sửa các biến `AUTH_DEV_*` tương ứng trong
+`.env.lab` trước khi khởi động. Không công khai các cổng này lên mạng dùng
+chung hoặc dùng cấu hình này ngoài máy phát triển local.
+
+Dừng riêng lab nhưng giữ lại dữ liệu:
+
+```powershell
+docker compose -p aes-lab --env-file .env.lab down
+```
+
+Chỉ xóa dữ liệu/volumes của lab khi muốn reset:
+
+```powershell
+docker compose -p aes-lab --env-file .env.lab down -v
+```
+
+Khi xóa volumes, luôn giữ đúng `-p aes-lab`; stack thông thường và dữ liệu của
+nó không bị ảnh hưởng.
 
 Backend dùng Google authorization code flow + PKCE, session cookie phía server và TOTP bắt buộc. Người mới có thể đăng ký Google và gửi yêu cầu vào tenant hiện hữu; admin duyệt trên giao diện. Lời mời trực tiếp vẫn dùng được. Phiên chờ OTP tồn tại 10 phút; phiên hoàn tất mặc định 8 giờ. Token demo không còn hoạt động.
 

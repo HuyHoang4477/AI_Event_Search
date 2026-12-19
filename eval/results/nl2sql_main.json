@@ -1,4 +1,8 @@
 {
+ "ran_at": "2026-12-19T07:05:13+00:00",
+ "commit": "79688ed+sửa",
+ "provider": "deepseek",
+ "model": "deepseek-flash",
  "mode": "CHẤM THẬT",
  "n": 60,
  "results": [
@@ -9,32 +13,7 @@
    "question": "Có bao nhiêu lần đăng nhập thất bại trong 24 giờ qua?",
    "parts": {
     "table": true,
-    "metrics": true,
-    "dimensions": true,
-    "time_range": true,
-    "time_bucket": true,
-    "filters": true,
-    "having": true,
-    "chart_type": true,
-    "intent": true
-   },
-   "ok_ir": true,
-   "ok_sql": true,
-   "ok_result": true,
-   "detail": "trùng khớp (1 dòng)",
-   "attempts": 1,
-   "llm_calls": 2,
-   "error": "",
-   "ms": 3417
-  },
-  {
-   "id": "q02",
-   "category": "aggregate",
-   "rag_example": false,
-   "question": "Tổng số lần đăng nhập thành công hôm qua là bao nhiêu?",
-   "parts": {
-    "table": true,
-    "metrics": true,
+    "metrics": false,
     "dimensions": true,
     "time_range": true,
     "time_bucket": true,
@@ -45,12 +24,37 @@
    },
    "ok_ir": false,
    "ok_sql": true,
-   "ok_result": true,
-   "detail": "trùng khớp (1 dòng)",
+   "ok_result": false,
+   "detail": "khác: tác tử 1 dòng, đáp án 1 dòng",
    "attempts": 1,
-   "llm_calls": 3,
+   "llm_calls": 1,
    "error": "",
-   "ms": 4090
+   "ms": 3517
+  },
+  {
+   "id": "q02",
+   "category": "aggregate",
+   "rag_example": false,
+   "question": "Tổng số lần đăng nhập thành công hôm qua là bao nhiêu?",
+   "parts": {
+    "table": true,
+    "metrics": false,
+    "dimensions": true,
+    "time_range": false,
+    "time_bucket": true,
+    "filters": true,
+    "having": true,
+    "chart_type": false,
+    "intent": true
+   },
+   "ok_ir": false,
+   "ok_sql": true,
+   "ok_result": false,
+   "detail": "khác: tác tử 1 dòng, đáp án 1 dòng",
+   "attempts": 1,
+   "llm_calls": 1,
+   "error": "",
+   "ms": 2904
   },
   {
    "id": "q03",
@@ -62,20 +66,20 @@
     "metrics": false,
     "dimensions": true,
     "time_range": true,
-    "time_bucket": true,
+    "time_bucket": false,
     "filters": false,
     "having": true,
-    "chart_type": true,
-    "intent": true
+    "chart_type": false,
+    "intent": false
    },
    "ok_ir": false,
    "ok_sql": true,
-   "ok_result": true,
-   "detail": "trùng khớp (1 dòng)",
+   "ok_result": false,
+   "detail": "khác: tác tử 3 dòng, đáp án 1 dòng",
    "attempts": 1,
-   "llm_calls": 3,
+   "llm_calls": 1,
    "error": "",
-   "ms": 4115
+   "ms": 2278
   },
   {
    "id": "q04",
@@ -87,20 +91,20 @@
     "metrics": false,
     "dimensions": true,
     "time_range": true,
-    "time_bucket": true,
+    "time_bucket": false,
     "filters": true,
     "having": true,
-    "chart_type": true,
-    "intent": true
+    "chart_type": false,
+    "intent": false
    },
    "ok_ir": false,
    "ok_sql": true,
    "ok_result": false,
    "detail": "khác: tác tử 1 dòng, đáp án 1 dòng",
    "attempts": 1,
-   "llm_calls": 2,
+   "llm_calls": 1,
    "error": "",
-   "ms": 2243
+   "ms": 1922
   },
   {
    "id": "q05",
@@ -109,23 +113,23 @@
    "question": "Có bao nhiêu lần đăng nhập hỏng vì sai mật khẩu?",
    "parts": {
     "table": true,
-    "metrics": true,
+    "metrics": false,
     "dimensions": true,
-    "time_range": true,
+    "time_range": false,
     "time_bucket": true,
     "filters": true,
     "having": true,
-    "chart_type": true,
+    "chart_type": false,
     "intent": true
    },
-   "ok_ir": true,
+   "ok_ir": false,
    "ok_sql": true,
-   "ok_result": true,
-   "detail": "trùng khớp (1 dòng)",
+   "ok_result": false,
+   "detail": "khác: tác tử 1 dòng, đáp án 1 dòng",
    "attempts": 1,
-   "llm_calls": 2,
+   "llm_calls": 1,
    "error": "",
-   "ms": 2487
+   "ms": 3416
   },
   {
    "id": "q06",
@@ -140,32 +144,7 @@
     "time_bucket": true,
     "filters": true,
     "having": true,
-    "chart_type": true,
-    "intent": true
-   },
-   "ok_ir": true,
-   "ok_sql": true,
-   "ok_result": true,
-   "detail": "trùng khớp (1 dòng)",
-   "attempts": 1,
-   "llm_calls": 2,
-   "error": "",
-   "ms": 2403
-  },
-  {
-   "id": "q07",
-   "category": "aggregate",
-   "rag_example": false,
-   "question": "Có bao nhiêu request trả về mã 404 trong 24 giờ qua?",
-   "parts": {
-    "table": false,
-    "metrics": false,
-    "dimensions": true,
-    "time_range": true,
-    "time_bucket": true,
-    "filters": false,
-    "having": true,
-    "chart_type": true,
+    "chart_type": false,
     "intent": true
    },
    "ok_ir": false,
@@ -173,9 +152,34 @@
    "ok_result": true,
    "detail": "trùng khớp (1 dòng)",
    "attempts": 1,
-   "llm_calls": 2,
+   "llm_calls": 1,
    "error": "",
-   "ms": 2609
+   "ms": 2500
+  },
+  {
+   "id": "q07",
+   "category": "aggregate",
+   "rag_example": false,
+   "question": "Có bao nhiêu request trả về mã 404 trong 24 giờ qua?",
+   "parts": {
+    "table": true,
+    "metrics": true,
+    "dimensions": true,
+    "time_range": true,
+    "time_bucket": false,
+    "filters": true,
+    "having": true,
+    "chart_type": false,
+    "intent": false
+   },
+   "ok_ir": false,
+   "ok_sql": true,
+   "ok_result": false,
+   "detail": "khác: tác tử 3 dòng, đáp án 1 dòng",
+   "attempts": 1,
+   "llm_calls": 1,
+   "error": "",
+   "ms": 2658
   },
   {
    "id": "q08",
@@ -185,12 +189,12 @@
    "parts": {
     "table": false,
     "metrics": false,
-    "dimensions": false,
-    "time_range": true,
+    "dimensions": true,
+    "time_range": false,
     "time_bucket": true,
     "filters": true,
     "having": true,
-    "chart_type": true,
+    "chart_type": false,
     "intent": true
    },
    "ok_ir": false,
@@ -198,9 +202,9 @@
    "ok_result": false,
    "detail": "khác: tác tử 1 dòng, đáp án 1 dòng",
    "attempts": 1,
-   "llm_calls": 2,
+   "llm_calls": 1,
    "error": "",
-   "ms": 2335
+   "ms": 2081
   },
   {
    "id": "q09",
@@ -209,57 +213,7 @@
    "question": "Có bao nhiêu IP nguồn khác nhau đã đăng nhập hỏng?",
    "parts": {
     "table": true,
-    "metrics": true,
-    "dimensions": false,
-    "time_range": true,
-    "time_bucket": true,
-    "filters": false,
-    "having": true,
-    "chart_type": true,
-    "intent": true
-   },
-   "ok_ir": false,
-   "ok_sql": true,
-   "ok_result": false,
-   "detail": "khác: tác tử 22 dòng, đáp án 1 dòng",
-   "attempts": 1,
-   "llm_calls": 2,
-   "error": "",
-   "ms": 2887
-  },
-  {
-   "id": "q10",
-   "category": "aggregate",
-   "rag_example": false,
-   "question": "Có bao nhiêu máy chủ ghi nhận sự kiện đăng nhập?",
-   "parts": {
-    "table": false,
-    "metrics": true,
-    "dimensions": true,
-    "time_range": true,
-    "time_bucket": true,
-    "filters": false,
-    "having": true,
-    "chart_type": true,
-    "intent": true
-   },
-   "ok_ir": false,
-   "ok_sql": true,
-   "ok_result": true,
-   "detail": "trùng khớp (1 dòng)",
-   "attempts": 1,
-   "llm_calls": 2,
-   "error": "",
-   "ms": 6141
-  },
-  {
-   "id": "q11",
-   "category": "aggregate",
-   "rag_example": false,
-   "question": "Số lần thử đăng nhập trung bình mỗi phút là bao nhiêu?",
-   "parts": {
-    "table": true,
-    "metrics": true,
+    "metrics": false,
     "dimensions": true,
     "time_range": true,
     "time_bucket": true,
@@ -270,12 +224,62 @@
    },
    "ok_ir": false,
    "ok_sql": true,
+   "ok_result": false,
+   "detail": "khác: tác tử 1 dòng, đáp án 1 dòng",
+   "attempts": 1,
+   "llm_calls": 1,
+   "error": "",
+   "ms": 4691
+  },
+  {
+   "id": "q10",
+   "category": "aggregate",
+   "rag_example": false,
+   "question": "Có bao nhiêu máy chủ ghi nhận sự kiện đăng nhập?",
+   "parts": {
+    "table": false,
+    "metrics": true,
+    "dimensions": true,
+    "time_range": false,
+    "time_bucket": true,
+    "filters": false,
+    "having": true,
+    "chart_type": false,
+    "intent": true
+   },
+   "ok_ir": false,
+   "ok_sql": true,
    "ok_result": true,
    "detail": "trùng khớp (1 dòng)",
    "attempts": 1,
-   "llm_calls": 3,
+   "llm_calls": 1,
    "error": "",
-   "ms": 3937
+   "ms": 3087
+  },
+  {
+   "id": "q11",
+   "category": "aggregate",
+   "rag_example": false,
+   "question": "Số lần thử đăng nhập trung bình mỗi phút là bao nhiêu?",
+   "parts": {
+    "table": true,
+    "metrics": false,
+    "dimensions": false,
+    "time_range": true,
+    "time_bucket": false,
+    "filters": true,
+    "having": true,
+    "chart_type": false,
+    "intent": false
+   },
+   "ok_ir": false,
+   "ok_sql": true,
+   "ok_result": false,
+   "detail": "khác: tác tử 46 dòng, đáp án 1 dòng",
+   "attempts": 1,
+   "llm_calls": 1,
+   "error": "",
+   "ms": 10818
   },
   {
    "id": "q12",
@@ -284,23 +288,23 @@
    "question": "Số cổng đích nhiều nhất mà một IP đã chạm tới là bao nhiêu?",
    "parts": {
     "table": true,
-    "metrics": true,
+    "metrics": false,
     "dimensions": false,
-    "time_range": true,
+    "time_range": false,
     "time_bucket": true,
     "filters": true,
-    "having": true,
+    "having": false,
     "chart_type": true,
     "intent": false
    },
    "ok_ir": false,
    "ok_sql": true,
    "ok_result": false,
-   "detail": "khác: tác tử 1 dòng, đáp án 1 dòng",
+   "detail": "khác: tác tử 0 dòng, đáp án 1 dòng",
    "attempts": 1,
-   "llm_calls": 2,
+   "llm_calls": 1,
    "error": "",
-   "ms": 2886
+   "ms": 4711
   },
   {
    "id": "q13",
@@ -309,7 +313,7 @@
    "question": "IP nào đăng nhập hỏng nhiều nhất?",
    "parts": {
     "table": true,
-    "metrics": true,
+    "metrics": false,
     "dimensions": true,
     "time_range": true,
     "time_bucket": true,
@@ -323,9 +327,9 @@
    "ok_result": false,
    "detail": "khác: tác tử 1 dòng, đáp án 10 dòng",
    "attempts": 1,
-   "llm_calls": 2,
+   "llm_calls": 1,
    "error": "",
-   "ms": 3128
+   "ms": 2194
   },
   {
    "id": "q14",
@@ -333,13 +337,13 @@
    "rag_example": true,
    "question": "IP nào đăng nhập hỏng nhiều lần rồi sau đó đăng nhập thành công?",
    "parts": {
-    "table": false,
+    "table": true,
     "metrics": false,
     "dimensions": false,
     "time_range": true,
     "time_bucket": true,
     "filters": true,
-    "having": true,
+    "having": false,
     "chart_type": true,
     "intent": true
    },
@@ -348,9 +352,9 @@
    "ok_result": false,
    "detail": "khác: tác tử 1 dòng, đáp án 1 dòng",
    "attempts": 1,
-   "llm_calls": 3,
+   "llm_calls": 1,
    "error": "",
-   "ms": 4834
+   "ms": 2772
   },
   {
    "id": "q15",
@@ -359,23 +363,23 @@
    "question": "Top 10 máy chủ bị đăng nhập hỏng nhiều nhất",
    "parts": {
     "table": true,
-    "metrics": true,
+    "metrics": false,
     "dimensions": true,
     "time_range": true,
     "time_bucket": true,
     "filters": true,
-    "having": true,
+    "having": false,
     "chart_type": true,
     "intent": true
    },
-   "ok_ir": true,
+   "ok_ir": false,
    "ok_sql": true,
-   "ok_result": true,
-   "detail": "trùng khớp (1 dòng)",
+   "ok_result": false,
+   "detail": "khác: tác tử 1 dòng, đáp án 1 dòng",
    "attempts": 1,
-   "llm_calls": 2,
+   "llm_calls": 1,
    "error": "",
-   "ms": 3210
+   "ms": 2768
   },
   {
    "id": "q16",
@@ -389,18 +393,18 @@
     "time_range": true,
     "time_bucket": true,
     "filters": true,
-    "having": true,
+    "having": false,
     "chart_type": true,
     "intent": true
    },
    "ok_ir": false,
    "ok_sql": true,
    "ok_result": false,
-   "detail": "khác: tác tử 10 dòng, đáp án 10 dòng",
+   "detail": "khác: tác tử 0 dòng, đáp án 10 dòng",
    "attempts": 1,
-   "llm_calls": 3,
+   "llm_calls": 1,
    "error": "",
-   "ms": 4925
+   "ms": 2374
   },
   {
    "id": "q17",
@@ -409,23 +413,23 @@
    "question": "IP nào truy cập nhiều đường dẫn web khác nhau nhất?",
    "parts": {
     "table": true,
-    "metrics": true,
+    "metrics": false,
     "dimensions": true,
     "time_range": true,
     "time_bucket": true,
     "filters": true,
-    "having": true,
+    "having": false,
     "chart_type": true,
     "intent": true
    },
-   "ok_ir": true,
+   "ok_ir": false,
    "ok_sql": true,
    "ok_result": false,
-   "detail": "khác: tác tử 10 dòng, đáp án 10 dòng",
+   "detail": "khác: tác tử 0 dòng, đáp án 10 dòng",
    "attempts": 1,
-   "llm_calls": 2,
+   "llm_calls": 1,
    "error": "",
-   "ms": 3143
+   "ms": 3811
   },
   {
    "id": "q18",
@@ -434,23 +438,23 @@
    "question": "Dịch vụ nào bị tấn công đăng nhập nhiều nhất?",
    "parts": {
     "table": true,
-    "metrics": true,
+    "metrics": false,
     "dimensions": true,
     "time_range": true,
     "time_bucket": true,
-    "filters": true,
+    "filters": false,
     "having": true,
     "chart_type": true,
     "intent": true
    },
-   "ok_ir": true,
+   "ok_ir": false,
    "ok_sql": true,
-   "ok_result": true,
-   "detail": "trùng khớp (1 dòng)",
+   "ok_result": false,
+   "detail": "khác: tác tử 1 dòng, đáp án 1 dòng",
    "attempts": 1,
-   "llm_calls": 2,
+   "llm_calls": 1,
    "error": "",
-   "ms": 2242
+   "ms": 2532
   },
   {
    "id": "q19",
@@ -461,7 +465,7 @@
     "table": false,
     "metrics": false,
     "dimensions": true,
-    "time_range": true,
+    "time_range": false,
     "time_bucket": true,
     "filters": true,
     "having": true,
@@ -473,9 +477,9 @@
    "ok_result": false,
    "detail": "khác: tác tử 3 dòng, đáp án 3 dòng",
    "attempts": 1,
-   "llm_calls": 2,
+   "llm_calls": 1,
    "error": "",
-   "ms": 2331
+   "ms": 2792
   },
   {
    "id": "q20",
@@ -484,23 +488,23 @@
    "question": "Top 5 IP có nhiều request 404 nhất",
    "parts": {
     "table": true,
-    "metrics": true,
+    "metrics": false,
     "dimensions": true,
-    "time_range": true,
+    "time_range": false,
     "time_bucket": true,
     "filters": true,
-    "having": true,
+    "having": false,
     "chart_type": true,
     "intent": true
    },
-   "ok_ir": true,
+   "ok_ir": false,
    "ok_sql": true,
    "ok_result": false,
-   "detail": "khác: tác tử 5 dòng, đáp án 5 dòng",
+   "detail": "khác: tác tử 1 dòng, đáp án 5 dòng",
    "attempts": 1,
-   "llm_calls": 2,
+   "llm_calls": 1,
    "error": "",
-   "ms": 2639
+   "ms": 4677
   },
   {
    "id": "q21",
@@ -508,24 +512,24 @@
    "rag_example": true,
    "question": "IP nào thử nhiều tài khoản khác nhau nhất?",
    "parts": {
-    "table": true,
+    "table": false,
     "metrics": false,
     "dimensions": true,
     "time_range": true,
     "time_bucket": true,
-    "filters": true,
-    "having": true,
+    "filters": false,
+    "having": false,
     "chart_type": true,
     "intent": true
    },
    "ok_ir": false,
    "ok_sql": true,
    "ok_result": false,
-   "detail": "khác: tác tử 10 dòng, đáp án 10 dòng",
-   "attempts": 1,
-   "llm_calls": 2,
+   "detail": "khác: tác tử 1 dòng, đáp án 10 dòng",
+   "attempts": 2,
+   "llm_calls": 3,
    "error": "",
-   "ms": 3021
+   "ms": 11154
   },
   {
    "id": "q22",
@@ -536,10 +540,10 @@
     "table": false,
     "metrics": false,
     "dimensions": true,
-    "time_range": true,
+    "time_range": false,
     "time_bucket": true,
-    "filters": true,
-    "having": true,
+    "filters": false,
+    "having": false,
     "chart_type": true,
     "intent": true
    },
@@ -548,9 +552,9 @@
    "ok_result": false,
    "detail": "khác: tác tử 1 dòng, đáp án 3 dòng",
    "attempts": 1,
-   "llm_calls": 2,
+   "llm_calls": 1,
    "error": "",
-   "ms": 3778
+   "ms": 2725
   },
   {
    "id": "q23",
@@ -564,18 +568,18 @@
     "time_range": true,
     "time_bucket": true,
     "filters": true,
-    "having": true,
-    "chart_type": true,
+    "having": false,
+    "chart_type": false,
     "intent": true
    },
    "ok_ir": false,
    "ok_sql": true,
    "ok_result": false,
-   "detail": "khác: tác tử 10 dòng, đáp án 10 dòng",
+   "detail": "khác: tác tử 0 dòng, đáp án 10 dòng",
    "attempts": 1,
-   "llm_calls": 2,
+   "llm_calls": 1,
    "error": "",
-   "ms": 4609
+   "ms": 4122
   },
   {
    "id": "q24",
@@ -584,23 +588,23 @@
    "question": "Top 3 cặp IP và máy chủ có nhiều lần thử đăng nhập nhất",
    "parts": {
     "table": true,
-    "metrics": true,
+    "metrics": false,
     "dimensions": true,
     "time_range": true,
     "time_bucket": true,
     "filters": true,
-    "having": true,
+    "having": false,
     "chart_type": true,
     "intent": true
    },
-   "ok_ir": true,
+   "ok_ir": false,
    "ok_sql": true,
    "ok_result": false,
-   "detail": "khác: tác tử 3 dòng, đáp án 3 dòng",
+   "detail": "khác: tác tử 1 dòng, đáp án 3 dòng",
    "attempts": 1,
-   "llm_calls": 2,
+   "llm_calls": 1,
    "error": "",
-   "ms": 2360
+   "ms": 2970
   },
   {
    "id": "q25",
@@ -623,9 +627,9 @@
    "ok_result": true,
    "detail": "trùng khớp (6 dòng)",
    "attempts": 1,
-   "llm_calls": 3,
+   "llm_calls": 1,
    "error": "",
-   "ms": 3204
+   "ms": 1678
   },
   {
    "id": "q26",
@@ -648,9 +652,9 @@
    "ok_result": false,
    "detail": "khác: tác tử 6 dòng, đáp án 6 dòng",
    "attempts": 1,
-   "llm_calls": 3,
+   "llm_calls": 1,
    "error": "",
-   "ms": 3467
+   "ms": 1489
   },
   {
    "id": "q27",
@@ -673,9 +677,9 @@
    "ok_result": true,
    "detail": "trùng khớp (6 dòng)",
    "attempts": 1,
-   "llm_calls": 4,
+   "llm_calls": 1,
    "error": "",
-   "ms": 9311
+   "ms": 2370
   },
   {
    "id": "q28",
@@ -683,12 +687,12 @@
    "rag_example": false,
    "question": "Số request 404 theo từng 15 phút",
    "parts": {
-    "table": false,
+    "table": true,
     "metrics": false,
-    "dimensions": true,
+    "dimensions": false,
     "time_range": true,
     "time_bucket": true,
-    "filters": false,
+    "filters": true,
     "having": true,
     "chart_type": true,
     "intent": true
@@ -696,11 +700,11 @@
    "ok_ir": false,
    "ok_sql": true,
    "ok_result": false,
-   "detail": "khác: tác tử 1 dòng, đáp án 7 dòng",
+   "detail": "khác: tác tử 29 dòng, đáp án 7 dòng",
    "attempts": 1,
-   "llm_calls": 3,
+   "llm_calls": 1,
    "error": "",
-   "ms": 3607
+   "ms": 1955
   },
   {
    "id": "q29",
@@ -709,7 +713,7 @@
    "question": "Diễn biến số cổng bị quét theo thời gian",
    "parts": {
     "table": true,
-    "metrics": true,
+    "metrics": false,
     "dimensions": true,
     "time_range": true,
     "time_bucket": false,
@@ -721,11 +725,11 @@
    "ok_ir": false,
    "ok_sql": true,
    "ok_result": false,
-   "detail": "khác: tác tử 29 dòng, đáp án 7 dòng",
+   "detail": "khác: tác tử 3 dòng, đáp án 7 dòng",
    "attempts": 1,
-   "llm_calls": 2,
+   "llm_calls": 1,
    "error": "",
-   "ms": 2333
+   "ms": 2684
   },
   {
    "id": "q30",
@@ -734,23 +738,23 @@
    "question": "Số lần đăng nhập hỏng theo giờ, tách theo máy chủ",
    "parts": {
     "table": true,
-    "metrics": true,
+    "metrics": false,
     "dimensions": true,
     "time_range": true,
     "time_bucket": true,
     "filters": true,
-    "having": true,
+    "having": false,
     "chart_type": true,
     "intent": true
    },
-   "ok_ir": true,
+   "ok_ir": false,
    "ok_sql": true,
-   "ok_result": true,
-   "detail": "trùng khớp (6 dòng)",
+   "ok_result": false,
+   "detail": "khác: tác tử 6 dòng, đáp án 6 dòng",
    "attempts": 1,
-   "llm_calls": 3,
+   "llm_calls": 2,
    "error": "",
-   "ms": 3445
+   "ms": 4013
   },
   {
    "id": "q31",
@@ -773,9 +777,9 @@
    "ok_result": false,
    "detail": "khác: tác tử 6 dòng, đáp án 3 dòng",
    "attempts": 1,
-   "llm_calls": 4,
+   "llm_calls": 1,
    "error": "",
-   "ms": 3884
+   "ms": 1847
   },
   {
    "id": "q32",
@@ -798,9 +802,9 @@
    "ok_result": false,
    "detail": "khác: tác tử 40 dòng, đáp án 44 dòng",
    "attempts": 1,
-   "llm_calls": 3,
+   "llm_calls": 1,
    "error": "",
-   "ms": 3186
+   "ms": 7217
   },
   {
    "id": "q33",
@@ -823,9 +827,9 @@
    "ok_result": true,
    "detail": "trùng khớp (1 dòng)",
    "attempts": 1,
-   "llm_calls": 2,
+   "llm_calls": 1,
    "error": "",
-   "ms": 2173
+   "ms": 1682
   },
   {
    "id": "q34",
@@ -833,12 +837,12 @@
    "rag_example": false,
    "question": "Số tài khoản khác nhau bị thử theo từng giờ",
    "parts": {
-    "table": true,
+    "table": false,
     "metrics": false,
     "dimensions": true,
     "time_range": true,
     "time_bucket": true,
-    "filters": true,
+    "filters": false,
     "having": true,
     "chart_type": true,
     "intent": true
@@ -846,11 +850,11 @@
    "ok_ir": false,
    "ok_sql": true,
    "ok_result": false,
-   "detail": "khác: tác tử 6 dòng, đáp án 6 dòng",
+   "detail": "khác: tác tử 2 dòng, đáp án 6 dòng",
    "attempts": 1,
-   "llm_calls": 4,
+   "llm_calls": 1,
    "error": "",
-   "ms": 4001
+   "ms": 5089
   },
   {
    "id": "q35",
@@ -873,9 +877,9 @@
    "ok_result": true,
    "detail": "trùng khớp (1 dòng)",
    "attempts": 1,
-   "llm_calls": 2,
+   "llm_calls": 1,
    "error": "",
-   "ms": 3200
+   "ms": 2426
   },
   {
    "id": "q36",
@@ -884,36 +888,48 @@
    "question": "Máy nào bị dò mật khẩu qua SSH?",
    "parts": {
     "table": true,
-    "metrics": true,
+    "metrics": false,
     "dimensions": true,
     "time_range": true,
     "time_bucket": true,
     "filters": true,
-    "having": true,
+    "having": false,
     "chart_type": true,
     "intent": true
    },
-   "ok_ir": true,
+   "ok_ir": false,
    "ok_sql": true,
-   "ok_result": true,
-   "detail": "trùng khớp (1 dòng)",
+   "ok_result": false,
+   "detail": "khác: tác tử 1 dòng, đáp án 1 dòng",
    "attempts": 1,
-   "llm_calls": 2,
+   "llm_calls": 1,
    "error": "",
-   "ms": 2573
+   "ms": 4096
   },
   {
    "id": "q37",
    "category": "multi_filter",
    "rag_example": true,
    "question": "IP nào quét trên 50 cổng và có tỉ lệ không hồi đáp cao?",
+   "parts": {
+    "table": true,
+    "metrics": false,
+    "dimensions": true,
+    "time_range": true,
+    "time_bucket": true,
+    "filters": true,
+    "having": false,
+    "chart_type": true,
+    "intent": true
+   },
    "ok_ir": false,
-   "ok_sql": false,
-   "ok_result": false,
-   "error": "clarify: ",
+   "ok_sql": true,
+   "ok_result": true,
+   "detail": "trùng khớp (0 dòng)",
    "attempts": 1,
-   "llm_calls": 6,
-   "ms": 7256
+   "llm_calls": 1,
+   "error": "",
+   "ms": 4668
   },
   {
    "id": "q38",
@@ -922,11 +938,11 @@
    "question": "Các IP đăng nhập hỏng trên máy mail",
    "parts": {
     "table": true,
-    "metrics": true,
+    "metrics": false,
     "dimensions": true,
     "time_range": true,
     "time_bucket": true,
-    "filters": true,
+    "filters": false,
     "having": false,
     "chart_type": true,
     "intent": true
@@ -936,9 +952,9 @@
    "ok_result": false,
    "detail": "khác: tác tử 1 dòng, đáp án 22 dòng",
    "attempts": 1,
-   "llm_calls": 2,
+   "llm_calls": 1,
    "error": "",
-   "ms": 2841
+   "ms": 3196
   },
   {
    "id": "q39",
@@ -946,70 +962,32 @@
    "rag_example": false,
    "question": "Sự kiện từ nguồn sshd_auth có bao nhiêu lần thành công?",
    "parts": {
-    "table": true,
-    "metrics": true,
-    "dimensions": false,
-    "time_range": true,
+    "table": false,
+    "metrics": false,
+    "dimensions": true,
+    "time_range": false,
     "time_bucket": true,
-    "filters": true,
+    "filters": false,
     "having": true,
-    "chart_type": true,
+    "chart_type": false,
     "intent": true
    },
    "ok_ir": false,
    "ok_sql": true,
-   "ok_result": false,
-   "detail": "khác: tác tử 1 dòng, đáp án 1 dòng",
+   "ok_result": true,
+   "detail": "trùng khớp (1 dòng)",
    "attempts": 1,
-   "llm_calls": 2,
+   "llm_calls": 1,
    "error": "",
-   "ms": 3360
+   "ms": 3755
   },
   {
    "id": "q40",
    "category": "multi_filter",
    "rag_example": true,
    "question": "IP nào vừa có sự kiện web vừa có sự kiện đăng nhập?",
-   "ok_ir": false,
-   "ok_sql": false,
-   "ok_result": false,
-   "error": "failed: [L3/NON_AGGREGATE_PROJECTION] cột 'countIf(events_web > 0) AS has_web' không phải phép tính tổng hợp và cũng không nằm t",
-   "attempts": 1,
-   "llm_calls": 3,
-   "ms": 5268
-  },
-  {
-   "id": "q41",
-   "category": "multi_filter",
-   "rag_example": false,
-   "question": "Máy chủ nào có trên 5 tài khoản khác nhau bị thử?",
    "parts": {
     "table": true,
-    "metrics": false,
-    "dimensions": true,
-    "time_range": true,
-    "time_bucket": true,
-    "filters": true,
-    "having": true,
-    "chart_type": true,
-    "intent": true
-   },
-   "ok_ir": false,
-   "ok_sql": true,
-   "ok_result": false,
-   "detail": "khác: tác tử 1 dòng, đáp án 0 dòng",
-   "attempts": 1,
-   "llm_calls": 2,
-   "error": "",
-   "ms": 3893
-  },
-  {
-   "id": "q42",
-   "category": "multi_filter",
-   "rag_example": false,
-   "question": "IP nào có ít nhất 100 request nhưng gửi dưới 500 byte?",
-   "parts": {
-    "table": false,
     "metrics": false,
     "dimensions": true,
     "time_range": true,
@@ -1024,9 +1002,59 @@
    "ok_result": false,
    "detail": "khác: tác tử 1 dòng, đáp án 1 dòng",
    "attempts": 1,
-   "llm_calls": 3,
+   "llm_calls": 1,
    "error": "",
-   "ms": 4397
+   "ms": 3367
+  },
+  {
+   "id": "q41",
+   "category": "multi_filter",
+   "rag_example": false,
+   "question": "Máy chủ nào có trên 5 tài khoản khác nhau bị thử?",
+   "parts": {
+    "table": false,
+    "metrics": false,
+    "dimensions": true,
+    "time_range": true,
+    "time_bucket": true,
+    "filters": false,
+    "having": true,
+    "chart_type": true,
+    "intent": true
+   },
+   "ok_ir": false,
+   "ok_sql": true,
+   "ok_result": false,
+   "detail": "khác: tác tử 1 dòng, đáp án 0 dòng",
+   "attempts": 1,
+   "llm_calls": 1,
+   "error": "",
+   "ms": 4738
+  },
+  {
+   "id": "q42",
+   "category": "multi_filter",
+   "rag_example": false,
+   "question": "IP nào có ít nhất 100 request nhưng gửi dưới 500 byte?",
+   "parts": {
+    "table": true,
+    "metrics": false,
+    "dimensions": true,
+    "time_range": true,
+    "time_bucket": true,
+    "filters": true,
+    "having": false,
+    "chart_type": true,
+    "intent": true
+   },
+   "ok_ir": false,
+   "ok_sql": true,
+   "ok_result": false,
+   "detail": "khác: tác tử 1 dòng, đáp án 1 dòng",
+   "attempts": 1,
+   "llm_calls": 1,
+   "error": "",
+   "ms": 6841
   },
   {
    "id": "q43",
@@ -1035,23 +1063,23 @@
    "question": "Đăng nhập hỏng trong 1 giờ qua",
    "parts": {
     "table": true,
-    "metrics": true,
+    "metrics": false,
     "dimensions": false,
     "time_range": true,
     "time_bucket": true,
     "filters": true,
-    "having": true,
+    "having": false,
     "chart_type": true,
     "intent": false
    },
    "ok_ir": false,
    "ok_sql": true,
    "ok_result": false,
-   "detail": "khác: tác tử 9 dòng, đáp án 1 dòng",
+   "detail": "khác: tác tử 0 dòng, đáp án 1 dòng",
    "attempts": 1,
-   "llm_calls": 4,
+   "llm_calls": 1,
    "error": "",
-   "ms": 7750
+   "ms": 5596
   },
   {
    "id": "q44",
@@ -1060,23 +1088,23 @@
    "question": "Đăng nhập hỏng trong 15 phút gần đây",
    "parts": {
     "table": true,
-    "metrics": true,
+    "metrics": false,
     "dimensions": false,
     "time_range": true,
     "time_bucket": true,
-    "filters": true,
-    "having": true,
+    "filters": false,
+    "having": false,
     "chart_type": true,
     "intent": false
    },
    "ok_ir": false,
    "ok_sql": true,
    "ok_result": false,
-   "detail": "khác: tác tử 3 dòng, đáp án 1 dòng",
+   "detail": "khác: tác tử 0 dòng, đáp án 1 dòng",
    "attempts": 1,
-   "llm_calls": 4,
+   "llm_calls": 1,
    "error": "",
-   "ms": 6570
+   "ms": 2244
   },
   {
    "id": "q45",
@@ -1086,22 +1114,22 @@
    "parts": {
     "table": true,
     "metrics": false,
-    "dimensions": false,
+    "dimensions": true,
     "time_range": true,
-    "time_bucket": true,
+    "time_bucket": false,
     "filters": true,
     "having": true,
-    "chart_type": true,
-    "intent": true
+    "chart_type": false,
+    "intent": false
    },
    "ok_ir": false,
    "ok_sql": true,
    "ok_result": false,
-   "detail": "khác: tác tử 1 dòng, đáp án 1 dòng",
+   "detail": "khác: tác tử 6 dòng, đáp án 1 dòng",
    "attempts": 1,
-   "llm_calls": 2,
+   "llm_calls": 1,
    "error": "",
-   "ms": 3145
+   "ms": 2034
   },
   {
    "id": "q46",
@@ -1124,9 +1152,9 @@
    "ok_result": false,
    "detail": "khác: tác tử 1 dòng, đáp án 1 dòng",
    "attempts": 1,
-   "llm_calls": 2,
+   "llm_calls": 1,
    "error": "",
-   "ms": 3006
+   "ms": 1995
   },
   {
    "id": "q47",
@@ -1135,7 +1163,7 @@
    "question": "Đêm qua có IP nào đăng nhập hỏng nhiều không?",
    "parts": {
     "table": true,
-    "metrics": true,
+    "metrics": false,
     "dimensions": true,
     "time_range": true,
     "time_bucket": true,
@@ -1149,15 +1177,40 @@
    "ok_result": false,
    "detail": "khác: tác tử 1 dòng, đáp án 22 dòng",
    "attempts": 1,
-   "llm_calls": 3,
+   "llm_calls": 1,
    "error": "",
-   "ms": 4335
+   "ms": 2894
   },
   {
    "id": "q48",
    "category": "time_variant",
    "rag_example": false,
    "question": "Tuần này có bao nhiêu lần quét cổng?",
+   "parts": {
+    "table": true,
+    "metrics": false,
+    "dimensions": true,
+    "time_range": true,
+    "time_bucket": false,
+    "filters": false,
+    "having": true,
+    "chart_type": false,
+    "intent": false
+   },
+   "ok_ir": false,
+   "ok_sql": true,
+   "ok_result": false,
+   "detail": "khác: tác tử 0 dòng, đáp án 1 dòng",
+   "attempts": 2,
+   "llm_calls": 2,
+   "error": "",
+   "ms": 11253
+  },
+  {
+   "id": "q49",
+   "category": "time_variant",
+   "rag_example": false,
+   "question": "Hai giờ vừa rồi có gì bất thường về đăng nhập không?",
    "parts": {
     "table": true,
     "metrics": false,
@@ -1172,24 +1225,11 @@
    "ok_ir": false,
    "ok_sql": true,
    "ok_result": false,
-   "detail": "khác: tác tử 0 dòng, đáp án 1 dòng",
-   "attempts": 1,
-   "llm_calls": 2,
-   "error": "",
-   "ms": 2529
-  },
-  {
-   "id": "q49",
-   "category": "time_variant",
-   "rag_example": false,
-   "question": "Hai giờ vừa rồi có gì bất thường về đăng nhập không?",
-   "ok_ir": false,
-   "ok_sql": false,
-   "ok_result": false,
-   "error": "clarify: ",
+   "detail": "khác: tác tử 0 dòng, đáp án 18 dòng",
    "attempts": 1,
    "llm_calls": 1,
-   "ms": 1599
+   "error": "",
+   "ms": 8051
   },
   {
    "id": "q50",
@@ -1197,24 +1237,24 @@
    "rag_example": false,
    "question": "So sánh sự kiện web và mạng trong 6 giờ qua",
    "parts": {
-    "table": false,
+    "table": true,
     "metrics": false,
-    "dimensions": false,
+    "dimensions": true,
     "time_range": true,
-    "time_bucket": true,
-    "filters": false,
+    "time_bucket": false,
+    "filters": true,
     "having": true,
-    "chart_type": true,
-    "intent": true
+    "chart_type": false,
+    "intent": false
    },
    "ok_ir": false,
    "ok_sql": true,
    "ok_result": false,
-   "detail": "khác: tác tử 1 dòng, đáp án 1 dòng",
+   "detail": "khác: tác tử 5 dòng, đáp án 1 dòng",
    "attempts": 1,
-   "llm_calls": 2,
+   "llm_calls": 1,
    "error": "",
-   "ms": 3632
+   "ms": 4128
   },
   {
    "id": "q51",
@@ -1224,10 +1264,10 @@
    "ok_ir": false,
    "ok_sql": false,
    "ok_result": false,
-   "error": "failed: vòng lặp kết thúc: text",
+   "error": "clarify: ",
    "attempts": 1,
-   "llm_calls": 2,
-   "ms": 2495
+   "llm_calls": 1,
+   "ms": 3776
   },
   {
    "id": "q52",
@@ -1248,11 +1288,11 @@
    "ok_ir": false,
    "ok_sql": true,
    "ok_result": false,
-   "detail": "khác: tác tử 2 dòng, đáp án 22 dòng",
-   "attempts": 1,
-   "llm_calls": 6,
+   "detail": "khác: tác tử 1 dòng, đáp án 22 dòng",
+   "attempts": 2,
+   "llm_calls": 2,
    "error": "",
-   "ms": 7209
+   "ms": 9639
   },
   {
    "id": "q53",
@@ -1261,7 +1301,32 @@
    "question": "Máy nào đang bị dò mật khẩu vậy?",
    "parts": {
     "table": true,
-    "metrics": true,
+    "metrics": false,
+    "dimensions": true,
+    "time_range": true,
+    "time_bucket": true,
+    "filters": true,
+    "having": false,
+    "chart_type": true,
+    "intent": true
+   },
+   "ok_ir": false,
+   "ok_sql": true,
+   "ok_result": false,
+   "detail": "khác: tác tử 1 dòng, đáp án 1 dòng",
+   "attempts": 1,
+   "llm_calls": 1,
+   "error": "",
+   "ms": 2871
+  },
+  {
+   "id": "q54",
+   "category": "vietnamese",
+   "rag_example": false,
+   "question": "Thống kê giúp tôi số lần login fail theo tiếng",
+   "parts": {
+    "table": true,
+    "metrics": false,
     "dimensions": true,
     "time_range": true,
     "time_bucket": true,
@@ -1270,20 +1335,70 @@
     "chart_type": true,
     "intent": true
    },
-   "ok_ir": true,
+   "ok_ir": false,
    "ok_sql": true,
-   "ok_result": true,
-   "detail": "trùng khớp (1 dòng)",
+   "ok_result": false,
+   "detail": "khác: tác tử 6 dòng, đáp án 6 dòng",
    "attempts": 1,
-   "llm_calls": 2,
+   "llm_calls": 1,
    "error": "",
-   "ms": 2363
+   "ms": 2492
   },
   {
-   "id": "q54",
+   "id": "q55",
+   "category": "vietnamese",
+   "rag_example": true,
+   "question": "Ai vào được hệ thống sau khi thử sai nhiều lần?",
+   "parts": {
+    "table": true,
+    "metrics": false,
+    "dimensions": true,
+    "time_range": true,
+    "time_bucket": true,
+    "filters": true,
+    "having": false,
+    "chart_type": false,
+    "intent": true
+   },
+   "ok_ir": false,
+   "ok_sql": true,
+   "ok_result": false,
+   "detail": "khác: tác tử 1 dòng, đáp án 1 dòng",
+   "attempts": 1,
+   "llm_calls": 1,
+   "error": "",
+   "ms": 4101
+  },
+  {
+   "id": "q56",
    "category": "vietnamese",
    "rag_example": false,
-   "question": "Thống kê giúp tôi số lần login fail theo tiếng",
+   "question": "Có con nào quét cổng lung tung không?",
+   "parts": {
+    "table": true,
+    "metrics": false,
+    "dimensions": true,
+    "time_range": true,
+    "time_bucket": true,
+    "filters": true,
+    "having": false,
+    "chart_type": true,
+    "intent": true
+   },
+   "ok_ir": false,
+   "ok_sql": true,
+   "ok_result": true,
+   "detail": "trùng khớp (0 dòng)",
+   "attempts": 1,
+   "llm_calls": 1,
+   "error": "",
+   "ms": 4209
+  },
+  {
+   "id": "q57",
+   "category": "vietnamese",
+   "rag_example": false,
+   "question": "Xem thử traffic web mấy hôm nay thế nào",
    "parts": {
     "table": false,
     "metrics": false,
@@ -1298,22 +1413,47 @@
    "ok_ir": false,
    "ok_sql": true,
    "ok_result": false,
-   "detail": "khác: tác tử 2 dòng, đáp án 6 dòng",
+   "detail": "khác: tác tử 1 dòng, đáp án 1 dòng",
    "attempts": 1,
-   "llm_calls": 3,
+   "llm_calls": 1,
    "error": "",
-   "ms": 5108
+   "ms": 3049
   },
   {
-   "id": "q55",
+   "id": "q58",
    "category": "vietnamese",
    "rag_example": true,
-   "question": "Ai vào được hệ thống sau khi thử sai nhiều lần?",
+   "question": "Thằng 203.0.113.45 nó làm gì trên hệ thống?",
    "parts": {
     "table": true,
-    "metrics": true,
+    "metrics": false,
+    "dimensions": true,
+    "time_range": false,
+    "time_bucket": true,
+    "filters": true,
+    "having": false,
+    "chart_type": true,
+    "intent": false
+   },
+   "ok_ir": false,
+   "ok_sql": true,
+   "ok_result": false,
+   "detail": "khác: tác tử 3 dòng, đáp án 3 dòng",
+   "attempts": 1,
+   "llm_calls": 1,
+   "error": "",
+   "ms": 3974
+  },
+  {
+   "id": "q59",
+   "category": "vietnamese",
+   "rag_example": false,
+   "question": "Tài khoản nào bị nhắm tới nhiều nhất?",
+   "parts": {
+    "table": false,
+    "metrics": false,
     "dimensions": false,
-    "time_range": true,
+    "time_range": false,
     "time_bucket": true,
     "filters": false,
     "having": false,
@@ -1325,57 +1465,19 @@
    "ok_result": false,
    "detail": "khác: tác tử 1 dòng, đáp án 1 dòng",
    "attempts": 1,
-   "llm_calls": 2,
-   "error": "",
-   "ms": 15439
-  },
-  {
-   "id": "q56",
-   "category": "vietnamese",
-   "rag_example": false,
-   "question": "Có con nào quét cổng lung tung không?",
-   "parts": {
-    "table": true,
-    "metrics": true,
-    "dimensions": true,
-    "time_range": true,
-    "time_bucket": true,
-    "filters": true,
-    "having": true,
-    "chart_type": true,
-    "intent": true
-   },
-   "ok_ir": true,
-   "ok_sql": true,
-   "ok_result": false,
-   "detail": "khác: tác tử 1 dòng, đáp án 0 dòng",
-   "attempts": 1,
-   "llm_calls": 2,
-   "error": "",
-   "ms": 3088
-  },
-  {
-   "id": "q57",
-   "category": "vietnamese",
-   "rag_example": false,
-   "question": "Xem thử traffic web mấy hôm nay thế nào",
-   "ok_ir": false,
-   "ok_sql": false,
-   "ok_result": false,
-   "error": "clarify: ",
-   "attempts": 1,
    "llm_calls": 1,
-   "ms": 1443
+   "error": "",
+   "ms": 3907
   },
   {
-   "id": "q58",
+   "id": "q60",
    "category": "vietnamese",
    "rag_example": true,
-   "question": "Thằng 203.0.113.45 nó làm gì trên hệ thống?",
+   "question": "Tình hình an ninh 24h qua ra sao?",
    "parts": {
-    "table": true,
+    "table": false,
     "metrics": false,
-    "dimensions": true,
+    "dimensions": false,
     "time_range": true,
     "time_bucket": true,
     "filters": true,
@@ -1386,49 +1488,12 @@
    "ok_ir": false,
    "ok_sql": true,
    "ok_result": false,
-   "detail": "khác: tác tử 3 dòng, đáp án 3 dòng",
-   "attempts": 1,
-   "llm_calls": 2,
-   "error": "",
-   "ms": 3639
-  },
-  {
-   "id": "q59",
-   "category": "vietnamese",
-   "rag_example": false,
-   "question": "Tài khoản nào bị nhắm tới nhiều nhất?",
-   "parts": {
-    "table": false,
-    "metrics": false,
-    "dimensions": false,
-    "time_range": true,
-    "time_bucket": true,
-    "filters": false,
-    "having": true,
-    "chart_type": true,
-    "intent": true
-   },
-   "ok_ir": false,
-   "ok_sql": true,
-   "ok_result": false,
-   "detail": "khác: tác tử 1 dòng, đáp án 1 dòng",
-   "attempts": 1,
-   "llm_calls": 3,
-   "error": "",
-   "ms": 4543
-  },
-  {
-   "id": "q60",
-   "category": "vietnamese",
-   "rag_example": true,
-   "question": "Tình hình an ninh 24h qua ra sao?",
-   "ok_ir": false,
-   "ok_sql": false,
-   "ok_result": false,
-   "error": "clarify: ",
+   "detail": "khác: tác tử 7 dòng, đáp án 20 dòng",
    "attempts": 1,
    "llm_calls": 1,
-   "ms": 1465
+   "error": "",
+   "ms": 6244
   }
- ]
+ ],
+ "rag": true
 }

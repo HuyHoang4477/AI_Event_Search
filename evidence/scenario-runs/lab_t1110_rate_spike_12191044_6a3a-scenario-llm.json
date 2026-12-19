@@ -1,0 +1,596 @@
+﻿{
+    "run_id":  "77c1bbf6-31ba-4958-ba88-db51e6ff5a6e",
+    "session_id":  "3b891eba-8127-4d9a-a9f6-19a19274eac4",
+    "turn_index":  1,
+    "parent_run_id":  null,
+    "source_systems":  [
+
+                       ],
+    "status":  "done",
+    "prompt":  "Phân tích dữ liệu SOC trong khoảng UTC từ 2026-12-19T03:49:07Z đến 2026-12-19T03:49:14Z.\r\nHãy dùng truy vấn dữ liệu trong hệ thống, tóm tắt các sự kiện đã quan sát, đánh giá hoạt động là bình thường hay có dấu hiệu bất thường và gắn mã MITRE ATT\u0026CK nếu có bằng chứng. Nêu rõ số lượng, khoảng thời gian và nguồn dữ liệu được dùng; phân biệt không có sự kiện với không đủ telemetry. Không suy diễn ngoài dữ liệu trong cửa sổ này.",
+    "plan":  {
+                 "ir":  {
+                            "chart":  {
+                                          "x":  "source_system",
+                                          "y":  [
+                                                    "events",
+                                                    "failures",
+                                                    "successes"
+                                                ],
+                                          "type":  "table",
+                                          "title":  "Sự kiện theo nguồn log / nhóm nghiệp vụ / hành động",
+                                          "series":  null
+                                      },
+                            "limit":  100,
+                            "table":  "soc_unified_events",
+                            "having":  [
+
+                                       ],
+                            "intent":  "distribution",
+                            "filters":  [
+
+                                        ],
+                            "metrics":  [
+                                            {
+                                                "agg":  "count",
+                                                "alias":  "events",
+                                                "field":  null,
+                                                "condition":  null
+                                            },
+                                            {
+                                                "agg":  "count_if",
+                                                "alias":  "failures",
+                                                "field":  null,
+                                                "condition":  {
+                                                                  "op":  "eq",
+                                                                  "field":  "event_outcome",
+                                                                  "value":  "failure"
+                                                              }
+                                            },
+                                            {
+                                                "agg":  "count_if",
+                                                "alias":  "successes",
+                                                "field":  null,
+                                                "condition":  {
+                                                                  "op":  "eq",
+                                                                  "field":  "event_outcome",
+                                                                  "value":  "success"
+                                                              }
+                                            }
+                                        ],
+                            "order_by":  {
+                                             "key":  "events",
+                                             "direction":  "desc"
+                                         },
+                            "dimensions":  [
+                                               "source_system",
+                                               "event_category",
+                                               "event_action"
+                                           ],
+                            "time_range":  {
+                                               "end":  "2026-12-19T03:49:14Z",
+                                               "kind":  "absolute",
+                                               "last":  null,
+                                               "start":  "2026-12-19T03:49:07Z"
+                                           },
+                            "explanation":  "Đếm toàn bộ sự kiện trong cửa sổ 7 giây, gom theo nguồn log, nhóm nghiệp vụ và hành động, kèm số lần thất bại và thành công để phân biệt \u0027không có sự kiện\u0027 với \u0027không đủ telemetry\u0027.",
+                            "time_bucket":  null
+                        }
+             },
+    "sql":  "SELECT\n  source_system AS source_system,\n  event_category AS event_category,\n  event_action AS event_action,\n  COUNT(*) AS events,\n  countIf(event_outcome = \u0027failure\u0027) AS failures,\n  countIf(event_outcome = \u0027success\u0027) AS successes\nFROM soc.soc_unified_events\nWHERE\n  timestamp BETWEEN \u00272026-12-19 03:49:07\u0027 AND \u00272026-12-19 03:49:14\u0027\n  AND tenant_id = \u0027lab_t1110_rate_spike_12191044_6a3a\u0027\nGROUP BY\n  source_system,\n  event_category,\n  event_action\nORDER BY\n  events DESC\nLIMIT 100",
+    "guardrail":  {
+                      "checks":  [
+                                     {
+                                         "rule":  "bảng nằm trong danh sách cho phép",
+                                         "layer":  "L1",
+                                         "verdict":  "pass"
+                                     },
+                                     {
+                                         "rule":  "cột gom nhóm hợp lệ",
+                                         "layer":  "L1",
+                                         "verdict":  "pass"
+                                     },
+                                     {
+                                         "rule":  "phép tính hợp lệ với kiểu cột",
+                                         "layer":  "L1",
+                                         "verdict":  "pass"
+                                     },
+                                     {
+                                         "rule":  "phép lọc hợp lệ",
+                                         "layer":  "L1",
+                                         "verdict":  "pass"
+                                     },
+                                     {
+                                         "rule":  "LIMIT \u003c= 1000",
+                                         "layer":  "L1",
+                                         "verdict":  "pass"
+                                     },
+                                     {
+                                         "rule":  "có ràng buộc thời gian",
+                                         "layer":  "L1",
+                                         "verdict":  "pass"
+                                     },
+                                     {
+                                         "rule":  "mọi cột trả về là số tổng hợp hoặc cột gom nhóm",
+                                         "layer":  "L3",
+                                         "verdict":  "pass"
+                                     },
+                                     {
+                                         "rule":  "có ít nhất một phép tính tổng hợp",
+                                         "layer":  "L3",
+                                         "verdict":  "pass"
+                                     },
+                                     {
+                                         "rule":  "không gom nhóm theo cột định danh",
+                                         "layer":  "L3",
+                                         "verdict":  "pass"
+                                     }
+                                 ],
+                      "passed":  true
+                  },
+    "approved_by":  132,
+    "approved_at":  "2026-12-19T03:49:45.095373+00:00",
+    "reject_reason":  "",
+    "result":  {
+                   "rows":  [
+                                [
+                                    "sshd_auth",
+                                    "authentication",
+                                    "logon",
+                                    38,
+                                    19,
+                                    0
+                                ]
+                            ],
+                   "columns":  [
+                                   "source_system",
+                                   "event_category",
+                                   "event_action",
+                                   "events",
+                                   "failures",
+                                   "successes"
+                               ],
+                   "row_count":  1,
+                   "elapsed_ms":  7,
+                   "aggregate_only_verified":  true
+               },
+    "chart":  {
+                  "data":  [
+                               {
+                                   "events":  38,
+                                   "failures":  19,
+                                   "successes":  0,
+                                   "source_system":  "sshd_auth"
+                               }
+                           ],
+                  "type":  "table",
+                  "xKey":  "source_system",
+                  "title":  "Sự kiện theo nguồn log / nhóm nghiệp vụ / hành động",
+                  "yKeys":  [
+                                "events",
+                                "failures",
+                                "successes"
+                            ],
+                  "seriesKey":  null
+              },
+    "assessment":  {
+                       "tactic":  "credential-access",
+                       "summary":  "Trong 7 giây được hỏi chỉ có 38 sự kiện đăng nhập SSH với 19 lần thất bại, riêng nó chưa đủ kết luận. Nhìn rộng ra khoảng 10 phút quanh thời điểm đó, cùng một địa chỉ nguồn đã thử sai 40 lần vào đúng một tài khoản duy nhất, tức là có dấu hiệu dò mật khẩu, và chưa có bằng chứng tài khoản đó đã bị chiếm.",
+                       "evidence":  [
+                                        {
+                                            "entity":  "192.168.137.1",
+                                            "signal":  "so_lan_hong",
+                                            "threshold":  20.0,
+                                            "source_probe":  "T1110",
+                                            "observed_value":  40.0
+                                        },
+                                        {
+                                            "entity":  "lab_victim",
+                                            "signal":  "sai_mat_khau",
+                                            "threshold":  null,
+                                            "source_probe":  "T1110",
+                                            "observed_value":  40.0
+                                        },
+                                        {
+                                            "entity":  "192.168.137.1",
+                                            "signal":  "so_tai_khoan",
+                                            "threshold":  3.0,
+                                            "source_probe":  "T1110",
+                                            "observed_value":  1.0
+                                        },
+                                        {
+                                            "entity":  "192.168.137.1",
+                                            "signal":  "user_khong_ton_tai",
+                                            "threshold":  null,
+                                            "source_probe":  "T1110",
+                                            "observed_value":  0.0
+                                        },
+                                        {
+                                            "entity":  "192.168.137.1",
+                                            "signal":  "diem_ml_toi_da",
+                                            "threshold":  0.8,
+                                            "source_probe":  "ML_T1110",
+                                            "observed_value":  0.879
+                                        },
+                                        {
+                                            "entity":  "192.168.137.1",
+                                            "signal":  "so_cua_so_canh_bao",
+                                            "threshold":  null,
+                                            "source_probe":  "ML_T1110",
+                                            "observed_value":  1.0
+                                        },
+                                        {
+                                            "entity":  "huyvnnb-target",
+                                            "signal":  "dang_nhap_thanh_cong",
+                                            "threshold":  null,
+                                            "source_probe":  "correlate_entity",
+                                            "observed_value":  4.0
+                                        },
+                                        {
+                                            "entity":  "huyvnnb-target",
+                                            "signal":  "failures",
+                                            "threshold":  null,
+                                            "source_probe":  "sshd_auth",
+                                            "observed_value":  19.0
+                                        }
+                                    ],
+                       "severity":  "high",
+                       "reasoning":  "Phép kiểm tra T1110 kích hoạt: 192.168.137.1 -\u003e huyvnnb-target, dịch vụ ssh, so_lan_hong = 40 (ngưỡng min_failures = 20, vượt 2 lần), so_lan_thanh_cong = 0.\nPhân nhánh: so_tai_khoan = 1, sai_mat_khau = 40, user_khong_ton_tai = 0 -\u003e không đạt tiêu chí rải mật khẩu (cần \u003e= 3 tài khoản, nhiều user không tồn tại), nên kết luận T1110.001 dò mật khẩu một tài khoản (lab_victim).\nTín hiệu ML bổ trợ: ML_T1110, XGBoost v1.0.0, nguồn sshd_auth, diem_ml_toi_da = 0.879 \u003e nguong_ml 0.8, so_cua_so_canh_bao = 1, muc_do_ml = medium; dùng làm bằng chứng xác suất, không thay thế số liệu SQL.\ncorrelate_entity 180 phút: ô 03:40 có tong_su_kien = 92, toàn bộ là sự kiện đăng nhập, dang_nhap_hong = 40, dang_nhap_thanh_cong = 4, tai_khoan_khac_nhau = 2; su_kien_web = 0, su_kien_mang = 0, su_kien_tien_trinh = 0 -\u003e không có giai đoạn rà quét/trinh sát trước đó, do đó không kích hoạt T1046.\nrun_probe T1078 (1440 phút) không kích hoạt; 4 lần đăng nhập thành công trong ô 10 phút cần người trực đối chiếu log thô, không suy diễn thành chiếm tài khoản.\ncheck_baseline host huyvnnb-target: chưa có nền (0 giờ dữ liệu) -\u003e không kết luận được.\nLệch giữa 38 sự kiện/19 thất bại (cửa sổ 7 giây) và 40 lần hỏng là do phạm vi thời gian khác nhau, không phải mâu thuẫn dữ liệu. Dữ liệu không chứa chuỗi có tính chỉ dẫn nào.",
+                       "confidence":  "high",
+                       "key_points":  [
+                                          "Trong cửa sổ 03:49:07–03:49:14 UTC chỉ có một nguồn ghi nhận là sshd_auth: 38 sự kiện logon, 19 thất bại, 0 thành công.",
+                                          "Mở rộng ra 10 phút quanh 03:40, nguồn 192.168.137.1 thử sai 40 lần vào máy huyvnnb-target, và 40 trong 40 lần đều là sai mật khẩu.",
+                                          "Cả 40 lần chỉ nhắm vào 1 tài khoản (lab_victim), không có lần nào thử tên đăng nhập không tồn tại, nên đây là dò một tài khoản chứ không phải rải mật khẩu.",
+                                          "Phép kiểm tra chiếm tài khoản không kích hoạt trong 24 giờ, nên chưa kết luận có đăng nhập trái phép.",
+                                          "Máy đích chưa có lịch sử nền nên không thể nói mức 40 lần sai này là bình thường hay bất thường đối với máy đó."
+                                      ],
+                       "attack_chain":  [
+
+                                        ],
+                       "technique_id":  "T1110.001",
+                       "technique_name":  "Brute Force: Password Guessing",
+                       "affected_entities":  [
+                                                 "192.168.137.1",
+                                                 "huyvnnb-target",
+                                                 "lab_victim"
+                                             ],
+                       "recommended_actions":  [
+                                                   {
+                                                       "action":  "Áp dụng chính sách sử dụng tài khoản: giới hạn số lần đăng nhập sai liên tiếp, tạm khoá/giới hạn tốc độ đăng nhập SSH cho tài khoản lab_victim sau ngưỡng cấu hình",
+                                                       "priority":  "immediate",
+                                                       "mitre_mitigation_id":  "M1036"
+                                                   },
+                                                   {
+                                                       "action":  "Đặt lại mật khẩu tài khoản lab_victim và rà soát các tài khoản lộ/đoán được trên máy huyvnnb-target",
+                                                       "priority":  "short_term",
+                                                       "mitre_mitigation_id":  "M1018"
+                                                   },
+                                                   {
+                                                       "action":  "Áp dụng chính sách mật khẩu theo hướng dẫn NIST (độ dài, chống mật khẩu phổ biến) cho toàn bộ tài khoản dịch vụ SSH",
+                                                       "priority":  "short_term",
+                                                       "mitre_mitigation_id":  "M1027"
+                                                   },
+                                                   {
+                                                       "action":  "Bật xác thực đa yếu tố cho đăng nhập SSH từ mạng nội bộ và từ ngoài",
+                                                       "priority":  "short_term",
+                                                       "mitre_mitigation_id":  "M1032"
+                                                   },
+                                                   {
+                                                       "action":  "Cập nhật phần mềm OpenSSH/sshd của máy huyvnnb-target lên bản mới nhất",
+                                                       "priority":  "long_term",
+                                                       "mitre_mitigation_id":  "M1051"
+                                                   }
+                                               ],
+                       "false_positive_considerations":  "Máy huyvnnb-target chưa có lịch sử nền (0 giờ dữ liệu trong 7 ngày), nên không thể khẳng định 40 lần đăng nhập sai là bất thường so với chính nó; nếu đây là máy lab/bẫy mật khẩu được thiết kế để thu hút dò đoán thì đây có thể là hoạt động dự kiến. Ngoài ra, correlate_entity ghi nhận dang_nhap_thanh_cong = 4 và tai_khoan_khac_nhau = 2 trong cùng ô 10 phút, trong khi phép kiểm tra T1078 không kích hoạt và bảng T1110 ghi so_lan_thanh_cong = 0 cho cặp nguồn-đích này; cần người trực đối chiếu log thô để xác định 4 lần thành công đó có cùng nguồn IP hay là hoạt động quản trị bình thường trước khi nâng mức nghiêm trọng lên critical."
+                   },
+    "evidence_verification":  {
+                                  "rate":  1.0,
+                                  "total":  8,
+                                  "details":  [
+
+                                              ],
+                                  "unverified":  0
+                              },
+    "answer":  {
+                   "answer":  "Cửa sổ 7 giây chỉ có 38 sự kiện đăng nhập SSH, trong đó 19 lần thất bại và không có lần thành công nào. Các nguồn web, Windows và mạng chưa có dữ liệu nên chưa thể kết luận đây là tấn công.",
+                   "follow_ups":  [
+                                      "Tài khoản nào bị thử đăng nhập SSH nhiều nhất trong cửa sổ này?",
+                                      "IP nguồn nào tạo các lần đăng nhập SSH thất bại?",
+                                      "Nguồn log nào không có sự kiện trong khoảng thời gian này?"
+                                  ],
+                   "key_points":  [
+                                      "SSH: 38 sự kiện đăng nhập trong 7 giây, 19 lần thất bại.",
+                                      "Không có đăng nhập thành công nào trong cửa sổ.",
+                                      "Chỉ sshd_auth có dữ liệu; web, Windows, Zeek trống."
+                                  ],
+                   "unverified_numbers":  [
+
+                                          ]
+               },
+    "context_used":  null,
+    "clarification":  null,
+    "error":  "",
+    "steps":  [
+                  {
+                      "seq":  1,
+                      "node":  "plan",
+                      "ok":  true,
+                      "duration_ms":  2914,
+                      "detail":  ""
+                  },
+                  {
+                      "seq":  2,
+                      "node":  "await_approval",
+                      "ok":  true,
+                      "duration_ms":  0,
+                      "detail":  ""
+                  },
+                  {
+                      "seq":  3,
+                      "node":  "revalidate_edit",
+                      "ok":  true,
+                      "duration_ms":  0,
+                      "detail":  ""
+                  },
+                  {
+                      "seq":  4,
+                      "node":  "execute",
+                      "ok":  true,
+                      "duration_ms":  7,
+                      "detail":  ""
+                  },
+                  {
+                      "seq":  5,
+                      "node":  "chart",
+                      "ok":  true,
+                      "duration_ms":  0,
+                      "detail":  ""
+                  },
+                  {
+                      "seq":  6,
+                      "node":  "narrate",
+                      "ok":  true,
+                      "duration_ms":  3197,
+                      "detail":  ""
+                  },
+                  {
+                      "seq":  7,
+                      "node":  "security",
+                      "ok":  true,
+                      "duration_ms":  26587,
+                      "detail":  ""
+                  }
+              ],
+    "tool_calls":  [
+                       {
+                           "seq":  1,
+                           "agent":  "data",
+                           "tool_name":  "submit_query",
+                           "args":  {
+                                        "ir":  {
+                                                   "chart":  {
+                                                                 "x":  "source_system",
+                                                                 "y":  [
+                                                                           "events",
+                                                                           "failures",
+                                                                           "successes"
+                                                                       ],
+                                                                 "type":  "table",
+                                                                 "title":  "Sự kiện theo nguồn log / nhóm nghiệp vụ / hành động"
+                                                             },
+                                                   "limit":  100,
+                                                   "table":  "soc_unified_events",
+                                                   "intent":  "distribution",
+                                                   "metrics":  [
+                                                                   {
+                                                                       "agg":  "count",
+                                                                       "alias":  "events"
+                                                                   },
+                                                                   {
+                                                                       "agg":  "count_if",
+                                                                       "alias":  "failures",
+                                                                       "condition":  {
+                                                                                         "op":  "eq",
+                                                                                         "field":  "event_outcome",
+                                                                                         "value":  "failure"
+                                                                                     }
+                                                                   },
+                                                                   {
+                                                                       "agg":  "count_if",
+                                                                       "alias":  "successes",
+                                                                       "condition":  {
+                                                                                         "op":  "eq",
+                                                                                         "field":  "event_outcome",
+                                                                                         "value":  "success"
+                                                                                     }
+                                                                   }
+                                                               ],
+                                                   "order_by":  {
+                                                                    "key":  "events",
+                                                                    "direction":  "desc"
+                                                                },
+                                                   "dimensions":  [
+                                                                      "source_system",
+                                                                      "event_category",
+                                                                      "event_action"
+                                                                  ],
+                                                   "time_range":  {
+                                                                      "end":  "2026-12-19T03:49:14Z",
+                                                                      "kind":  "absolute",
+                                                                      "start":  "2026-12-19T03:49:07Z"
+                                                                  },
+                                                   "explanation":  "Đếm toàn bộ sự kiện trong cửa sổ 7 giây, gom theo nguồn log, nhóm nghiệp vụ và hành động, kèm số lần thất bại và thành công để phân biệt \u0027không có sự kiện\u0027 với \u0027không đủ telemetry\u0027."
+                                               }
+                                    },
+                           "ok":  true,
+                           "duration_ms":  0,
+                           "error_code":  ""
+                       },
+                       {
+                           "seq":  2,
+                           "agent":  "security",
+                           "tool_name":  "correlate_entity",
+                           "args":  {
+                                        "entity_type":  "source_ip",
+                                        "entity_value":  "192.168.137.1",
+                                        "bucket_minutes":  10,
+                                        "lookback_minutes":  180
+                                    },
+                           "ok":  true,
+                           "duration_ms":  12,
+                           "error_code":  ""
+                       },
+                       {
+                           "seq":  3,
+                           "agent":  "security",
+                           "tool_name":  "run_probe",
+                           "args":  {
+                                        "technique_id":  "T1078",
+                                        "lookback_minutes":  1440
+                                    },
+                           "ok":  true,
+                           "duration_ms":  11,
+                           "error_code":  ""
+                       },
+                       {
+                           "seq":  4,
+                           "agent":  "security",
+                           "tool_name":  "check_baseline",
+                           "args":  {
+                                        "metric":  "auth_failures",
+                                        "entity_type":  "host_name",
+                                        "entity_value":  "huyvnnb-target",
+                                        "baseline_days":  7
+                                    },
+                           "ok":  true,
+                           "duration_ms":  11,
+                           "error_code":  ""
+                       },
+                       {
+                           "seq":  5,
+                           "agent":  "security",
+                           "tool_name":  "submit_assessment",
+                           "args":  {
+                                        "assessment":  {
+                                                           "tactic":  "credential-access",
+                                                           "summary":  "Trong 7 giây được hỏi chỉ có 38 sự kiện đăng nhập SSH với 19 lần thất bại, riêng nó chưa đủ kết luận. Nhìn rộng ra khoảng 10 phút quanh thời điểm đó, cùng một địa chỉ nguồn đã thử sai 40 lần vào đúng một tài khoản duy nhất, tức là có dấu hiệu dò mật khẩu, và chưa có bằng chứng tài khoản đó đã bị chiếm.",
+                                                           "evidence":  [
+                                                                            {
+                                                                                "entity":  "192.168.137.1",
+                                                                                "signal":  "so_lan_hong",
+                                                                                "threshold":  20,
+                                                                                "source_probe":  "T1110",
+                                                                                "observed_value":  40
+                                                                            },
+                                                                            {
+                                                                                "entity":  "lab_victim",
+                                                                                "signal":  "sai_mat_khau",
+                                                                                "source_probe":  "T1110",
+                                                                                "observed_value":  40
+                                                                            },
+                                                                            {
+                                                                                "entity":  "192.168.137.1",
+                                                                                "signal":  "so_tai_khoan",
+                                                                                "threshold":  3,
+                                                                                "source_probe":  "T1110",
+                                                                                "observed_value":  1
+                                                                            },
+                                                                            {
+                                                                                "entity":  "192.168.137.1",
+                                                                                "signal":  "user_khong_ton_tai",
+                                                                                "source_probe":  "T1110",
+                                                                                "observed_value":  0
+                                                                            },
+                                                                            {
+                                                                                "entity":  "192.168.137.1",
+                                                                                "signal":  "diem_ml_toi_da",
+                                                                                "threshold":  0.8,
+                                                                                "source_probe":  "ML_T1110",
+                                                                                "observed_value":  0.879
+                                                                            },
+                                                                            {
+                                                                                "entity":  "192.168.137.1",
+                                                                                "signal":  "so_cua_so_canh_bao",
+                                                                                "source_probe":  "ML_T1110",
+                                                                                "observed_value":  1
+                                                                            },
+                                                                            {
+                                                                                "entity":  "huyvnnb-target",
+                                                                                "signal":  "dang_nhap_thanh_cong",
+                                                                                "source_probe":  "correlate_entity",
+                                                                                "observed_value":  4
+                                                                            },
+                                                                            {
+                                                                                "entity":  "huyvnnb-target",
+                                                                                "signal":  "failures",
+                                                                                "source_probe":  "sshd_auth",
+                                                                                "observed_value":  19
+                                                                            }
+                                                                        ],
+                                                           "severity":  "high",
+                                                           "reasoning":  "Phép kiểm tra T1110 kích hoạt: 192.168.137.1 -\u003e huyvnnb-target, dịch vụ ssh, so_lan_hong = 40 (ngưỡng min_failures = 20, vượt 2 lần), so_lan_thanh_cong = 0.\nPhân nhánh: so_tai_khoan = 1, sai_mat_khau = 40, user_khong_ton_tai = 0 -\u003e không đạt tiêu chí rải mật khẩu (cần \u003e= 3 tài khoản, nhiều user không tồn tại), nên kết luận T1110.001 dò mật khẩu một tài khoản (lab_victim).\nTín hiệu ML bổ trợ: ML_T1110, XGBoost v1.0.0, nguồn sshd_auth, diem_ml_toi_da = 0.879 \u003e nguong_ml 0.8, so_cua_so_canh_bao = 1, muc_do_ml = medium; dùng làm bằng chứng xác suất, không thay thế số liệu SQL.\ncorrelate_entity 180 phút: ô 03:40 có tong_su_kien = 92, toàn bộ là sự kiện đăng nhập, dang_nhap_hong = 40, dang_nhap_thanh_cong = 4, tai_khoan_khac_nhau = 2; su_kien_web = 0, su_kien_mang = 0, su_kien_tien_trinh = 0 -\u003e không có giai đoạn rà quét/trinh sát trước đó, do đó không kích hoạt T1046.\nrun_probe T1078 (1440 phút) không kích hoạt; 4 lần đăng nhập thành công trong ô 10 phút cần người trực đối chiếu log thô, không suy diễn thành chiếm tài khoản.\ncheck_baseline host huyvnnb-target: chưa có nền (0 giờ dữ liệu) -\u003e không kết luận được.\nLệch giữa 38 sự kiện/19 thất bại (cửa sổ 7 giây) và 40 lần hỏng là do phạm vi thời gian khác nhau, không phải mâu thuẫn dữ liệu. Dữ liệu không chứa chuỗi có tính chỉ dẫn nào.",
+                                                           "confidence":  "high",
+                                                           "key_points":  [
+                                                                              "Trong cửa sổ 03:49:07–03:49:14 UTC chỉ có một nguồn ghi nhận là sshd_auth: 38 sự kiện logon, 19 thất bại, 0 thành công.",
+                                                                              "Mở rộng ra 10 phút quanh 03:40, nguồn 192.168.137.1 thử sai 40 lần vào máy huyvnnb-target, và 40 trong 40 lần đều là sai mật khẩu.",
+                                                                              "Cả 40 lần chỉ nhắm vào 1 tài khoản (lab_victim), không có lần nào thử tên đăng nhập không tồn tại, nên đây là dò một tài khoản chứ không phải rải mật khẩu.",
+                                                                              "Phép kiểm tra chiếm tài khoản không kích hoạt trong 24 giờ, nên chưa kết luận có đăng nhập trái phép.",
+                                                                              "Máy đích chưa có lịch sử nền nên không thể nói mức 40 lần sai này là bình thường hay bất thường đối với máy đó."
+                                                                          ],
+                                                           "technique_id":  "T1110.001",
+                                                           "technique_name":  "Brute Force: Password Guessing",
+                                                           "affected_entities":  [
+                                                                                     "192.168.137.1",
+                                                                                     "huyvnnb-target",
+                                                                                     "lab_victim"
+                                                                                 ],
+                                                           "recommended_actions":  [
+                                                                                       {
+                                                                                           "action":  "Áp dụng chính sách sử dụng tài khoản: giới hạn số lần đăng nhập sai liên tiếp, tạm khoá/giới hạn tốc độ đăng nhập SSH cho tài khoản lab_victim sau ngưỡng cấu hình",
+                                                                                           "priority":  "immediate",
+                                                                                           "mitre_mitigation_id":  "M1036"
+                                                                                       },
+                                                                                       {
+                                                                                           "action":  "Đặt lại mật khẩu tài khoản lab_victim và rà soát các tài khoản lộ/đoán được trên máy huyvnnb-target",
+                                                                                           "priority":  "short_term",
+                                                                                           "mitre_mitigation_id":  "M1018"
+                                                                                       },
+                                                                                       {
+                                                                                           "action":  "Áp dụng chính sách mật khẩu theo hướng dẫn NIST (độ dài, chống mật khẩu phổ biến) cho toàn bộ tài khoản dịch vụ SSH",
+                                                                                           "priority":  "short_term",
+                                                                                           "mitre_mitigation_id":  "M1027"
+                                                                                       },
+                                                                                       {
+                                                                                           "action":  "Bật xác thực đa yếu tố cho đăng nhập SSH từ mạng nội bộ và từ ngoài",
+                                                                                           "priority":  "short_term",
+                                                                                           "mitre_mitigation_id":  "M1032"
+                                                                                       },
+                                                                                       {
+                                                                                           "action":  "Cập nhật phần mềm OpenSSH/sshd của máy huyvnnb-target lên bản mới nhất",
+                                                                                           "priority":  "long_term",
+                                                                                           "mitre_mitigation_id":  "M1051"
+                                                                                       }
+                                                                                   ],
+                                                           "false_positive_considerations":  "Máy huyvnnb-target chưa có lịch sử nền (0 giờ dữ liệu trong 7 ngày), nên không thể khẳng định 40 lần đăng nhập sai là bất thường so với chính nó; nếu đây là máy lab/bẫy mật khẩu được thiết kế để thu hút dò đoán thì đây có thể là hoạt động dự kiến. Ngoài ra, correlate_entity ghi nhận dang_nhap_thanh_cong = 4 và tai_khoan_khac_nhau = 2 trong cùng ô 10 phút, trong khi phép kiểm tra T1078 không kích hoạt và bảng T1110 ghi so_lan_thanh_cong = 0 cho cặp nguồn-đích này; cần người trực đối chiếu log thô để xác định 4 lần thành công đó có cùng nguồn IP hay là hoạt động quản trị bình thường trước khi nâng mức nghiêm trọng lên critical."
+                                                       }
+                                    },
+                           "ok":  true,
+                           "duration_ms":  0,
+                           "error_code":  ""
+                       }
+                   ],
+    "llm":  {
+                "provider":  "",
+                "model":  "",
+                "calls":  6,
+                "usage":  {
+                              "prompt_tokens":  40738,
+                              "completion_tokens":  8704,
+                              "measured_calls":  6,
+                              "incomplete":  false,
+                              "total_tokens":  49442
+                          }
+            },
+    "created_at":  "2026-12-19T03:49:42.072179+00:00",
+    "updated_at":  "2026-12-19T03:50:14.943012+00:00"
+}

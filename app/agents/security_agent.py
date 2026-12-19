@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import datetime as dt
 import pathlib
+import re
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -55,10 +56,13 @@ class EvidenceReport:
         return 1.0 if self.total == 0 else 1 - self.unverified / self.total
 
 
-def _collect_numeric_values(p: ProbeResult) -> set[float]:
+_NUM_RE = re.compile(r"(?<![A-Za-z0-9_.-])(?:-?\d+(?:\.\d+)?)(?![A-Za-z0-9_.-])")
+
+
+def _collect_aggregate_numbers(res) -> set[float]:
     vals: set[float] = set()
-    if p.result:
-        for row in p.result.rows:
+    if res is not None and getattr(res, "rows", None):
+        for row in res.rows:
             for cell in row:
                 if isinstance(cell, bool):
                     continue
@@ -67,10 +71,42 @@ def _collect_numeric_values(p: ProbeResult) -> set[float]:
     return vals
 
 
+def _collect_numeric_values(p: ProbeResult) -> set[float]:
+    return _collect_aggregate_numbers(p.result)
+
+
+def _collect_tool_numbers(messages) -> dict[str, set[float]]:
+    """Extract numeric values ONLY from verified tool output messages in run_agent_loop."""
+    out: dict[str, set[float]] = {}
+    for m in (messages or ()):
+        if getattr(m, "role", None) != "user":
+            continue
+        content = getattr(m, "content", "") or ""
+        if not content.startswith("Kết quả của "):
+            continue
+        head, _, body = content.partition(":\n")
+        if not body:
+            continue
+        tool_name = head.removeprefix("Kết quả của ").strip()
+        nums: set[float] = set()
+        for tok in _NUM_RE.findall(body):
+            try:
+                nums.add(float(tok))
+            except ValueError:
+                continue
+        if nums:
+            out.setdefault(tool_name, set()).update(nums)
+    return out
+
+
 def verify_evidence(a: SecurityAssessment,
                     probes: list[ProbeResult],
-                    ml_probes: list[ProbeResult] | None = None) -> EvidenceReport:
-    """Mọi con số AI trích dẫn phải THỰC SỰ xuất hiện trong kết quả phép kiểm tra.
+                    ml_probes: list[ProbeResult] | None = None,
+                    main_result=None,
+                    tool_messages=None) -> EvidenceReport:
+    """Mọi con số AI trích dẫn phải THỰC SỰ xuất hiện trong kết quả phép kiểm tra,
+    kết quả truy vấn Data Agent, hoặc đầu ra công cụ chỉ-đọc (correlate_entity,
+    check_baseline, run_probe).
 
     Biện pháp rẻ và nguyên bản, nên đặt tên là một đóng góp trong báo cáo: nó
     biến câu hỏi *"AI có bịa không?"* từ một cái khoát tay thành MỘT CON SỐ.
@@ -86,13 +122,28 @@ def verify_evidence(a: SecurityAssessment,
         pools.setdefault(mp.technique_id, set()).update(mvals)
         pools.setdefault(f"ML_{mp.technique_id}", set()).update(mvals)
 
+    extra_vals: set[float] = set()
+    main_vals = _collect_aggregate_numbers(main_result)
+    if main_vals:
+        pools.setdefault("query", set()).update(main_vals)
+        pools.setdefault("data_agent", set()).update(main_vals)
+        extra_vals.update(main_vals)
+
+    for tool_name, tvals in _collect_tool_numbers(tool_messages).items():
+        pools.setdefault(tool_name, set()).update(tvals)
+        extra_vals.update(tvals)
+
     all_vals = set().union(*pools.values()) if pools else set()
     unverified: list[str] = []
 
     for ev in a.evidence:
-        pool = pools.get(ev.source_probe, set()) or all_vals
+        pool = pools.get(ev.source_probe, set())
+        if pool:
+            search_pool = pool | extra_vals
+        else:
+            search_pool = all_vals
         ok = any(abs(ev.observed_value - v) <= max(1e-6, abs(v) * 1e-4)
-                 for v in pool)
+                 for v in search_pool)
         if not ok:
             unverified.append(
                 f"{ev.signal}={ev.observed_value} (nêu nguồn {ev.source_probe})")
@@ -268,7 +319,13 @@ def analyse(provider: LLMProvider, *, tenant: str,
             error=out.text[:300] or f"vòng lặp kết thúc: {out.status}")
 
     a: SecurityAssessment = out.args.assessment
-    ev = verify_evidence(a, probes, ml_probes=triggered_ml)
+    ev = verify_evidence(
+        a,
+        probes,
+        ml_probes=triggered_ml,
+        main_result=main_result,
+        tool_messages=out.messages,
+    )
     return SecurityResult(status="ok", assessment=a, probes=probes,
                           ml_probes=ml_probes,
                           evidence_report=ev, knowledge_chunks=len(chunks),

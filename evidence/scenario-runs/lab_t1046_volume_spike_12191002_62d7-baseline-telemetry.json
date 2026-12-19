@@ -1,0 +1,21 @@
+{
+  "tenant": "lab_t1046_volume_spike_12191002_62d7",
+  "window_from": "2026-12-19T03:02:50Z",
+  "window_to": "2026-12-19T03:04:54Z",
+  "expected_source_system": "zeek_conn",
+  "telemetry_ok": true,
+  "wait_elapsed_ms": 5041,
+  "total_events": 32,
+  "expected_source_events": 32,
+  "by_source": [
+    {
+      "source_system": "zeek_conn",
+      "event_count": 32,
+      "distinct_src_ips": 3,
+      "distinct_users": 1,
+      "min_ts": "2026-12-19T03:02:47Z",
+      "max_ts": "2026-12-19T03:04:37Z"
+    }
+  ],
+  "error": ""
+}

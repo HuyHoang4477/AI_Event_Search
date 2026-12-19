@@ -1,0 +1,59 @@
+{
+  "tenant": "lab_t1046_many_ports_12190855_bfb0",
+  "window_from": "2026-12-19T01:55:00Z",
+  "window_to": "2026-12-19T01:59:00Z",
+  "source_system": "zeek_conn",
+  "triggered_techniques": [],
+  "any_triggered": false,
+  "total_duration_ms": 68,
+  "probes": {
+    "T1046": {
+      "technique_id": "T1046",
+      "name": "Network Service Discovery",
+      "tactic": "Discovery",
+      "triggered": false,
+      "row_count": 0,
+      "thresholds": {
+        "min_distinct_dst_ports": 20,
+        "min_distinct_url_paths": 50,
+        "min_404_ratio": 0.7,
+        "max_avg_src_bytes": 1000,
+        "min_events": 10
+      },
+      "rows": [],
+      "error": "",
+      "duration_ms": 50
+    },
+    "T1110": {
+      "technique_id": "T1110",
+      "name": "Brute Force",
+      "tactic": "Credential Access",
+      "triggered": false,
+      "row_count": 0,
+      "thresholds": {
+        "min_failures": 20,
+        "spray_distinct_users": 3,
+        "spray_unknown_user_ratio": 0.5,
+        "spray_min_failures": 5,
+        "window_minutes": 10
+      },
+      "rows": [],
+      "error": "",
+      "duration_ms": 9
+    },
+    "T1078": {
+      "technique_id": "T1078",
+      "name": "Valid Accounts",
+      "tactic": "Initial Access",
+      "triggered": false,
+      "row_count": 0,
+      "thresholds": {
+        "require_preceding_failures": 10,
+        "lookback_minutes": 60
+      },
+      "rows": [],
+      "error": "",
+      "duration_ms": 9
+    }
+  }
+}

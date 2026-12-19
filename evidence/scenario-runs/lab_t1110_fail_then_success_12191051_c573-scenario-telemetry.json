@@ -1,0 +1,21 @@
+{
+  "tenant": "lab_t1110_fail_then_success_12191051_c573",
+  "window_from": "2026-12-19T03:54:38Z",
+  "window_to": "2026-12-19T03:54:42Z",
+  "expected_source_system": "sshd_auth",
+  "telemetry_ok": true,
+  "wait_elapsed_ms": 5062,
+  "total_events": 29,
+  "expected_source_events": 29,
+  "by_source": [
+    {
+      "source_system": "sshd_auth",
+      "event_count": 29,
+      "distinct_src_ips": 1,
+      "distinct_users": 2,
+      "min_ts": "2026-12-19T03:54:41Z",
+      "max_ts": "2026-12-19T03:54:45Z"
+    }
+  ],
+  "error": ""
+}

@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0",
+  "started_at": "2026-12-19T04:17:26Z",
+  "finished_at": "2026-12-19T04:17:51Z",
+  "host_os": "Windows",
+  "target_ip": "192.168.137.128",
+  "dry_run": false,
+  "interrupted": false,
+  "multi_ip": {
+    "requested": true,
+    "active": true,
+    "interface_alias": "VMware Network Adapter VMnet8",
+    "secondary_ips": [
+      "192.168.137.240",
+      "192.168.137.239",
+      "192.168.137.238",
+      "192.168.137.237",
+      "192.168.137.236",
+      "192.168.137.235",
+      "192.168.137.234",
+      "192.168.137.233"
+    ],
+    "route_added": true,
+    "fallback_reason": null
+  },
+  "scenario_count": 1,
+  "scenarios": [
+    {
+      "name": "t1078_off_hours",
+      "technique": "T1078",
+      "indicator": "Successful authentication during off-hours window",
+      "started_at": "2026-12-19T04:17:39Z",
+      "finished_at": "2026-12-19T04:17:43Z",
+      "status": "ok",
+      "source_ips": [
+        "primary"
+      ],
+      "counts": {
+        "ssh_successes": 3,
+        "is_currently_off_hours": 1
+      },
+      "notes": "Local time in Asia/Ho_Chi_Minh is 2026-12-19 11:17 +07 (off_hours=True)."
+    }
+  ]
+}

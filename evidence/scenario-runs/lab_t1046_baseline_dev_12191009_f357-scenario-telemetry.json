@@ -1,0 +1,21 @@
+{
+  "tenant": "lab_t1046_baseline_dev_12191009_f357",
+  "window_from": "2026-12-19T03:13:26Z",
+  "window_to": "2026-12-19T03:14:06Z",
+  "expected_source_system": "zeek_conn",
+  "telemetry_ok": true,
+  "wait_elapsed_ms": 5037,
+  "total_events": 102,
+  "expected_source_events": 102,
+  "by_source": [
+    {
+      "source_system": "zeek_conn",
+      "event_count": 102,
+      "distinct_src_ips": 3,
+      "distinct_users": 1,
+      "min_ts": "2026-12-19T03:13:24Z",
+      "max_ts": "2026-12-19T03:14:08Z"
+    }
+  ],
+  "error": ""
+}

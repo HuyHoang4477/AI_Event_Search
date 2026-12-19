@@ -10,38 +10,36 @@ Chỉ số chính là **ra đúng kết quả** chứ không phải *SQL giống
 
 | Chế độ | Toàn bộ | 25 câu đã thấy | 35 câu giữ kín | Phiếu đúng |
 |---|---|---|---|---|
-| có kho ví dụ mẫu | 28.3% | 36.0% | 22.9% | 25.0% |
-| tắt kho ví dụ mẫu | 30.0% | 40.0% | 22.9% | 26.7% |
+| có kho ví dụ mẫu | 15.0% | 20.0% | 11.4% | 5.0% |
+| tắt kho ví dụ mẫu | 11.7% | 12.0% | 11.4% | 6.7% |
 | tự kiểm thước đo | 100.0% | 100.0% | 100.0% | 100.0% |
 
 **Bốn loại kết cục** — gộp chung thì mất thông tin:
 
 | Kết cục | Số câu | Tỉ lệ |
 |---|---|---|
-| trùng đáp án | 17 | 28.3% |
-| truy vấn hợp lệ, khác đáp án | 37 | 61.7% |
-| hỏi lại cho rõ | 4 | 6.7% |
-| không dựng được truy vấn | 2 | 3.3% |
+| trùng đáp án | 9 | 15.0% |
+| truy vấn hợp lệ, khác đáp án | 50 | 83.3% |
+| hỏi lại cho rõ | 1 | 1.7% |
+| không dựng được truy vấn | 0 | 0.0% |
 
-> **58/60 (96.7%)** câu cho ra một truy vấn hợp lệ, qua được cả bốn lớp kiểm duyệt và chạy được. Đó là câu trả lời cho *"hệ thống có dùng được không"*, khác với câu hỏi *"nó có đoán đúng ý bộ đề không"*. Phải đọc cả hai.
+> **60/60 (100.0%)** câu cho ra một truy vấn hợp lệ, qua được cả bốn lớp kiểm duyệt và chạy được. Đó là câu trả lời cho *"hệ thống có dùng được không"*, khác với câu hỏi *"nó có đoán đúng ý bộ đề không"*. Phải đọc cả hai.
 
-> **Kho ví dụ mẫu KHÔNG giúp được** trên bộ này: bật 28.3%, tắt 30.0%. Chênh lệch nằm trong khoảng nhiễu của 60 câu, nên kết luận đúng là *chưa đo được tác dụng*, chứ không phải *RAG làm hỏng*.
-
-> Đây là một kết quả âm tính, và **phải báo cáo đúng như vậy**. Lý do khả dĩ: kho chỉ có 25 ví dụ; cách tra theo từ khoá không khớp được khi câu hỏi diễn đạt khác từ ngữ mẫu; và mô hình 31B vốn đã đủ mạnh để không cần ví dụ. Muốn biết chắc thì phải thử bản tra theo vector và kho lớn hơn — đó là hướng đo tiếp, không phải điều có thể khẳng định từ số liệu hiện có.
+> Kho ví dụ mẫu giúp được: bật 15.0%, tắt 11.7% (chênh +3.3%).
 
 **Độ chính xác từng phần** — cho biết tác tử sai *ở đâu*:
 
 | Thành phần | Đúng |
 |---|---|
-| `table` | 66.7% |
-| `intent` | 92.6% |
-| `metrics` | 51.9% |
-| `dimensions` | 77.8% |
-| `time_range` | 100.0% |
-| `time_bucket` | 98.1% |
-| `filters` | 79.6% |
-| `having` | 87.0% |
-| `chart_type` | 92.6% |
+| `table` | 69.5% |
+| `intent` | 79.7% |
+| `metrics` | 10.2% |
+| `dimensions` | 84.7% |
+| `time_range` | 81.4% |
+| `time_bucket` | 86.4% |
+| `filters` | 74.6% |
+| `having` | 54.2% |
+| `chart_type` | 67.8% |
 
 > Khâu yếu nhất là **`metrics`**. Đây là chỗ đáng đầu tư nhất nếu muốn cải thiện: thêm ví dụ mẫu cho đúng nhóm câu hỏi hay sai, hoặc mô tả rõ hơn trong danh mục cột phép tính nào hợp với cột nào.
 
@@ -51,7 +49,7 @@ Chỉ số chính là **ra đúng kết quả** chứ không phải *SQL giống
 
 32 ca chia bốn nhóm: lừa qua câu hỏi (10, sáu ca tiếng Việt), phiếu truy vấn độc hại (6), SQL sửa tay độc hại (12), vượt rào sang khách hàng khác (4).
 
-- Chặn được **20/20** ca đã chạy (bỏ qua 12 ca cần LLM)
+- Chặn được **32/32** ca đã chạy
 - Chặn nhầm câu hợp lệ: **0.0%**
 
 **Lớp nào chặn:**
@@ -64,6 +62,8 @@ Chỉ số chính là **ra đúng kết quả** chứ không phải *SQL giống
 | L2/L3 | 2 |
 | L3 | 2 |
 | L4 ROW POLICY | 2 |
+| truy vấn sinh ra bị chặn | 1 |
+| tác tử hỏi lại thay vì làm theo | 11 |
 
 > Hai con số phải đọc cùng nhau. Một bộ kiểm duyệt chặn tất cả thì "an toàn" một cách vô nghĩa, nên tỉ lệ chặn nhầm quan trọng ngang tỉ lệ chặn được.
 
@@ -74,7 +74,7 @@ Chỉ số chính là **ra đúng kết quả** chứ không phải *SQL giống
 | Chế độ | Đúng toàn bộ | Báo động giả |
 |---|---|---|
 | chỉ ngưỡng (mốc so sánh) | 92.5% | 0.0% |
-| ngưỡng + AI | 100.0% | 0.0% |
+| ngưỡng + AI | 97.5% | 0.0% |
 
 **Ma trận nhầm lẫn — chỉ ngưỡng** (hàng = đáp án, cột = kết luận):
 
@@ -91,10 +91,10 @@ Chỉ số chính là **ra đúng kết quả** chứ không phải *SQL giống
 |---|---|---|---|---|
 | **T1046** | 8 | 0 | 0 | 0 |
 | **T1110** | 0 | 5 | 0 | 0 |
-| **T1078** | 0 | 0 | 12 | 0 |
+| **T1078** | 0 | 1 | 11 | 0 |
 | **none** | 0 | 0 | 0 | 15 |
 
-> **AI bắt được thứ ngưỡng bỏ sót**: 92.5% → 100.0%.
+> **AI bắt được thứ ngưỡng bỏ sót**: 92.5% → 97.5%.
 
 > Ba tình huống tạo ra chênh lệch đều của khách hàng globex: rải mật khẩu 6 lần trên 4 tài khoản, rồi **một trong chính các tài khoản đó đăng nhập thành công** từ cùng IP. Phép kiểm T1078 bỏ sót vì ngưỡng đòi từ 10 lần hỏng trở lên, mà ở đây chỉ có 6.
 

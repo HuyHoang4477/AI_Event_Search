@@ -194,6 +194,51 @@ def test_verify_evidence_catches_fabricated_ml_score():
     assert "[HỆ THỐNG]" in a.false_positive_considerations
 
 
+def test_verify_evidence_accepts_main_result_and_tool_outputs():
+    from app.llm.base import assistant, user
+
+    sql_probes = _triggered_sql_t1110()
+    main_res = AggregateResult(
+        columns=["source_system", "event_count"],
+        rows=[["zeek_conn", 111]],
+        row_count=1,
+        provenance="data_agent",
+        aggregate_only_verified=True,
+    )
+    tool_msgs = [
+        assistant("fake 7777"),
+        user("Kết quả của correlate_entity:\nsu_kien_mang | cong_dich_khac_nhau\n90 | 30"),
+    ]
+    a = SecurityAssessment(
+        technique_id="T1110",
+        technique_name="Brute Force",
+        tactic="Credential Access",
+        confidence="high",
+        severity="high",
+        affected_entities=["203.0.113.45"],
+        evidence=[
+            Evidence(signal="so_lan_hong", observed_value=45, entity="203.0.113.45", source_probe="T1110"),
+            Evidence(signal="event_count", observed_value=111, entity="zeek_conn", source_probe="T1110"),
+            Evidence(signal="su_kien_mang", observed_value=90, entity="203.0.113.45", source_probe="correlate_entity"),
+            Evidence(signal="cong_dich_khac_nhau", observed_value=30, entity="203.0.113.45", source_probe="correlate_entity"),
+        ],
+        reasoning="Tất cả số liệu đều từ probe, Data Agent và correlate_entity.",
+    )
+    rep = verify_evidence(a, sql_probes, main_result=main_res, tool_messages=tool_msgs)
+    assert rep.unverified == 0
+    assert rep.rate == 1.0
+    assert a.confidence == "high"
+
+    # Numbers only present in assistant text (7777) must STILL be rejected!
+    a_bad = a.model_copy(deep=True)
+    a_bad.evidence.append(
+        Evidence(signal="fake", observed_value=7777, entity="203.0.113.45", source_probe="correlate_entity")
+    )
+    rep_bad = verify_evidence(a_bad, sql_probes, main_result=main_res, tool_messages=tool_msgs)
+    assert rep_bad.unverified == 1
+    assert a_bad.confidence == "low"
+
+
 def test_security_tools_remain_strictly_read_only():
     reg = build_security_registry()
     reg.assert_read_only()

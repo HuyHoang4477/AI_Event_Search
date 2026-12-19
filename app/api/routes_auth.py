@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.deps import CurrentUser, authenticated_account, current_user
+from app.config import settings
 from app.db.engine import fetch_all, fetch_one
 
 router = APIRouter(prefix="/api", tags=["auth"])
@@ -28,7 +29,10 @@ def me(user: CurrentUser = Depends(authenticated_account)) -> dict:
         # Token trỏ tới người dùng không tồn tại — coi như chưa đăng nhập.
         raise HTTPException(401, "phiên không hợp lệ")
     t = fetch_one("SELECT name FROM tenants WHERE id = %s", (u["tenant_id"],))
-    return {**dict(u), "is_platform_admin": user.is_platform_admin,
+    profile = dict(u)
+    if not settings.auth_required:
+        profile.update(email=user.email, role=user.role)
+    return {**profile, "is_platform_admin": user.is_platform_admin,
             "tenant_active": user.tenant_active, "tenant_name": t["name"] if t else u["tenant_id"]}
 
 

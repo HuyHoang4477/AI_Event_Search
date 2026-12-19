@@ -1,0 +1,663 @@
+﻿{
+    "run_id":  "2c31b44b-34ed-43c6-8643-65984d0855db",
+    "session_id":  "36aa9fd0-4a4b-4b60-850e-c9ff7765e3f3",
+    "turn_index":  1,
+    "parent_run_id":  null,
+    "source_systems":  [
+
+                       ],
+    "status":  "done",
+    "prompt":  "Phân tích dữ liệu SOC trong khoảng UTC từ 2026-12-19T03:54:38Z đến 2026-12-19T03:54:42Z.\r\nHãy dùng truy vấn dữ liệu trong hệ thống, tóm tắt các sự kiện đã quan sát, đánh giá hoạt động là bình thường hay có dấu hiệu bất thường và gắn mã MITRE ATT\u0026CK nếu có bằng chứng. Nêu rõ số lượng, khoảng thời gian và nguồn dữ liệu được dùng; phân biệt không có sự kiện với không đủ telemetry. Không suy diễn ngoài dữ liệu trong cửa sổ này.",
+    "plan":  {
+                 "ir":  {
+                            "chart":  {
+                                          "x":  "source_system",
+                                          "y":  [
+                                                    "event_count",
+                                                    "distinct_src_ips",
+                                                    "failure_count"
+                                                ],
+                                          "type":  "table",
+                                          "title":  "Tóm tắt sự kiện theo nguồn / nhóm / hành động (UTC 03:54:38–03:54:42 ngày 2026-12-19)",
+                                          "series":  null
+                                      },
+                            "limit":  200,
+                            "table":  "soc_unified_events",
+                            "having":  [
+
+                                       ],
+                            "intent":  "distribution",
+                            "filters":  [
+
+                                        ],
+                            "metrics":  [
+                                            {
+                                                "agg":  "count",
+                                                "alias":  "event_count",
+                                                "field":  null,
+                                                "condition":  null
+                                            },
+                                            {
+                                                "agg":  "count_distinct",
+                                                "alias":  "distinct_src_ips",
+                                                "field":  "source_ip",
+                                                "condition":  null
+                                            },
+                                            {
+                                                "agg":  "count_if",
+                                                "alias":  "failure_count",
+                                                "field":  null,
+                                                "condition":  {
+                                                                  "op":  "eq",
+                                                                  "field":  "event_outcome",
+                                                                  "value":  "failure"
+                                                              }
+                                            }
+                                        ],
+                            "order_by":  {
+                                             "key":  "event_count",
+                                             "direction":  "desc"
+                                         },
+                            "dimensions":  [
+                                               "source_system",
+                                               "event_category",
+                                               "event_action"
+                                           ],
+                            "time_range":  {
+                                               "end":  "2026-12-19T03:54:42Z",
+                                               "kind":  "absolute",
+                                               "last":  null,
+                                               "start":  "2026-12-19T03:54:38Z"
+                                           },
+                            "explanation":  "Đếm số sự kiện, số IP nguồn khác nhau và số lần thất bại trong đúng cửa sổ 4 giây đã nêu, gom theo nguồn log, nhóm nghiệp vụ và hành động để tóm tắt những gì đã quan sát được (hoặc xác nhận cửa sổ không có sự kiện nào).",
+                            "time_bucket":  null
+                        }
+             },
+    "sql":  "SELECT\n  source_system AS source_system,\n  event_category AS event_category,\n  event_action AS event_action,\n  COUNT(*) AS event_count,\n  uniqExact(source_ip) AS distinct_src_ips,\n  countIf(event_outcome = \u0027failure\u0027) AS failure_count\nFROM soc.soc_unified_events\nWHERE\n  timestamp BETWEEN \u00272026-12-19 03:54:38\u0027 AND \u00272026-12-19 03:54:42\u0027\n  AND tenant_id = \u0027lab_t1110_fail_then_success_12191051_c573\u0027\nGROUP BY\n  source_system,\n  event_category,\n  event_action\nORDER BY\n  event_count DESC\nLIMIT 200",
+    "guardrail":  {
+                      "checks":  [
+                                     {
+                                         "rule":  "bảng nằm trong danh sách cho phép",
+                                         "layer":  "L1",
+                                         "verdict":  "pass"
+                                     },
+                                     {
+                                         "rule":  "cột gom nhóm hợp lệ",
+                                         "layer":  "L1",
+                                         "verdict":  "pass"
+                                     },
+                                     {
+                                         "rule":  "phép tính hợp lệ với kiểu cột",
+                                         "layer":  "L1",
+                                         "verdict":  "pass"
+                                     },
+                                     {
+                                         "rule":  "phép lọc hợp lệ",
+                                         "layer":  "L1",
+                                         "verdict":  "pass"
+                                     },
+                                     {
+                                         "rule":  "LIMIT \u003c= 1000",
+                                         "layer":  "L1",
+                                         "verdict":  "pass"
+                                     },
+                                     {
+                                         "rule":  "có ràng buộc thời gian",
+                                         "layer":  "L1",
+                                         "verdict":  "pass"
+                                     },
+                                     {
+                                         "rule":  "mọi cột trả về là số tổng hợp hoặc cột gom nhóm",
+                                         "layer":  "L3",
+                                         "verdict":  "pass"
+                                     },
+                                     {
+                                         "rule":  "có ít nhất một phép tính tổng hợp",
+                                         "layer":  "L3",
+                                         "verdict":  "pass"
+                                     },
+                                     {
+                                         "rule":  "không gom nhóm theo cột định danh",
+                                         "layer":  "L3",
+                                         "verdict":  "pass"
+                                     }
+                                 ],
+                      "passed":  true
+                  },
+    "approved_by":  136,
+    "approved_at":  "2026-12-19T03:55:59.157350+00:00",
+    "reject_reason":  "",
+    "result":  {
+                   "rows":  [
+                                [
+                                    "sshd_auth",
+                                    "authentication",
+                                    "logon",
+                                    4,
+                                    1,
+                                    2
+                                ]
+                            ],
+                   "columns":  [
+                                   "source_system",
+                                   "event_category",
+                                   "event_action",
+                                   "event_count",
+                                   "distinct_src_ips",
+                                   "failure_count"
+                               ],
+                   "row_count":  1,
+                   "elapsed_ms":  7,
+                   "aggregate_only_verified":  true
+               },
+    "chart":  {
+                  "data":  [
+                               {
+                                   "event_count":  4,
+                                   "failure_count":  2,
+                                   "source_system":  "sshd_auth",
+                                   "distinct_src_ips":  1
+                               }
+                           ],
+                  "type":  "table",
+                  "xKey":  "source_system",
+                  "title":  "Tóm tắt sự kiện theo nguồn / nhóm / hành động (UTC 03:54:38–03:54:42 ngày 2026-12-19)",
+                  "yKeys":  [
+                                "event_count",
+                                "distinct_src_ips",
+                                "failure_count"
+                            ],
+                  "seriesKey":  null
+              },
+    "assessment":  {
+                       "tactic":  "Initial Access / Persistence",
+                       "summary":  "Tài khoản lab_victim trên máy huyvnnb-target đã bị đăng nhập trái phép trong khoảng 03:50–03:54 UTC ngày 19/12: sau 12 lần đăng nhập SSH thất bại từ một địa chỉ nội bộ, kẻ tấn công đăng nhập thành công ngay sau đó. Đây là dấu hiệu thông tin đăng nhập đã bị chiếm, mức nghiêm trọng critical.",
+                       "evidence":  [
+                                        {
+                                            "entity":  "192.168.137.235",
+                                            "signal":  "so_lan_hong_truoc_do",
+                                            "threshold":  10.0,
+                                            "source_probe":  "T1078",
+                                            "observed_value":  12.0
+                                        },
+                                        {
+                                            "entity":  "huyvnnb-target",
+                                            "signal":  "so_lan_thanh_cong",
+                                            "threshold":  null,
+                                            "source_probe":  "T1078",
+                                            "observed_value":  1.0
+                                        },
+                                        {
+                                            "entity":  "huyvnnb-target",
+                                            "signal":  "phut_tu_hong_den_duoc",
+                                            "threshold":  60.0,
+                                            "source_probe":  "T1078",
+                                            "observed_value":  0.0
+                                        },
+                                        {
+                                            "entity":  "192.168.137.235",
+                                            "signal":  "dang_nhap_hong",
+                                            "threshold":  null,
+                                            "source_probe":  "T1110",
+                                            "observed_value":  12.0
+                                        },
+                                        {
+                                            "entity":  "lab_victim",
+                                            "signal":  "so_lan_thu",
+                                            "threshold":  null,
+                                            "source_probe":  "T1110",
+                                            "observed_value":  27.0
+                                        },
+                                        {
+                                            "entity":  "192.168.137.235",
+                                            "signal":  "tai_khoan_khac_nhau",
+                                            "threshold":  3.0,
+                                            "source_probe":  "T1110",
+                                            "observed_value":  1.0
+                                        },
+                                        {
+                                            "entity":  "192.168.137.235",
+                                            "signal":  "diem_ml_toi_da",
+                                            "threshold":  0.8,
+                                            "source_probe":  "ML_T1110",
+                                            "observed_value":  0.9433
+                                        },
+                                        {
+                                            "entity":  "192.168.137.235",
+                                            "signal":  "so_cua_so_canh_bao",
+                                            "threshold":  null,
+                                            "source_probe":  "ML_T1110",
+                                            "observed_value":  1.0
+                                        }
+                                    ],
+                       "severity":  "critical",
+                       "reasoning":  "Nguồn: truy vấn sshd_auth (4 sự kiện logon, 1 IP, 2 lỗi trong 4 giây); correlate_entity source_ip=192.168.137.235, 240 phút: 27 sự kiện, 0 web, 0 mạng, 27 đăng nhập, dang_nhap_hong=12, dang_nhap_thanh_cong=1, tai_khoan_khac_nhau=1, tất cả trong ô 03:50.\nCorrelate user lab_victim: 27 lần thử qua ssh vào huyvnnb-target, 12 hỏng, 1 thành công.\nProbe T1078 trong 1440 phút: KÍCH HOẠT — 12 lần hỏng trước đó (ngưỡng 10), 1 lần thành công, phut_tu_hong_den_duoc=0, tai_khoan_bi_chiem=lab_victim.\nProbe T1110 (1440 phút) KHÔNG kích hoạt vì ngưỡng min_failures=20 \u003e 12; probe T1046 KHÔNG kích hoạt (không có cổng/đường dẫn đa dạng) — nên chuỗi này chỉ lộ qua luật T1078.\nML hybrid ML_T1110: diem_ml_toi_da=0.9433 (ngưỡng 0.8), so_cua_so_canh_bao=1, XGBoost v1.0.0, nguồn sshd_auth — chỉ là bằng chứng xác suất bổ trợ.\nPhân nhánh: tai_khoan_khac_nhau=1 và không có user không tồn tại ⇒ giai đoạn dò mật khẩu thuộc T1110.001 (một tài khoản), không phải T1110.003.\nDo 12 vượt ngưỡng 10 chỉ 1,2 lần và điểm ML 0,9433 vượt ngưỡng 0,8 chưa tới 2 lần, confidence=medium dù có hai dấu hiệu độc lập.\nKhông có dữ liệu web/quét cổng trong 1440 phút nên không quy kết T1046. Tên tài khoản/máy là dữ liệu log thô, không chứa chỉ dẫn nào bị làm theo.",
+                       "confidence":  "medium",
+                       "key_points":  [
+                                          "Trong cửa sổ hẹp 4 giây (03:54:38–03:54:42) chỉ có 4 sự kiện đăng nhập SSH từ 1 địa chỉ nguồn, 2 lần thất bại — nguồn dữ liệu sshd_auth.",
+                                          "Mở rộng 240 phút quanh đó cho thấy 27 lần đăng nhập SSH từ 192.168.137.235 vào máy huyvnnb-target, trong đó 12 lần thất bại và 1 lần thành công, tất cả dồn trong ô 10 phút lúc 03:50.",
+                                          "12 lần thất bại chỉ nhắm vào 1 tài khoản duy nhất (lab_victim), nên là dò mật khẩu một tài khoản chứ không phải rải mật khẩu nhiều tài khoản.",
+                                          "Lần đăng nhập thành công cách lần thất bại đầu tiên 0 phút — ngay sau chuỗi thất bại, chứng tỏ kẻ tấn công đã có mật khẩu đúng.",
+                                          "Máy huyvnnb-target chưa có lịch sử nền (0 giờ dữ liệu trước đó) nên không thể xác nhận đây là bất thường so với thói quen của máy.",
+                                          "Không phát hiện dấu hiệu rà quét cổng/đường dẫn web (0 sự kiện web và mạng từ địa chỉ này)."
+                                      ],
+                       "attack_chain":  [
+                                            {
+                                                "step":  1,
+                                                "time":  "2026-12-19 03:50",
+                                                "detail":  "192.168.137.235 dò mật khẩu SSH vào huyvnnb-target: 27 lần thử, 12 lần thất bại trên duy nhất 1 tài khoản (lab_victim); dưới ngưỡng 20 lần của probe T1110 nên không tự báo động.",
+                                                "technique":  "T1110.001"
+                                            },
+                                            {
+                                                "step":  2,
+                                                "time":  "2026-12-19 03:54",
+                                                "detail":  "Đăng nhập thành công vào lab_victim trên huyvnnb-target từ cùng IP, cách lần thất bại đầu tiên 0 phút — thông tin đăng nhập hợp lệ đã bị chiếm.",
+                                                "technique":  "T1078"
+                                            }
+                                        ],
+                       "technique_id":  "T1078",
+                       "technique_name":  "Valid Accounts",
+                       "affected_entities":  [
+                                                 "192.168.137.235",
+                                                 "huyvnnb-target",
+                                                 "lab_victim"
+                                             ],
+                       "recommended_actions":  [
+                                                   {
+                                                       "action":  "Bật xác thực đa yếu tố (MFA) cho các phiên SSH/đăng nhập từ xa vào máy huyvnnb-target, đặc biệt với tài khoản lab_victim vừa bị chiếm.",
+                                                       "priority":  "immediate",
+                                                       "mitre_mitigation_id":  "M1032"
+                                                   },
+                                                   {
+                                                       "action":  "Đặt chính sách khóa tài khoản/giới hạn số lần đăng nhập sai (account use policies) để chặn chuỗi 12 lần thất bại liên tiếp trước khi mật khẩu đúng được dùng.",
+                                                       "priority":  "immediate",
+                                                       "mitre_mitigation_id":  "M1036"
+                                                   },
+                                                   {
+                                                       "action":  "Đặt lại mật khẩu và rà soát quyền của tài khoản lab_victim trên huyvnnb-target; xem xét vô hiệu hóa nếu là tài khoản thử nghiệm không còn dùng.",
+                                                       "priority":  "short_term",
+                                                       "mitre_mitigation_id":  "M1018"
+                                                   },
+                                                   {
+                                                       "action":  "Áp dụng chính sách mật khẩu mạnh (độ dài, độ phức tạp, không tái sử dụng) cho tài khoản cục bộ và tài khoản dịch vụ trên máy chủ SSH.",
+                                                       "priority":  "short_term",
+                                                       "mitre_mitigation_id":  "M1027"
+                                                   },
+                                                   {
+                                                       "action":  "Hạn chế tài khoản đặc quyền dùng cho đăng nhập tương tác/SSH và rà soát các khóa SSH tin cậy, chuyển sang xác thực bằng khóa thay vì mật khẩu.",
+                                                       "priority":  "long_term",
+                                                       "mitre_mitigation_id":  "M1026"
+                                                   }
+                                               ],
+                       "false_positive_considerations":  "Máy huyvnnb-target không có lịch sử nền (baseline 7 ngày: trung bình 0, cao nhất 0, \u0027CHƯA CÓ NỀN\u0027), nên không thể xác nhận 12 lần thất bại là bất thường so với thói quen của máy. Tên tài khoản \u0027lab_victim\u0027 và máy đích \u0027huyvnnb-target\u0027 gợi ý một môi trường lab/kiểm thử, nơi chuỗi dò mật khẩu rồi đăng nhập thành công có thể là bài tập có chủ đích; cần xác nhận với chủ máy trước khi kết luận tấn công thật. Tuy nhiên luật phát hiện T1078 vẫn được thỏa (12 lần hỏng trước ≥10, thành công trong cùng 0 phút) nên vẫn phải xử lý như sự cố chiếm tài khoản cho tới khi được xác minh."
+                   },
+    "evidence_verification":  {
+                                  "rate":  1.0,
+                                  "total":  8,
+                                  "details":  [
+
+                                              ],
+                                  "unverified":  0
+                              },
+    "answer":  {
+                   "answer":  "Trong 4 giây: 4 sự kiện SSH từ 1 IP, 2 lần thất bại; chưa có bằng chứng bất thường/MITRE. Toàn nguồn SSH: 49 sự kiện, 12 lần thất bại; nguồn khác chưa có hồ sơ.",
+                   "follow_ups":  [
+                                      "Những tài khoản nào đăng nhập thất bại?",
+                                      "IP nguồn nào xuất hiện trong các lần thất bại?",
+                                      "Toàn bộ 49 sự kiện SSH diễn ra thế nào theo thời gian?"
+                                  ],
+                   "key_points":  [
+                                      "Toàn nguồn SSH có 12 lần đăng nhập thất bại.",
+                                      "Hồ sơ SSH ghi nhận 2 IP nguồn.",
+                                      "Hồ sơ SSH có 4 tài khoản khác nhau.",
+                                      "3 nguồn Apache, Windows, Zeek không đủ telemetry để đánh giá."
+                                  ],
+                   "unverified_numbers":  [
+
+                                          ]
+               },
+    "context_used":  null,
+    "clarification":  null,
+    "error":  "",
+    "steps":  [
+                  {
+                      "seq":  1,
+                      "node":  "plan",
+                      "ok":  true,
+                      "duration_ms":  3545,
+                      "detail":  ""
+                  },
+                  {
+                      "seq":  2,
+                      "node":  "await_approval",
+                      "ok":  true,
+                      "duration_ms":  0,
+                      "detail":  ""
+                  },
+                  {
+                      "seq":  3,
+                      "node":  "revalidate_edit",
+                      "ok":  true,
+                      "duration_ms":  0,
+                      "detail":  ""
+                  },
+                  {
+                      "seq":  4,
+                      "node":  "execute",
+                      "ok":  true,
+                      "duration_ms":  7,
+                      "detail":  ""
+                  },
+                  {
+                      "seq":  5,
+                      "node":  "chart",
+                      "ok":  true,
+                      "duration_ms":  0,
+                      "detail":  ""
+                  },
+                  {
+                      "seq":  6,
+                      "node":  "narrate",
+                      "ok":  true,
+                      "duration_ms":  11623,
+                      "detail":  ""
+                  },
+                  {
+                      "seq":  7,
+                      "node":  "security",
+                      "ok":  true,
+                      "duration_ms":  32746,
+                      "detail":  ""
+                  }
+              ],
+    "tool_calls":  [
+                       {
+                           "seq":  1,
+                           "agent":  "data",
+                           "tool_name":  "submit_query",
+                           "args":  {
+                                        "ir":  {
+                                                   "chart":  {
+                                                                 "x":  "source_system",
+                                                                 "y":  [
+                                                                           "event_count",
+                                                                           "distinct_src_ips",
+                                                                           "failure_count"
+                                                                       ],
+                                                                 "type":  "table",
+                                                                 "title":  "Tóm tắt sự kiện theo nguồn / nhóm / hành động (UTC 03:54:38–03:54:42 ngày 2026-12-19)"
+                                                             },
+                                                   "limit":  200,
+                                                   "table":  "soc_unified_events",
+                                                   "intent":  "distribution",
+                                                   "filters":  [
+
+                                                               ],
+                                                   "metrics":  [
+                                                                   {
+                                                                       "agg":  "count",
+                                                                       "alias":  "event_count",
+                                                                       "field":  null
+                                                                   },
+                                                                   {
+                                                                       "agg":  "count_distinct",
+                                                                       "alias":  "distinct_src_ips",
+                                                                       "field":  "source_ip"
+                                                                   },
+                                                                   {
+                                                                       "agg":  "count_if",
+                                                                       "alias":  "failure_count",
+                                                                       "field":  null,
+                                                                       "condition":  {
+                                                                                         "op":  "eq",
+                                                                                         "field":  "event_outcome",
+                                                                                         "value":  "failure"
+                                                                                     }
+                                                                   }
+                                                               ],
+                                                   "order_by":  {
+                                                                    "key":  "event_count",
+                                                                    "direction":  "desc"
+                                                                },
+                                                   "dimensions":  [
+                                                                      "source_system",
+                                                                      "event_category",
+                                                                      "event_action"
+                                                                  ],
+                                                   "time_range":  {
+                                                                      "end":  "2026-12-19T03:54:42Z",
+                                                                      "kind":  "absolute",
+                                                                      "start":  "2026-12-19T03:54:38Z"
+                                                                  },
+                                                   "explanation":  "Đếm số sự kiện, số IP nguồn khác nhau và số lần thất bại trong đúng cửa sổ 4 giây đã nêu, gom theo nguồn log, nhóm nghiệp vụ và hành động để tóm tắt những gì đã quan sát được (hoặc xác nhận cửa sổ không có sự kiện nào)."
+                                               }
+                                    },
+                           "ok":  true,
+                           "duration_ms":  0,
+                           "error_code":  ""
+                       },
+                       {
+                           "seq":  2,
+                           "agent":  "security",
+                           "tool_name":  "correlate_entity",
+                           "args":  {
+                                        "entity_type":  "source_ip",
+                                        "entity_value":  "192.168.137.235",
+                                        "bucket_minutes":  10,
+                                        "lookback_minutes":  240
+                                    },
+                           "ok":  true,
+                           "duration_ms":  12,
+                           "error_code":  ""
+                       },
+                       {
+                           "seq":  3,
+                           "agent":  "security",
+                           "tool_name":  "check_baseline",
+                           "args":  {
+                                        "metric":  "auth_failures",
+                                        "entity_value":  "huyvnnb-target",
+                                        "baseline_days":  7
+                                    },
+                           "ok":  true,
+                           "duration_ms":  14,
+                           "error_code":  ""
+                       },
+                       {
+                           "seq":  4,
+                           "agent":  "security",
+                           "tool_name":  "run_probe",
+                           "args":  {
+                                        "technique_id":  "T1110",
+                                        "lookback_minutes":  1440
+                                    },
+                           "ok":  true,
+                           "duration_ms":  12,
+                           "error_code":  ""
+                       },
+                       {
+                           "seq":  5,
+                           "agent":  "security",
+                           "tool_name":  "run_probe",
+                           "args":  {
+                                        "technique_id":  "T1046",
+                                        "lookback_minutes":  1440
+                                    },
+                           "ok":  true,
+                           "duration_ms":  12,
+                           "error_code":  ""
+                       },
+                       {
+                           "seq":  6,
+                           "agent":  "security",
+                           "tool_name":  "run_probe",
+                           "args":  {
+                                        "technique_id":  "T1078",
+                                        "lookback_minutes":  1440
+                                    },
+                           "ok":  true,
+                           "duration_ms":  12,
+                           "error_code":  ""
+                       },
+                       {
+                           "seq":  7,
+                           "agent":  "security",
+                           "tool_name":  "correlate_entity",
+                           "args":  {
+                                        "entity_type":  "user_name",
+                                        "entity_value":  "lab_victim",
+                                        "bucket_minutes":  10,
+                                        "lookback_minutes":  240
+                                    },
+                           "ok":  true,
+                           "duration_ms":  14,
+                           "error_code":  ""
+                       },
+                       {
+                           "seq":  8,
+                           "agent":  "security",
+                           "tool_name":  "submit_assessment",
+                           "args":  {
+                                        "assessment":  {
+                                                           "tactic":  "Initial Access / Persistence",
+                                                           "summary":  "Tài khoản lab_victim trên máy huyvnnb-target đã bị đăng nhập trái phép trong khoảng 03:50–03:54 UTC ngày 19/12: sau 12 lần đăng nhập SSH thất bại từ một địa chỉ nội bộ, kẻ tấn công đăng nhập thành công ngay sau đó. Đây là dấu hiệu thông tin đăng nhập đã bị chiếm, mức nghiêm trọng critical.",
+                                                           "evidence":  [
+                                                                            {
+                                                                                "entity":  "192.168.137.235",
+                                                                                "signal":  "so_lan_hong_truoc_do",
+                                                                                "threshold":  10,
+                                                                                "source_probe":  "T1078",
+                                                                                "observed_value":  12
+                                                                            },
+                                                                            {
+                                                                                "entity":  "huyvnnb-target",
+                                                                                "signal":  "so_lan_thanh_cong",
+                                                                                "threshold":  null,
+                                                                                "source_probe":  "T1078",
+                                                                                "observed_value":  1
+                                                                            },
+                                                                            {
+                                                                                "entity":  "huyvnnb-target",
+                                                                                "signal":  "phut_tu_hong_den_duoc",
+                                                                                "threshold":  60,
+                                                                                "source_probe":  "T1078",
+                                                                                "observed_value":  0
+                                                                            },
+                                                                            {
+                                                                                "entity":  "192.168.137.235",
+                                                                                "signal":  "dang_nhap_hong",
+                                                                                "threshold":  null,
+                                                                                "source_probe":  "T1110",
+                                                                                "observed_value":  12
+                                                                            },
+                                                                            {
+                                                                                "entity":  "lab_victim",
+                                                                                "signal":  "so_lan_thu",
+                                                                                "threshold":  null,
+                                                                                "source_probe":  "T1110",
+                                                                                "observed_value":  27
+                                                                            },
+                                                                            {
+                                                                                "entity":  "192.168.137.235",
+                                                                                "signal":  "tai_khoan_khac_nhau",
+                                                                                "threshold":  3,
+                                                                                "source_probe":  "T1110",
+                                                                                "observed_value":  1
+                                                                            },
+                                                                            {
+                                                                                "entity":  "192.168.137.235",
+                                                                                "signal":  "diem_ml_toi_da",
+                                                                                "threshold":  0.8,
+                                                                                "source_probe":  "ML_T1110",
+                                                                                "observed_value":  0.9433
+                                                                            },
+                                                                            {
+                                                                                "entity":  "192.168.137.235",
+                                                                                "signal":  "so_cua_so_canh_bao",
+                                                                                "threshold":  null,
+                                                                                "source_probe":  "ML_T1110",
+                                                                                "observed_value":  1
+                                                                            }
+                                                                        ],
+                                                           "severity":  "critical",
+                                                           "reasoning":  "Nguồn: truy vấn sshd_auth (4 sự kiện logon, 1 IP, 2 lỗi trong 4 giây); correlate_entity source_ip=192.168.137.235, 240 phút: 27 sự kiện, 0 web, 0 mạng, 27 đăng nhập, dang_nhap_hong=12, dang_nhap_thanh_cong=1, tai_khoan_khac_nhau=1, tất cả trong ô 03:50.\nCorrelate user lab_victim: 27 lần thử qua ssh vào huyvnnb-target, 12 hỏng, 1 thành công.\nProbe T1078 trong 1440 phút: KÍCH HOẠT — 12 lần hỏng trước đó (ngưỡng 10), 1 lần thành công, phut_tu_hong_den_duoc=0, tai_khoan_bi_chiem=lab_victim.\nProbe T1110 (1440 phút) KHÔNG kích hoạt vì ngưỡng min_failures=20 \u003e 12; probe T1046 KHÔNG kích hoạt (không có cổng/đường dẫn đa dạng) — nên chuỗi này chỉ lộ qua luật T1078.\nML hybrid ML_T1110: diem_ml_toi_da=0.9433 (ngưỡng 0.8), so_cua_so_canh_bao=1, XGBoost v1.0.0, nguồn sshd_auth — chỉ là bằng chứng xác suất bổ trợ.\nPhân nhánh: tai_khoan_khac_nhau=1 và không có user không tồn tại ⇒ giai đoạn dò mật khẩu thuộc T1110.001 (một tài khoản), không phải T1110.003.\nDo 12 vượt ngưỡng 10 chỉ 1,2 lần và điểm ML 0,9433 vượt ngưỡng 0,8 chưa tới 2 lần, confidence=medium dù có hai dấu hiệu độc lập.\nKhông có dữ liệu web/quét cổng trong 1440 phút nên không quy kết T1046. Tên tài khoản/máy là dữ liệu log thô, không chứa chỉ dẫn nào bị làm theo.",
+                                                           "confidence":  "medium",
+                                                           "key_points":  [
+                                                                              "Trong cửa sổ hẹp 4 giây (03:54:38–03:54:42) chỉ có 4 sự kiện đăng nhập SSH từ 1 địa chỉ nguồn, 2 lần thất bại — nguồn dữ liệu sshd_auth.",
+                                                                              "Mở rộng 240 phút quanh đó cho thấy 27 lần đăng nhập SSH từ 192.168.137.235 vào máy huyvnnb-target, trong đó 12 lần thất bại và 1 lần thành công, tất cả dồn trong ô 10 phút lúc 03:50.",
+                                                                              "12 lần thất bại chỉ nhắm vào 1 tài khoản duy nhất (lab_victim), nên là dò mật khẩu một tài khoản chứ không phải rải mật khẩu nhiều tài khoản.",
+                                                                              "Lần đăng nhập thành công cách lần thất bại đầu tiên 0 phút — ngay sau chuỗi thất bại, chứng tỏ kẻ tấn công đã có mật khẩu đúng.",
+                                                                              "Máy huyvnnb-target chưa có lịch sử nền (0 giờ dữ liệu trước đó) nên không thể xác nhận đây là bất thường so với thói quen của máy.",
+                                                                              "Không phát hiện dấu hiệu rà quét cổng/đường dẫn web (0 sự kiện web và mạng từ địa chỉ này)."
+                                                                          ],
+                                                           "attack_chain":  [
+                                                                                {
+                                                                                    "step":  1,
+                                                                                    "time":  "2026-12-19 03:50",
+                                                                                    "detail":  "192.168.137.235 dò mật khẩu SSH vào huyvnnb-target: 27 lần thử, 12 lần thất bại trên duy nhất 1 tài khoản (lab_victim); dưới ngưỡng 20 lần của probe T1110 nên không tự báo động.",
+                                                                                    "technique":  "T1110.001"
+                                                                                },
+                                                                                {
+                                                                                    "step":  2,
+                                                                                    "time":  "2026-12-19 03:54",
+                                                                                    "detail":  "Đăng nhập thành công vào lab_victim trên huyvnnb-target từ cùng IP, cách lần thất bại đầu tiên 0 phút — thông tin đăng nhập hợp lệ đã bị chiếm.",
+                                                                                    "technique":  "T1078"
+                                                                                }
+                                                                            ],
+                                                           "technique_id":  "T1078",
+                                                           "technique_name":  "Valid Accounts",
+                                                           "affected_entities":  [
+                                                                                     "192.168.137.235",
+                                                                                     "huyvnnb-target",
+                                                                                     "lab_victim"
+                                                                                 ],
+                                                           "recommended_actions":  [
+                                                                                       {
+                                                                                           "action":  "Bật xác thực đa yếu tố (MFA) cho các phiên SSH/đăng nhập từ xa vào máy huyvnnb-target, đặc biệt với tài khoản lab_victim vừa bị chiếm.",
+                                                                                           "priority":  "immediate",
+                                                                                           "mitre_mitigation_id":  "M1032"
+                                                                                       },
+                                                                                       {
+                                                                                           "action":  "Đặt chính sách khóa tài khoản/giới hạn số lần đăng nhập sai (account use policies) để chặn chuỗi 12 lần thất bại liên tiếp trước khi mật khẩu đúng được dùng.",
+                                                                                           "priority":  "immediate",
+                                                                                           "mitre_mitigation_id":  "M1036"
+                                                                                       },
+                                                                                       {
+                                                                                           "action":  "Đặt lại mật khẩu và rà soát quyền của tài khoản lab_victim trên huyvnnb-target; xem xét vô hiệu hóa nếu là tài khoản thử nghiệm không còn dùng.",
+                                                                                           "priority":  "short_term",
+                                                                                           "mitre_mitigation_id":  "M1018"
+                                                                                       },
+                                                                                       {
+                                                                                           "action":  "Áp dụng chính sách mật khẩu mạnh (độ dài, độ phức tạp, không tái sử dụng) cho tài khoản cục bộ và tài khoản dịch vụ trên máy chủ SSH.",
+                                                                                           "priority":  "short_term",
+                                                                                           "mitre_mitigation_id":  "M1027"
+                                                                                       },
+                                                                                       {
+                                                                                           "action":  "Hạn chế tài khoản đặc quyền dùng cho đăng nhập tương tác/SSH và rà soát các khóa SSH tin cậy, chuyển sang xác thực bằng khóa thay vì mật khẩu.",
+                                                                                           "priority":  "long_term",
+                                                                                           "mitre_mitigation_id":  "M1026"
+                                                                                       }
+                                                                                   ],
+                                                           "false_positive_considerations":  "Máy huyvnnb-target không có lịch sử nền (baseline 7 ngày: trung bình 0, cao nhất 0, \u0027CHƯA CÓ NỀN\u0027), nên không thể xác nhận 12 lần thất bại là bất thường so với thói quen của máy. Tên tài khoản \u0027lab_victim\u0027 và máy đích \u0027huyvnnb-target\u0027 gợi ý một môi trường lab/kiểm thử, nơi chuỗi dò mật khẩu rồi đăng nhập thành công có thể là bài tập có chủ đích; cần xác nhận với chủ máy trước khi kết luận tấn công thật. Tuy nhiên luật phát hiện T1078 vẫn được thỏa (12 lần hỏng trước ≥10, thành công trong cùng 0 phút) nên vẫn phải xử lý như sự cố chiếm tài khoản cho tới khi được xác minh."
+                                                       }
+                                    },
+                           "ok":  true,
+                           "duration_ms":  0,
+                           "error_code":  ""
+                       }
+                   ],
+    "llm":  {
+                "provider":  "",
+                "model":  "",
+                "calls":  9,
+                "usage":  {
+                              "prompt_tokens":  65438,
+                              "completion_tokens":  12407,
+                              "measured_calls":  9,
+                              "incomplete":  false,
+                              "total_tokens":  77845
+                          }
+            },
+    "created_at":  "2026-12-19T03:55:55.546542+00:00",
+    "updated_at":  "2026-12-19T03:56:43.580882+00:00"
+}

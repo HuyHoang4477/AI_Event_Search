@@ -19,6 +19,7 @@ import shutil
 import socket
 import subprocess
 import tempfile
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
@@ -313,6 +314,10 @@ class TempMultiIPManager:
         )
         if self.added_ips or self.route_added:
             self.active = True
+            if self._is_windows() and self.added_ips and self.cmd_runner is _default_run_cmd:
+                # Wait briefly for Windows DAD to transition newly added secondary IPs
+                # (especially the last ones like .234/.233) from Tentative to Preferred.
+                time.sleep(3.0)
         else:
             self.fallback_reason = (
                 "insufficient privileges to add secondary IPs/routes "

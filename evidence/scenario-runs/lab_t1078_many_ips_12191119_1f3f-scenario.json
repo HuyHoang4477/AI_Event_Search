@@ -1,0 +1,49 @@
+{
+  "schema_version": "1.0",
+  "started_at": "2026-12-19T04:24:07Z",
+  "finished_at": "2026-12-19T04:24:37Z",
+  "host_os": "Windows",
+  "target_ip": "192.168.137.128",
+  "dry_run": false,
+  "interrupted": false,
+  "multi_ip": {
+    "requested": true,
+    "active": true,
+    "interface_alias": "VMware Network Adapter VMnet8",
+    "secondary_ips": [
+      "192.168.137.240",
+      "192.168.137.239",
+      "192.168.137.238",
+      "192.168.137.237",
+      "192.168.137.236",
+      "192.168.137.235",
+      "192.168.137.234",
+      "192.168.137.233"
+    ],
+    "route_added": true,
+    "fallback_reason": null
+  },
+  "scenario_count": 1,
+  "scenarios": [
+    {
+      "name": "t1078_many_ips",
+      "technique": "T1078",
+      "indicator": "Valid account active from multiple distinct source IPs",
+      "started_at": "2026-12-19T04:24:21Z",
+      "finished_at": "2026-12-19T04:24:29Z",
+      "status": "ok",
+      "source_ips": [
+        "192.168.137.240",
+        "192.168.137.239",
+        "192.168.137.238",
+        "192.168.137.237",
+        "192.168.137.236"
+      ],
+      "counts": {
+        "source_ip_count": 5,
+        "ssh_successes": 5
+      },
+      "notes": ""
+    }
+  ]
+}

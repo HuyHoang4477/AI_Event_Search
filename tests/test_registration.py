@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from starlette.responses import Response
 from app import auth, registration
 from app.api import routes_users, routes_identity, routes_auth
-from app.api.deps import CurrentUser, current_user
+from app.api.deps import CurrentUser, authenticated_account, current_user
 from app.config import settings
 
 
@@ -239,3 +239,69 @@ def test_tenant_admin_and_dev_account_cannot_manage_companies(env, monkeypatch):
     monkeypatch.setattr(settings, "auth_required", False)
     monkeypatch.setattr(settings, "auth_dev_email", admin.email)
     assert c.get(base).status_code == 403
+
+
+def test_dev_admin_profile_and_role_override_are_confined_to_auth_bypass(env, monkeypatch):
+    from app.main import app
+
+    c, conn, admin, applicant, headers, claims = env
+    target_id = conn.execute(
+        "INSERT INTO users(tenant_id,email,role) VALUES (%s,'target@test.invalid','analyst') RETURNING id",
+        (admin.tenant_id,),
+    ).fetchone()["id"]
+    conn.execute("UPDATE users SET role='analyst' WHERE id=%s", (admin.user_id,))
+    dev_admin = CurrentUser(admin.user_id, admin.tenant_id, "lab-admin@example.invalid", "admin")
+    monkeypatch.setattr(settings, "auth_required", False)
+    app.dependency_overrides[authenticated_account] = lambda: dev_admin
+    try:
+        profile = c.get("/api/auth/me")
+        assert profile.status_code == 200
+        assert profile.json()["email"] == "lab-admin@example.invalid"
+        assert profile.json()["role"] == "admin"
+        assert c.patch(f"/api/admin/users/{target_id}/role",
+                       json={"role": "senior_analyst"}).status_code == 200
+
+        monkeypatch.setattr(settings, "auth_required", True)
+        assert c.patch(f"/api/admin/users/{target_id}/role",
+                       json={"role": "analyst"}).status_code == 403
+    finally:
+        app.dependency_overrides.pop(authenticated_account, None)
+
+
+def test_virtual_tenant_provisioning_requires_local_auth_bypass(monkeypatch):
+    from scripts import provision_dev_tenant
+
+    monkeypatch.setattr(settings, "auth_required", True)
+    with pytest.raises(RuntimeError, match="AUTH_REQUIRED=false"):
+        provision_dev_tenant.provision("AES Local Lab")
+
+
+def test_virtual_admin_resolves_configured_tenant_email_and_requires_active_user(monkeypatch):
+    from fastapi import HTTPException
+    from starlette.requests import Request
+    from app.api import deps
+    from app.db import engine
+
+    monkeypatch.setattr(settings, "auth_required", False)
+    monkeypatch.setattr(settings, "auth_dev_user_id", 0)
+    monkeypatch.setattr(settings, "auth_dev_tenant_id", "lab")
+    monkeypatch.setattr(settings, "auth_dev_email", "lab-admin@example.invalid")
+    monkeypatch.setattr(settings, "auth_dev_role", "admin")
+    calls = []
+
+    def find_user(sql, params):
+        calls.append((sql, params))
+        return {"id": 42}
+
+    monkeypatch.setattr(engine, "fetch_one", find_user)
+    request = Request({"type": "http", "headers": []})
+    account = deps.authenticated_account(request)
+    assert account.user_id == 42
+    assert account.tenant_id == "lab" and account.role == "admin"
+    assert calls[0][1] == ("lab", "lab-admin@example.invalid")
+    assert "t.status='active'" in calls[0][0]
+
+    monkeypatch.setattr(engine, "fetch_one", lambda *_: None)
+    with pytest.raises(HTTPException) as exc_info:
+        deps.authenticated_account(request)
+    assert exc_info.value.status_code == 503

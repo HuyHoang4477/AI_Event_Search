@@ -1,0 +1,76 @@
+{
+  "tenant": "lab_t1046_baseline_dev_12191009_f357",
+  "window_from": "2026-12-19T03:12:00Z",
+  "window_to": "2026-12-19T03:15:00Z",
+  "source_system": "zeek_conn",
+  "triggered_techniques": [
+    "T1046"
+  ],
+  "any_triggered": true,
+  "total_duration_ms": 67,
+  "probes": {
+    "T1046": {
+      "technique_id": "T1046",
+      "name": "Network Service Discovery",
+      "tactic": "Discovery",
+      "triggered": true,
+      "row_count": 1,
+      "thresholds": {
+        "min_distinct_dst_ports": 20,
+        "min_distinct_url_paths": 50,
+        "min_404_ratio": 0.7,
+        "max_avg_src_bytes": 1000,
+        "min_events": 10
+      },
+      "rows": [
+        {
+          "source_ip": "192.168.137.1",
+          "cong_dich_khac_nhau": 49,
+          "duong_dan_khac_nhau": 0,
+          "may_dich_khac_nhau": 7,
+          "so_su_kien": 95,
+          "khong_hoi_dap": 92,
+          "so_404": 0,
+          "ti_le_khong_hoi_dap": 0.968,
+          "ti_le_404": 0.0,
+          "byte_gui_trung_binh": 465.0,
+          "bat_dau": "2026-12-19T03:12:00Z",
+          "ket_thuc": "2026-12-19T03:14:00Z"
+        }
+      ],
+      "error": "",
+      "duration_ms": 48
+    },
+    "T1110": {
+      "technique_id": "T1110",
+      "name": "Brute Force",
+      "tactic": "Credential Access",
+      "triggered": false,
+      "row_count": 0,
+      "thresholds": {
+        "min_failures": 20,
+        "spray_distinct_users": 3,
+        "spray_unknown_user_ratio": 0.5,
+        "spray_min_failures": 5,
+        "window_minutes": 10
+      },
+      "rows": [],
+      "error": "",
+      "duration_ms": 8
+    },
+    "T1078": {
+      "technique_id": "T1078",
+      "name": "Valid Accounts",
+      "tactic": "Initial Access",
+      "triggered": false,
+      "row_count": 0,
+      "thresholds": {
+        "require_preceding_failures": 10,
+        "lookback_minutes": 60
+      },
+      "rows": [],
+      "error": "",
+      "duration_ms": 11
+    }
+  }
+}

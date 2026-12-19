@@ -1,0 +1,21 @@
+{
+  "tenant": "lab_t1046_many_hosts_12190935_b28a",
+  "window_from": "2026-12-19T02:38:45Z",
+  "window_to": "2026-12-19T02:39:34Z",
+  "expected_source_system": "zeek_conn",
+  "telemetry_ok": true,
+  "wait_elapsed_ms": 5042,
+  "total_events": 125,
+  "expected_source_events": 125,
+  "by_source": [
+    {
+      "source_system": "zeek_conn",
+      "event_count": 125,
+      "distinct_src_ips": 4,
+      "distinct_users": 1,
+      "min_ts": "2026-12-19T02:38:44Z",
+      "max_ts": "2026-12-19T02:39:38Z"
+    }
+  ],
+  "error": ""
+}

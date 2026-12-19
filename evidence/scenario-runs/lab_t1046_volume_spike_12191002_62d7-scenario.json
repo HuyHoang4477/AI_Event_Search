@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0",
+  "started_at": "2026-12-19T03:05:22Z",
+  "finished_at": "2026-12-19T03:07:07Z",
+  "host_os": "Windows",
+  "target_ip": "192.168.137.128",
+  "dry_run": false,
+  "interrupted": false,
+  "multi_ip": {
+    "requested": true,
+    "active": true,
+    "interface_alias": "VMware Network Adapter VMnet8",
+    "secondary_ips": [
+      "192.168.137.240",
+      "192.168.137.239",
+      "192.168.137.238",
+      "192.168.137.237",
+      "192.168.137.236",
+      "192.168.137.235",
+      "192.168.137.234",
+      "192.168.137.233"
+    ],
+    "route_added": true,
+    "fallback_reason": null
+  },
+  "scenario_count": 1,
+  "scenarios": [
+    {
+      "name": "t1046_volume_spike",
+      "technique": "T1046",
+      "indicator": "Sudden connection volume spike compared to baseline",
+      "started_at": "2026-12-19T03:05:32Z",
+      "finished_at": "2026-12-19T03:06:58Z",
+      "status": "ok",
+      "source_ips": [
+        "primary"
+      ],
+      "counts": {
+        "distinct_ports": 40,
+        "total_connections": 180,
+        "closed": 180
+      },
+      "notes": ""
+    }
+  ]
+}

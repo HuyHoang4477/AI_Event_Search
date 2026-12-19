@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "started_at": "2026-12-19T03:54:29Z",
+  "finished_at": "2026-12-19T03:54:51Z",
+  "host_os": "Windows",
+  "target_ip": "192.168.137.128",
+  "dry_run": false,
+  "interrupted": false,
+  "multi_ip": {
+    "requested": true,
+    "active": true,
+    "interface_alias": "VMware Network Adapter VMnet8",
+    "secondary_ips": [
+      "192.168.137.240",
+      "192.168.137.239",
+      "192.168.137.238",
+      "192.168.137.237",
+      "192.168.137.236",
+      "192.168.137.235",
+      "192.168.137.234",
+      "192.168.137.233"
+    ],
+    "route_added": true,
+    "fallback_reason": null
+  },
+  "scenario_count": 1,
+  "scenarios": [
+    {
+      "name": "t1110_fail_then_success",
+      "technique": "T1110",
+      "indicator": "Successful authentication immediately after failure streak",
+      "started_at": "2026-12-19T03:54:38Z",
+      "finished_at": "2026-12-19T03:54:42Z",
+      "status": "ok",
+      "source_ips": [
+        "192.168.137.235"
+      ],
+      "counts": {
+        "ssh_failures": 15,
+        "ssh_successes": 1,
+        "web_failures": 13,
+        "web_successes": 1
+      },
+      "notes": ""
+    }
+  ]
+}

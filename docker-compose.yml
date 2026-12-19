@@ -3,11 +3,10 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: ai-event-search-backend
     env_file:
-      - .env
+      - ${AES_BACKEND_ENV_FILE:-.env}
     ports:
-      - "8000:8000"
+      - "${AES_BACKEND_BIND:-0.0.0.0}:${AES_BACKEND_PORT:-8000}:8000"
     environment:
       APP_ENV: development
 
@@ -54,6 +53,8 @@ services:
       - ./mappings:/app/mappings
       # Model registry đã xác thực SHA-256 (T1046, T1110, T1078 từ notebooks/split).
       - ./models:/app/models:ro
+      - ./data/mitre:/app/data/mitre:ro
+      - ./data/rag:/app/data/rag:ro
       - ./tests/fixtures:/app/tests/fixtures:ro
     command: >-
       sh -c "python -m app.db.migrate &&
@@ -67,9 +68,8 @@ services:
       dockerfile: Dockerfile
       args:
         NEXT_PUBLIC_API_GATEWAY_URL: ${NEXT_PUBLIC_API_GATEWAY_URL:-http://localhost:8000}
-    container_name: ai-event-search-frontend
     ports:
-      - "5173:5173"
+      - "${AES_FRONTEND_BIND:-0.0.0.0}:${AES_FRONTEND_PORT:-5173}:5173"
     environment:
       NEXT_PUBLIC_API_GATEWAY_URL: ${NEXT_PUBLIC_API_GATEWAY_URL:-http://localhost:8000}
       AUTH_REQUIRED: ${AUTH_REQUIRED:-true}
@@ -78,13 +78,12 @@ services:
 
   postgres:
     image: docker.io/library/postgres:16-alpine
-    container_name: ai-event-search-postgres
     # CHỈ 127.0.0.1: máy dev vẫn nối được (migrate, test, CloudBeaver), máy khác
     # trong mạng thì không. ĐÃ ĐO: mở 0.0.0.0 + mật khẩu mặc định/đoán được từ tên
     # khách hàng (soc_exp_{tenant}_ro) => chỉ cần curl là đọc được log mọi khách
     # hàng, vượt qua toàn bộ ứng dụng. Production: xem docker-compose.prod.yml.
     ports:
-      - "127.0.0.1:5433:5432"
+      - "127.0.0.1:${AES_POSTGRES_PORT:-5433}:5432"
     environment:
       POSTGRES_DB: soc_meta
       POSTGRES_USER: soc_app
@@ -99,10 +98,9 @@ services:
 
   cloudbeaver:
     image: dbeaver/cloudbeaver:latest
-    container_name: ai-event-search-cloudbeaver
     # Giao diện quản trị CSDL — chỉ cho máy dev, không bao giờ lên production.
     ports:
-      - "127.0.0.1:8978:8978"
+      - "127.0.0.1:${AES_CLOUDBEAVER_PORT:-8978}:8978"
     volumes:
       - cloudbeaver_data:/opt/cloudbeaver/workspace
     depends_on:
@@ -110,15 +108,14 @@ services:
 
   clickhouse:
     image: docker.io/clickhouse/clickhouse-server:latest
-    container_name: ai-event-search-clickhouse
 
     # CHỈ 127.0.0.1: máy dev vẫn nối được (migrate, test, CloudBeaver), máy khác
     # trong mạng thì không. ĐÃ ĐO: mở 0.0.0.0 + mật khẩu mặc định/đoán được từ tên
     # khách hàng (soc_exp_{tenant}_ro) => chỉ cần curl là đọc được log mọi khách
     # hàng, vượt qua toàn bộ ứng dụng. Production: xem docker-compose.prod.yml.
     ports:
-      - "127.0.0.1:8123:8123"
-      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:${AES_CLICKHOUSE_HTTP_PORT:-8123}:8123"
+      - "127.0.0.1:${AES_CLICKHOUSE_NATIVE_PORT:-9000}:9000"
 
     volumes:
       - ch_data:/var/lib/clickhouse

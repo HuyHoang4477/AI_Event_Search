@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "started_at": "2026-12-19T02:38:35Z",
+  "finished_at": "2026-12-19T02:39:42Z",
+  "host_os": "Windows",
+  "target_ip": "192.168.137.128",
+  "dry_run": false,
+  "interrupted": false,
+  "multi_ip": {
+    "requested": true,
+    "active": true,
+    "interface_alias": "VMware Network Adapter VMnet8",
+    "secondary_ips": [
+      "192.168.137.240",
+      "192.168.137.239",
+      "192.168.137.238",
+      "192.168.137.237",
+      "192.168.137.236",
+      "192.168.137.235",
+      "192.168.137.234",
+      "192.168.137.233"
+    ],
+    "route_added": true,
+    "fallback_reason": null
+  },
+  "scenario_count": 1,
+  "scenarios": [
+    {
+      "name": "t1046_many_hosts",
+      "technique": "T1046",
+      "indicator": "Single source IP connecting to many destination hosts rapidly",
+      "started_at": "2026-12-19T02:38:45Z",
+      "finished_at": "2026-12-19T02:39:34Z",
+      "status": "ok",
+      "source_ips": [
+        "192.168.137.239"
+      ],
+      "counts": {
+        "distinct_hosts": 24,
+        "ports_per_host": 4,
+        "total_connections": 96,
+        "closed": 96
+      },
+      "notes": "Routed 10.250.46.10-33/24 via Ubuntu victim NIC."
+    }
+  ]
+}

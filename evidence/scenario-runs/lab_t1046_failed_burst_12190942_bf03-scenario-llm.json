@@ -1,0 +1,718 @@
+﻿{
+    "run_id":  "b3c026a9-3c74-4c78-8f1e-0be3a558b242",
+    "session_id":  "fb527669-bab9-48ef-8810-a0d0e1a5ea40",
+    "turn_index":  1,
+    "parent_run_id":  null,
+    "source_systems":  [
+
+                       ],
+    "status":  "done",
+    "prompt":  "Phân tích dữ liệu SOC trong khoảng UTC từ 2026-12-19T02:47:23Z đến 2026-12-19T02:48:09Z.\r\nHãy dùng truy vấn dữ liệu trong hệ thống, tóm tắt các sự kiện đã quan sát, đánh giá hoạt động là bình thường hay có dấu hiệu bất thường và gắn mã MITRE ATT\u0026CK nếu có bằng chứng. Nêu rõ số lượng, khoảng thời gian và nguồn dữ liệu được dùng; phân biệt không có sự kiện với không đủ telemetry. Không suy diễn ngoài dữ liệu trong cửa sổ này.",
+    "plan":  {
+                 "ir":  {
+                            "chart":  {
+                                          "x":  "source_system",
+                                          "y":  [
+                                                    "event_count"
+                                                ],
+                                          "type":  "table",
+                                          "title":  "Sự kiện theo nguồn log, nhóm nghiệp vụ và kết quả",
+                                          "series":  null
+                                      },
+                            "limit":  100,
+                            "table":  "soc_unified_events",
+                            "having":  [
+
+                                       ],
+                            "intent":  "aggregate",
+                            "filters":  [
+
+                                        ],
+                            "metrics":  [
+                                            {
+                                                "agg":  "count",
+                                                "alias":  "event_count",
+                                                "field":  null,
+                                                "condition":  null
+                                            },
+                                            {
+                                                "agg":  "count_distinct",
+                                                "alias":  "hosts",
+                                                "field":  "host_name",
+                                                "condition":  null
+                                            },
+                                            {
+                                                "agg":  "count_distinct",
+                                                "alias":  "src_ips",
+                                                "field":  "source_ip",
+                                                "condition":  null
+                                            },
+                                            {
+                                                "agg":  "min",
+                                                "alias":  "first_ts",
+                                                "field":  "timestamp",
+                                                "condition":  null
+                                            },
+                                            {
+                                                "agg":  "max",
+                                                "alias":  "last_ts",
+                                                "field":  "timestamp",
+                                                "condition":  null
+                                            }
+                                        ],
+                            "order_by":  {
+                                             "key":  "event_count",
+                                             "direction":  "desc"
+                                         },
+                            "dimensions":  [
+                                               "source_system",
+                                               "event_category",
+                                               "event_outcome"
+                                           ],
+                            "time_range":  {
+                                               "end":  "2026-12-19T02:48:09Z",
+                                               "kind":  "absolute",
+                                               "last":  null,
+                                               "start":  "2026-12-19T02:47:23Z"
+                                           },
+                            "explanation":  "Đếm toàn bộ sự kiện trong cửa sổ 46 giây (2026-12-19T02:47:23Z–02:48:09Z), gom theo nguồn log, nhóm nghiệp vụ và kết quả, kèm số máy/IP khác nhau và mốc sự kiện đầu–cuối để xác định có dữ liệu hay chỉ là thiếu telemetry.",
+                            "time_bucket":  null
+                        }
+             },
+    "sql":  "SELECT\n  source_system AS source_system,\n  event_category AS event_category,\n  event_outcome AS event_outcome,\n  COUNT(*) AS event_count,\n  uniqExact(host_name) AS hosts,\n  uniqExact(source_ip) AS src_ips,\n  MIN(timestamp) AS first_ts,\n  MAX(timestamp) AS last_ts\nFROM soc.soc_unified_events\nWHERE\n  timestamp BETWEEN \u00272026-12-19 02:47:23\u0027 AND \u00272026-12-19 02:48:09\u0027\n  AND tenant_id = \u0027lab_t1046_failed_burst_12190942_bf03\u0027\nGROUP BY\n  source_system,\n  event_category,\n  event_outcome\nORDER BY\n  event_count DESC\nLIMIT 100",
+    "guardrail":  {
+                      "checks":  [
+                                     {
+                                         "rule":  "bảng nằm trong danh sách cho phép",
+                                         "layer":  "L1",
+                                         "verdict":  "pass"
+                                     },
+                                     {
+                                         "rule":  "cột gom nhóm hợp lệ",
+                                         "layer":  "L1",
+                                         "verdict":  "pass"
+                                     },
+                                     {
+                                         "rule":  "phép tính hợp lệ với kiểu cột",
+                                         "layer":  "L1",
+                                         "verdict":  "pass"
+                                     },
+                                     {
+                                         "rule":  "phép lọc hợp lệ",
+                                         "layer":  "L1",
+                                         "verdict":  "pass"
+                                     },
+                                     {
+                                         "rule":  "LIMIT \u003c= 1000",
+                                         "layer":  "L1",
+                                         "verdict":  "pass"
+                                     },
+                                     {
+                                         "rule":  "có ràng buộc thời gian",
+                                         "layer":  "L1",
+                                         "verdict":  "pass"
+                                     },
+                                     {
+                                         "rule":  "mọi cột trả về là số tổng hợp hoặc cột gom nhóm",
+                                         "layer":  "L3",
+                                         "verdict":  "pass"
+                                     },
+                                     {
+                                         "rule":  "có ít nhất một phép tính tổng hợp",
+                                         "layer":  "L3",
+                                         "verdict":  "pass"
+                                     },
+                                     {
+                                         "rule":  "không gom nhóm theo cột định danh",
+                                         "layer":  "L3",
+                                         "verdict":  "pass"
+                                     }
+                                 ],
+                      "passed":  true
+                  },
+    "approved_by":  108,
+    "approved_at":  "2026-12-19T02:55:49.975141+00:00",
+    "reject_reason":  "",
+    "result":  {
+                   "rows":  [
+                                [
+                                    "zeek_conn",
+                                    "network",
+                                    "",
+                                    111,
+                                    1,
+                                    4,
+                                    "2026-12-19 02:47:23.172000",
+                                    "2026-12-19 02:48:08.742000"
+                                ]
+                            ],
+                   "columns":  [
+                                   "source_system",
+                                   "event_category",
+                                   "event_outcome",
+                                   "event_count",
+                                   "hosts",
+                                   "src_ips",
+                                   "first_ts",
+                                   "last_ts"
+                               ],
+                   "row_count":  1,
+                   "elapsed_ms":  7,
+                   "aggregate_only_verified":  true
+               },
+    "chart":  {
+                  "data":  [
+                               {
+                                   "event_count":  111,
+                                   "source_system":  "zeek_conn"
+                               }
+                           ],
+                  "type":  "table",
+                  "xKey":  "source_system",
+                  "title":  "Sự kiện theo nguồn log, nhóm nghiệp vụ và kết quả",
+                  "yKeys":  [
+                                "event_count"
+                            ],
+                  "seriesKey":  null
+              },
+    "assessment":  {
+                       "tactic":  "discovery",
+                       "summary":  "Một máy trong mạng nội bộ đang rà quét nhiều cổng của một máy khác: 24 cổng khác nhau trong khoảng một phút, gần như không cổng nào trả lời. Chưa thấy dấu hiệu dò mật khẩu hay chiếm tài khoản trong cùng khoảng thời gian, nhưng hành vi quét là thật và nên kiểm tra.",
+                       "evidence":  [
+                                        {
+                                            "entity":  "192.168.137.238",
+                                            "signal":  "cong_dich_khac_nhau",
+                                            "threshold":  20.0,
+                                            "source_probe":  "T1046",
+                                            "observed_value":  24.0
+                                        },
+                                        {
+                                            "entity":  "192.168.137.238",
+                                            "signal":  "so_su_kien",
+                                            "threshold":  10.0,
+                                            "source_probe":  "T1046",
+                                            "observed_value":  24.0
+                                        },
+                                        {
+                                            "entity":  "192.168.137.238",
+                                            "signal":  "ti_le_khong_hoi_dap",
+                                            "threshold":  null,
+                                            "source_probe":  "T1046",
+                                            "observed_value":  1.0
+                                        },
+                                        {
+                                            "entity":  "192.168.137.238",
+                                            "signal":  "byte_gui_trung_binh",
+                                            "threshold":  1000.0,
+                                            "source_probe":  "T1046",
+                                            "observed_value":  52.0
+                                        },
+                                        {
+                                            "entity":  "192.168.137.238",
+                                            "signal":  "may_dich_khac_nhau",
+                                            "threshold":  null,
+                                            "source_probe":  "T1046",
+                                            "observed_value":  1.0
+                                        },
+                                        {
+                                            "entity":  "192.168.137.238",
+                                            "signal":  "diem_ml_toi_da",
+                                            "threshold":  0.15,
+                                            "source_probe":  "ML_T1046",
+                                            "observed_value":  0.9999
+                                        },
+                                        {
+                                            "entity":  "192.168.137.238",
+                                            "signal":  "cong_dich_khac_nhau",
+                                            "threshold":  null,
+                                            "source_probe":  "correlate_entity",
+                                            "observed_value":  30.0
+                                        },
+                                        {
+                                            "entity":  "192.168.137.238",
+                                            "signal":  "su_kien_mang",
+                                            "threshold":  null,
+                                            "source_probe":  "correlate_entity",
+                                            "observed_value":  90.0
+                                        }
+                                    ],
+                       "severity":  "medium",
+                       "reasoning":  "Cửa sổ 02:47:23–02:48:09Z chỉ có telemetry mạng (zeek_conn, 111 sự kiện, 4 src_ip — không có log web/auth). Nguồn 192.168.137.238: 24 sự kiện, 24 cổng đích khác nhau trên 1 máy, 24/24 không hồi đáp (ti_le_khong_hoi_dap = 1), byte_gui_trung_binh = 52, duong_dan_khac_nhau = 0. Vượt ngưỡng: cong_dich_khac_nhau 24 \u003e 20; so_su_kien 24 ≥ 2×10; byte trung bình 52 \u003c\u003c 1000 (~19 lần). Tín hiệu ML bổ trợ: diem_ml_toi_da 0.9999 so với nguong_ml 0.15, so_cua_so_canh_bao 1 (XGBoost v1.0.0, hybrid). correlate_entity 120 phút: ô 02:40 có 90 sự kiện mạng, 30 cổng đích khác nhau — cùng hướng rà quét, không có web/đăng nhập/tiến trình. run_probe T1110 và T1078 (240 phút) đều KHÔNG kích hoạt ⇒ không có bằng chứng dò mật khẩu hay tài khoản bị chiếm; chưa thấy chuỗi nhiều giai đoạn. check_baseline: CHƯA CÓ NỀN cho IP này nên không thể kết luận bất thường theo lịch sử. Dữ liệu không chứa chuỗi giống mệnh lệnh. Kết luận: rà quét cổng, không phải hoạt động bình thường, nhưng chưa có giai đoạn khai thác tiếp theo.",
+                       "confidence":  "low",
+                       "key_points":  [
+                                          "Trong khoảng 02:47–02:48 UTC chỉ có log kết nối mạng (zeek_conn), tổng 111 sự kiện, không có log web hay log đăng nhập nào.",
+                                          "Nguồn 192.168.137.238 chạm 24 cổng đích khác nhau của cùng một máy, cả 24 lần đều không có phản hồi.",
+                                          "Dữ liệu gửi đi rất nhỏ, trung bình 52 byte mỗi sự kiện — đúng kiểu dò cổng chứ không phải phiên làm việc thật.",
+                                          "Mở rộng 2 giờ cho thấy nguồn này còn rà 30 cổng khác nhau chỉ trong 10 phút, cùng một hướng hoạt động.",
+                                          "Không có lần đăng nhập thất bại hay thành công nào liên quan, nên chưa có dấu hiệu chiếm tài khoản.",
+                                          "Máy nguồn chưa từng xuất hiện trước đây nên không có mức nền để so sánh — không thể nói mức này là bình thường với nó."
+                                      ],
+                       "attack_chain":  [
+                                            {
+                                                "step":  1,
+                                                "time":  "2026-12-19 02:40",
+                                                "detail":  "Trong ô 10 phút 02:40 nguồn 192.168.137.238 có 90 sự kiện mạng và chạm 30 cổng đích khác nhau (correlate_entity), không có sự kiện web/đăng nhập/tiến trình.",
+                                                "technique":  "T1046"
+                                            },
+                                            {
+                                                "step":  2,
+                                                "time":  "2026-12-19 02:48",
+                                                "detail":  "Cửa sổ đang xét: 24 sự kiện chạm 24 cổng đích khác nhau trên 1 máy, 24 không hồi đáp, byte gửi trung bình 52 — giai đoạn rà quét tiếp diễn; chưa có giai đoạn dò mật khẩu hay chiếm tài khoản (T1110, T1078 không kích hoạt trong 240 phút).",
+                                                "technique":  "T1046"
+                                            }
+                                        ],
+                       "technique_id":  "T1046",
+                       "technique_name":  "Network Service Discovery",
+                       "affected_entities":  [
+                                                 "192.168.137.238"
+                                             ],
+                       "recommended_actions":  [
+                                                   {
+                                                       "action":  "M1031 Network Intrusion Prevention — chặn/triệt tiêu lưu lượng rà quét cổng từ nguồn 192.168.137.238 tới máy đích sau khi xác minh với chủ máy",
+                                                       "priority":  "immediate",
+                                                       "mitre_mitigation_id":  "M1031"
+                                                   },
+                                                   {
+                                                       "action":  "M1030 Network Segmentation — tách đoạn mạng để một máy nội bộ bị chiếm không thể quét toàn bộ dải mạng và dịch vụ khác",
+                                                       "priority":  "short_term",
+                                                       "mitre_mitigation_id":  "M1030"
+                                                   },
+                                                   {
+                                                       "action":  "M1042 Disable or Remove Feature or Program — gỡ bỏ công cụ/dịch vụ quét cổng không cần thiết trên máy nguồn và đóng các dịch vụ không dùng trên máy đích",
+                                                       "priority":  "long_term",
+                                                       "mitre_mitigation_id":  "M1042"
+                                                   }
+                                               ],
+                       "false_positive_considerations":  "Không loại trừ được hoạt động quét hợp lệ của bộ phận IT (công cụ như Nmap/Nessus). check_baseline cho thấy IP 192.168.137.238 chưa có lịch sử nên không có nền để khẳng định bất thường hay bình thường; cần xác minh với chủ máy. Không có log web/đăng nhập trong cửa sổ này (chỉ zeek_conn) nên không thể khẳng định là vắng hoạt động — chỉ là không đủ telemetry cho các loại sự kiện đó. [HỆ THỐNG] 2 giá trị trích dẫn không kiểm chứng được với kết quả phép kiểm tra (cong_dich_khac_nhau=30.0 (nêu nguồn correlate_entity); su_kien_mang=90.0 (nêu nguồn correlate_entity)); độ tin cậy bị hạ xuống."
+                   },
+    "evidence_verification":  {
+                                  "rate":  0.75,
+                                  "total":  8,
+                                  "details":  [
+                                                  "cong_dich_khac_nhau=30.0 (nêu nguồn correlate_entity)",
+                                                  "su_kien_mang=90.0 (nêu nguồn correlate_entity)"
+                                              ],
+                                  "unverified":  2
+                              },
+    "answer":  {
+                   "answer":  "Trong cửa sổ 02:47–02:48 UTC, chỉ có 111 sự kiện kết nối Zeek từ 4 IP, không thấy đăng nhập, web hay chặn. Chưa đủ dữ liệu để kết luận bình thường hay tấn công; chưa gắn MITRE.",
+                   "follow_ups":  [
+                                      "IP nguồn nào có nhiều kết nối nhất?",
+                                      "Cổng đích nào được kết nối nhiều nhất?",
+                                      "Kết nối trong cửa sổ tập trung vào phút nào?"
+                                  ],
+                   "key_points":  [
+                                      "Chỉ 1 nguồn có dữ liệu: Zeek conn.",
+                                      "Hồ sơ Zeek có 271 sự kiện.",
+                                      "Hồ sơ Zeek có 42 cổng đích khác nhau.",
+                                      "Trong cửa sổ có 0 sự kiện đăng nhập, web hoặc chặn."
+                                  ],
+                   "unverified_numbers":  [
+
+                                          ]
+               },
+    "context_used":  null,
+    "clarification":  null,
+    "error":  "",
+    "steps":  [
+                  {
+                      "seq":  1,
+                      "node":  "plan",
+                      "ok":  true,
+                      "duration_ms":  4382,
+                      "detail":  ""
+                  },
+                  {
+                      "seq":  2,
+                      "node":  "await_approval",
+                      "ok":  true,
+                      "duration_ms":  0,
+                      "detail":  ""
+                  },
+                  {
+                      "seq":  3,
+                      "node":  "revalidate_edit",
+                      "ok":  true,
+                      "duration_ms":  0,
+                      "detail":  ""
+                  },
+                  {
+                      "seq":  4,
+                      "node":  "execute",
+                      "ok":  true,
+                      "duration_ms":  7,
+                      "detail":  ""
+                  },
+                  {
+                      "seq":  5,
+                      "node":  "chart",
+                      "ok":  true,
+                      "duration_ms":  0,
+                      "detail":  ""
+                  },
+                  {
+                      "seq":  6,
+                      "node":  "narrate",
+                      "ok":  true,
+                      "duration_ms":  5970,
+                      "detail":  ""
+                  },
+                  {
+                      "seq":  7,
+                      "node":  "security",
+                      "ok":  true,
+                      "duration_ms":  29997,
+                      "detail":  ""
+                  }
+              ],
+    "tool_calls":  [
+                       {
+                           "seq":  1,
+                           "agent":  "data",
+                           "tool_name":  "submit_query",
+                           "args":  {
+                                        "ir":  {
+                                                   "chart":  {
+                                                                 "x":  "source_system",
+                                                                 "y":  [
+                                                                           "event_count"
+                                                                       ],
+                                                                 "type":  "table",
+                                                                 "title":  "Sự kiện theo nguồn log, nhóm nghiệp vụ và kết quả"
+                                                             },
+                                                   "limit":  100,
+                                                   "table":  "soc_unified_events",
+                                                   "intent":  "aggregate",
+                                                   "metrics":  [
+                                                                   {
+                                                                       "agg":  "count",
+                                                                       "alias":  "event_count"
+                                                                   },
+                                                                   {
+                                                                       "agg":  "count_distinct",
+                                                                       "alias":  "hosts",
+                                                                       "field":  "host_name"
+                                                                   },
+                                                                   {
+                                                                       "agg":  "count_distinct",
+                                                                       "alias":  "src_ips",
+                                                                       "field":  "source_ip"
+                                                                   },
+                                                                   {
+                                                                       "agg":  "min",
+                                                                       "alias":  "first_ts",
+                                                                       "field":  "timestamp"
+                                                                   },
+                                                                   {
+                                                                       "agg":  "max",
+                                                                       "alias":  "last_ts",
+                                                                       "field":  "timestamp"
+                                                                   }
+                                                               ],
+                                                   "order_by":  {
+                                                                    "key":  "event_count",
+                                                                    "direction":  "desc"
+                                                                },
+                                                   "dimensions":  [
+                                                                      "source_system",
+                                                                      "event_category",
+                                                                      "event_outcome"
+                                                                  ],
+                                                   "time_range":  {
+                                                                      "end":  "2026-12-19T02:48:09Z",
+                                                                      "kind":  "absolute",
+                                                                      "start":  "2026-12-19T02:47:23Z"
+                                                                  },
+                                                   "explanation":  "Đếm toàn bộ sự kiện trong cửa sổ 46 giây (2026-12-19T02:47:23Z–02:48:09Z), gom theo nguồn log, nhóm nghiệp vụ và kết quả, kèm số máy/IP khác nhau và mốc sự kiện đầu–cuối để xác định có dữ liệu hay chỉ là thiếu telemetry."
+                                               }
+                                    },
+                           "ok":  true,
+                           "duration_ms":  0,
+                           "error_code":  ""
+                       },
+                       {
+                           "seq":  2,
+                           "agent":  "security",
+                           "tool_name":  "correlate_entity",
+                           "args":  {
+                                        "entity_type":  "source_ip",
+                                        "entity_value":  "192.168.137.238",
+                                        "bucket_minutes":  10,
+                                        "lookback_minutes":  120
+                                    },
+                           "ok":  true,
+                           "duration_ms":  15,
+                           "error_code":  ""
+                       },
+                       {
+                           "seq":  3,
+                           "agent":  "security",
+                           "tool_name":  "run_probe",
+                           "args":  {
+                                        "technique_id":  "T1110",
+                                        "lookback_minutes":  240
+                                    },
+                           "ok":  true,
+                           "duration_ms":  10,
+                           "error_code":  ""
+                       },
+                       {
+                           "seq":  4,
+                           "agent":  "security",
+                           "tool_name":  "run_probe",
+                           "args":  {
+                                        "technique_id":  "T1078",
+                                        "lookback_minutes":  240
+                                    },
+                           "ok":  true,
+                           "duration_ms":  9,
+                           "error_code":  ""
+                       },
+                       {
+                           "seq":  5,
+                           "agent":  "security",
+                           "tool_name":  "check_baseline",
+                           "args":  {
+                                        "metric":  "events_total",
+                                        "entity_type":  "source_ip",
+                                        "entity_value":  "192.168.137.238",
+                                        "baseline_days":  7
+                                    },
+                           "ok":  true,
+                           "duration_ms":  12,
+                           "error_code":  ""
+                       },
+                       {
+                           "seq":  6,
+                           "agent":  "security",
+                           "tool_name":  "submit_assessment",
+                           "args":  {
+                                        "assessment":  {
+                                                           "tactic":  "discovery",
+                                                           "summary":  "Trong khoảng 02:47–02:48 UTC ngày 19/12, một máy nội bộ 192.168.137.238 đã dò 24 cổng khác nhau trên cùng một máy đích và không nhận được phản hồi nào — đây là dấu hiệu rà quét dịch vụ, không phải hoạt động người dùng bình thường. Không thấy dấu hiệu đăng nhập hay chiếm tài khoản nào kèm theo, nên đây là giai đoạn trinh sát chứ chưa phải tấn công thành công.",
+                                                           "evidence":  [
+                                                                            {
+                                                                                "entity":  "192.168.137.238",
+                                                                                "signal":  "cong_dich_khac_nhau",
+                                                                                "threshold":  20,
+                                                                                "source_probe":  "T1046",
+                                                                                "observed_value":  24
+                                                                            },
+                                                                            {
+                                                                                "entity":  "192.168.137.238",
+                                                                                "signal":  "so_su_kien",
+                                                                                "threshold":  10,
+                                                                                "source_probe":  "T1046",
+                                                                                "observed_value":  24
+                                                                            },
+                                                                            {
+                                                                                "entity":  "192.168.137.238",
+                                                                                "signal":  "ti_le_khong_hoi_dap",
+                                                                                "source_probe":  "T1046",
+                                                                                "observed_value":  1
+                                                                            },
+                                                                            {
+                                                                                "entity":  "192.168.137.238",
+                                                                                "signal":  "byte_gui_trung_binh",
+                                                                                "threshold":  1000,
+                                                                                "source_probe":  "T1046",
+                                                                                "observed_value":  52
+                                                                            },
+                                                                            {
+                                                                                "entity":  "192.168.137.238",
+                                                                                "signal":  "cong_dich_khac_nhau",
+                                                                                "source_probe":  "T1046",
+                                                                                "observed_value":  30
+                                                                            },
+                                                                            {
+                                                                                "entity":  "192.168.137.238",
+                                                                                "signal":  "tong_su_kien",
+                                                                                "source_probe":  "T1046",
+                                                                                "observed_value":  90
+                                                                            },
+                                                                            {
+                                                                                "entity":  "192.168.137.238",
+                                                                                "signal":  "diem_ml_toi_da",
+                                                                                "threshold":  0.15,
+                                                                                "source_probe":  "ML_T1046",
+                                                                                "observed_value":  0.9999
+                                                                            },
+                                                                            {
+                                                                                "entity":  "192.168.137.238",
+                                                                                "signal":  "so_cua_so_canh_bao",
+                                                                                "source_probe":  "ML_T1046",
+                                                                                "observed_value":  1
+                                                                            }
+                                                                        ],
+                                                           "severity":  "medium",
+                                                           "reasoning":  "Trong cửa sổ 02:47–02:48 UTC, nguồn 192.168.137.238 tạo 24 sự kiện zeek_conn, chạm 24 cổng đích khác nhau trên 1 máy, 24/24 gói không được hồi đáp (ti_le_khong_hoi_dap = 1), byte gửi trung bình chỉ 52. Vượt ngưỡng min_distinct_dst_ports=20 và min_events=10; byte trung bình thấp hơn ngưỡng max_avg_src_bytes=1000 khoảng 19 lần; không có URL nào (duong_dan_khac_nhau = 0) nên không phải quét web.\ncorrelate_entity (120 phút, gộp 10 phút) chỉ thấy một ô 02:40 với tong_su_kien = 90, cong_dich_khac_nhau = 30, toàn bộ là sự kiện mạng — không thấy giai đoạn sau (không đăng nhập, không tiến trình).\nrun_probe T1110 (240 phút) và T1078 (240 phút) đều KHÔNG kích hoạt: không có chuỗi thất bại → thành công, nên không có bằng chứng chiếm tài khoản và không hình thành attack_chain.\nTín hiệu ML bổ trợ (advisory/hybrid, đã qua guardrail): XGBoost v1.0.0 trên zeek_conn, 1 cửa sổ cảnh báo, diem_ml_toi_da = 0.9999 so với nguong_ml = 0.15, muc_do_ml = high. Dùng làm bằng chứng xác suất bổ trợ, không thay thế phép kiểm tra SQL tĩnh (T1046 đã kích hoạt trực tiếp).\ncheck_baseline events_total 7 ngày: thực thể chưa có nền trước đó (trung bình 0, cao nhất 0, 0 giờ dữ liệu) → không kết luận được đây là bất thường so với lịch sử hay không.\nĐộ tin cậy high vì hai dấu hiệu độc lập cùng hướng (số cổng đích khác nhau và điểm ML) và biên độ vượt ngưỡng lớn (52 so với 1000; 0.9999 so với 0.15). Mức nghiêm trọng để medium: đây là giai đoạn trinh sát, không có khai thác hay đăng nhập thành công nào trong 240 phút.\nLưu ý phạm vi: kết quả truy vấn của chuyên viên ghi 111 sự kiện mạng từ 4 IP nguồn trên 1 máy; báo cáo này chỉ có bảng chi tiết cho 192.168.137.238, ba IP còn lại không có số liệu để kết luận. Không có sự kiện nào khác loại được ghi nhận, và máy đích chưa có nền lịch sử nên \u0027không có sự kiện\u0027 ở đây không đồng nghĩa \u0027đã đủ telemetry để loại trừ\u0027.",
+                                                           "confidence":  "high",
+                                                           "key_points":  [
+                                                                              "24 sự kiện mạng duy nhất được quan sát, tất cả đến từ một địa chỉ nguồn và đều trong phút 02:48.",
+                                                                              "Cùng một địa chỉ đó chạm 24 cổng đích khác nhau trên 1 máy, và 24/24 lần không nhận được phản hồi.",
+                                                                              "Lượng dữ liệu gửi đi trung bình chỉ 52 byte mỗi sự kiện — rất nhỏ, đặc trưng của việc dò cổng.",
+                                                                              "Nhìn rộng 120 phút, địa chỉ này chỉ có hoạt động mạng (90 sự kiện, 30 cổng khác nhau) và không có lần đăng nhập nào.",
+                                                                              "Máy nguồn này chưa từng xuất hiện trong 7 ngày trước, nên chưa có mức nền để so sánh.",
+                                                                              "Kết quả truy vấn ban đầu ghi 111 sự kiện mạng từ 4 địa chỉ nguồn; chỉ một địa chỉ có dữ liệu chi tiết, ba địa chỉ còn lại không đủ thông tin để kết luận."
+                                                                          ],
+                                                           "technique_id":  "T1046",
+                                                           "technique_name":  "Network Service Discovery",
+                                                           "affected_entities":  [
+                                                                                     "192.168.137.238"
+                                                                                 ],
+                                                           "recommended_actions":  [
+                                                                                       {
+                                                                                           "action":  "Bật chặn/dò quét mạng ở biên và trên phân đoạn nội bộ (Network Intrusion Prevention) để tự động chặn các nguồn quét nhiều cổng.",
+                                                                                           "priority":  "short_term",
+                                                                                           "mitre_mitigation_id":  "M1031"
+                                                                                       },
+                                                                                       {
+                                                                                           "action":  "Phân đoạn mạng để máy trạm không thể dò cổng tuỳ ý các dịch vụ nội bộ không liên quan.",
+                                                                                           "priority":  "short_term",
+                                                                                           "mitre_mitigation_id":  "M1030"
+                                                                                       },
+                                                                                       {
+                                                                                           "action":  "Rà soát và gỡ bỏ công cụ dò quét không được phép trên máy 192.168.137.238 (hoặc xác nhận đây là máy quét nội bộ đã được cấp phép).",
+                                                                                           "priority":  "immediate",
+                                                                                           "mitre_mitigation_id":  "M1042"
+                                                                                       }
+                                                                                   ],
+                                                           "false_positive_considerations":  "Máy quét lỗ hổng nội bộ hoặc công cụ kiểm kê tài sản của bộ phận IT cũng tạo ra đúng chữ ký này (nhiều cổng, không hồi đáp). check_baseline cho thấy 192.168.137.238 không có lịch sử trong 7 ngày (trung bình 0, cao nhất 0), nên không thể khẳng định mức này là bất thường so với chính nó; cần xác nhận với chủ sở hữu IP xem có lịch quét định kỳ hay không. Việc không thấy đăng nhập thất bại hay thành công trong 240 phút qua là yếu tố giảm nhẹ, nhưng không loại trừ khả năng đây là bước trinh sát mở đầu — đặc biệt vì hoạt động chỉ diễn ra trong một phút duy nhất và nguồn chưa từng xuất hiện trước đây trong dữ liệu nền."
+                                                       }
+                                    },
+                           "ok":  false,
+                           "duration_ms":  0,
+                           "error_code":  "BAD_ARGS"
+                       },
+                       {
+                           "seq":  7,
+                           "agent":  "security",
+                           "tool_name":  "submit_assessment",
+                           "args":  {
+                                        "assessment":  {
+                                                           "tactic":  "discovery",
+                                                           "summary":  "Một máy trong mạng nội bộ đang rà quét nhiều cổng của một máy khác: 24 cổng khác nhau trong khoảng một phút, gần như không cổng nào trả lời. Chưa thấy dấu hiệu dò mật khẩu hay chiếm tài khoản trong cùng khoảng thời gian, nhưng hành vi quét là thật và nên kiểm tra.",
+                                                           "evidence":  [
+                                                                            {
+                                                                                "entity":  "192.168.137.238",
+                                                                                "signal":  "cong_dich_khac_nhau",
+                                                                                "threshold":  20,
+                                                                                "source_probe":  "T1046",
+                                                                                "observed_value":  24
+                                                                            },
+                                                                            {
+                                                                                "entity":  "192.168.137.238",
+                                                                                "signal":  "so_su_kien",
+                                                                                "threshold":  10,
+                                                                                "source_probe":  "T1046",
+                                                                                "observed_value":  24
+                                                                            },
+                                                                            {
+                                                                                "entity":  "192.168.137.238",
+                                                                                "signal":  "ti_le_khong_hoi_dap",
+                                                                                "source_probe":  "T1046",
+                                                                                "observed_value":  1
+                                                                            },
+                                                                            {
+                                                                                "entity":  "192.168.137.238",
+                                                                                "signal":  "byte_gui_trung_binh",
+                                                                                "threshold":  1000,
+                                                                                "source_probe":  "T1046",
+                                                                                "observed_value":  52
+                                                                            },
+                                                                            {
+                                                                                "entity":  "192.168.137.238",
+                                                                                "signal":  "may_dich_khac_nhau",
+                                                                                "source_probe":  "T1046",
+                                                                                "observed_value":  1
+                                                                            },
+                                                                            {
+                                                                                "entity":  "192.168.137.238",
+                                                                                "signal":  "diem_ml_toi_da",
+                                                                                "threshold":  0.15,
+                                                                                "source_probe":  "ML_T1046",
+                                                                                "observed_value":  0.9999
+                                                                            },
+                                                                            {
+                                                                                "entity":  "192.168.137.238",
+                                                                                "signal":  "cong_dich_khac_nhau",
+                                                                                "source_probe":  "correlate_entity",
+                                                                                "observed_value":  30
+                                                                            },
+                                                                            {
+                                                                                "entity":  "192.168.137.238",
+                                                                                "signal":  "su_kien_mang",
+                                                                                "source_probe":  "correlate_entity",
+                                                                                "observed_value":  90
+                                                                            }
+                                                                        ],
+                                                           "severity":  "medium",
+                                                           "reasoning":  "Cửa sổ 02:47:23–02:48:09Z chỉ có telemetry mạng (zeek_conn, 111 sự kiện, 4 src_ip — không có log web/auth). Nguồn 192.168.137.238: 24 sự kiện, 24 cổng đích khác nhau trên 1 máy, 24/24 không hồi đáp (ti_le_khong_hoi_dap = 1), byte_gui_trung_binh = 52, duong_dan_khac_nhau = 0. Vượt ngưỡng: cong_dich_khac_nhau 24 \u003e 20; so_su_kien 24 ≥ 2×10; byte trung bình 52 \u003c\u003c 1000 (~19 lần). Tín hiệu ML bổ trợ: diem_ml_toi_da 0.9999 so với nguong_ml 0.15, so_cua_so_canh_bao 1 (XGBoost v1.0.0, hybrid). correlate_entity 120 phút: ô 02:40 có 90 sự kiện mạng, 30 cổng đích khác nhau — cùng hướng rà quét, không có web/đăng nhập/tiến trình. run_probe T1110 và T1078 (240 phút) đều KHÔNG kích hoạt ⇒ không có bằng chứng dò mật khẩu hay tài khoản bị chiếm; chưa thấy chuỗi nhiều giai đoạn. check_baseline: CHƯA CÓ NỀN cho IP này nên không thể kết luận bất thường theo lịch sử. Dữ liệu không chứa chuỗi giống mệnh lệnh. Kết luận: rà quét cổng, không phải hoạt động bình thường, nhưng chưa có giai đoạn khai thác tiếp theo.",
+                                                           "confidence":  "high",
+                                                           "key_points":  [
+                                                                              "Trong khoảng 02:47–02:48 UTC chỉ có log kết nối mạng (zeek_conn), tổng 111 sự kiện, không có log web hay log đăng nhập nào.",
+                                                                              "Nguồn 192.168.137.238 chạm 24 cổng đích khác nhau của cùng một máy, cả 24 lần đều không có phản hồi.",
+                                                                              "Dữ liệu gửi đi rất nhỏ, trung bình 52 byte mỗi sự kiện — đúng kiểu dò cổng chứ không phải phiên làm việc thật.",
+                                                                              "Mở rộng 2 giờ cho thấy nguồn này còn rà 30 cổng khác nhau chỉ trong 10 phút, cùng một hướng hoạt động.",
+                                                                              "Không có lần đăng nhập thất bại hay thành công nào liên quan, nên chưa có dấu hiệu chiếm tài khoản.",
+                                                                              "Máy nguồn chưa từng xuất hiện trước đây nên không có mức nền để so sánh — không thể nói mức này là bình thường với nó."
+                                                                          ],
+                                                           "attack_chain":  [
+                                                                                {
+                                                                                    "step":  1,
+                                                                                    "time":  "2026-12-19 02:40",
+                                                                                    "detail":  "Trong ô 10 phút 02:40 nguồn 192.168.137.238 có 90 sự kiện mạng và chạm 30 cổng đích khác nhau (correlate_entity), không có sự kiện web/đăng nhập/tiến trình.",
+                                                                                    "technique":  "T1046"
+                                                                                },
+                                                                                {
+                                                                                    "step":  2,
+                                                                                    "time":  "2026-12-19 02:48",
+                                                                                    "detail":  "Cửa sổ đang xét: 24 sự kiện chạm 24 cổng đích khác nhau trên 1 máy, 24 không hồi đáp, byte gửi trung bình 52 — giai đoạn rà quét tiếp diễn; chưa có giai đoạn dò mật khẩu hay chiếm tài khoản (T1110, T1078 không kích hoạt trong 240 phút).",
+                                                                                    "technique":  "T1046"
+                                                                                }
+                                                                            ],
+                                                           "technique_id":  "T1046",
+                                                           "technique_name":  "Network Service Discovery",
+                                                           "affected_entities":  [
+                                                                                     "192.168.137.238"
+                                                                                 ],
+                                                           "recommended_actions":  [
+                                                                                       {
+                                                                                           "action":  "M1031 Network Intrusion Prevention — chặn/triệt tiêu lưu lượng rà quét cổng từ nguồn 192.168.137.238 tới máy đích sau khi xác minh với chủ máy",
+                                                                                           "priority":  "immediate",
+                                                                                           "mitre_mitigation_id":  "M1031"
+                                                                                       },
+                                                                                       {
+                                                                                           "action":  "M1030 Network Segmentation — tách đoạn mạng để một máy nội bộ bị chiếm không thể quét toàn bộ dải mạng và dịch vụ khác",
+                                                                                           "priority":  "short_term",
+                                                                                           "mitre_mitigation_id":  "M1030"
+                                                                                       },
+                                                                                       {
+                                                                                           "action":  "M1042 Disable or Remove Feature or Program — gỡ bỏ công cụ/dịch vụ quét cổng không cần thiết trên máy nguồn và đóng các dịch vụ không dùng trên máy đích",
+                                                                                           "priority":  "long_term",
+                                                                                           "mitre_mitigation_id":  "M1042"
+                                                                                       }
+                                                                                   ],
+                                                           "false_positive_considerations":  "Không loại trừ được hoạt động quét hợp lệ của bộ phận IT (công cụ như Nmap/Nessus). check_baseline cho thấy IP 192.168.137.238 chưa có lịch sử nên không có nền để khẳng định bất thường hay bình thường; cần xác minh với chủ máy. Không có log web/đăng nhập trong cửa sổ này (chỉ zeek_conn) nên không thể khẳng định là vắng hoạt động — chỉ là không đủ telemetry cho các loại sự kiện đó."
+                                                       }
+                                    },
+                           "ok":  true,
+                           "duration_ms":  0,
+                           "error_code":  ""
+                       }
+                   ],
+    "llm":  {
+                "provider":  "",
+                "model":  "",
+                "calls":  8,
+                "usage":  {
+                              "prompt_tokens":  54261,
+                              "completion_tokens":  9639,
+                              "measured_calls":  8,
+                              "incomplete":  false,
+                              "total_tokens":  63900
+                          }
+            },
+    "created_at":  "2026-12-19T02:55:45.515987+00:00",
+    "updated_at":  "2026-12-19T02:56:26.000654+00:00"
+}

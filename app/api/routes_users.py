@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from app import auth, registration
 from app.api.deps import CurrentUser, current_user
+from app.config import settings
 from app.db.engine import connection, fetch_all
 
 router = APIRouter(prefix="/api", tags=["users"])
@@ -20,7 +21,7 @@ def lock_admin(conn, user):
     conn.execute("SELECT id FROM tenants WHERE id=%s FOR UPDATE", (user.tenant_id,))
     actor = conn.execute("SELECT role FROM users WHERE id=%s AND tenant_id=%s",
                          (user.user_id, user.tenant_id)).fetchone()
-    if not actor or actor["role"] != "admin":
+    if not actor or (settings.auth_required and actor["role"] != "admin"):
         raise HTTPException(403, "Quyền quản trị đã thay đổi; tải lại trang")
 
 

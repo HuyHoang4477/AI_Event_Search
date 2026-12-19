@@ -63,7 +63,10 @@ def _src(sources: list[str] | None) -> str:
 
 
 def _win(t0, t1) -> tuple[str, str]:
-    return (t0.strftime("%Y-%m-%d %H:%M:%S"), t1.strftime("%Y-%m-%d %H:%M:%S"))
+    # Views v_scan_1m / v_auth_1m use 1-minute floored buckets (toStartOfMinute).
+    # Floor t0 to the start of its minute so short windows never miss their first bucket.
+    t0_floor = t0.replace(second=0, microsecond=0)
+    return (t0_floor.strftime("%Y-%m-%d %H:%M:%S"), t1.strftime("%Y-%m-%d %H:%M:%S"))
 
 
 # ══════════════════════════════════════════════════════════════════════

@@ -18,6 +18,11 @@ def session_headers():
             "INSERT INTO users (tenant_id, email, role) VALUES ('acme', %s, 'admin') RETURNING id",
             (admin_email,),
         ).fetchone()["id"]
+        lead_id = conn.execute(
+            "INSERT INTO users (tenant_id, email, display_name, role) "
+            "VALUES ('acme', 'lead@acme.vn', 'Trưởng ca ACME', 'senior_analyst') "
+            "ON CONFLICT (tenant_id, email) DO UPDATE SET role = 'senior_analyst' RETURNING id"
+        ).fetchone()["id"]
         users = {
             row["tenant_id"]: row["id"]
             for row in conn.execute(
@@ -26,7 +31,7 @@ def session_headers():
             )
         }
         assert set(users) == {"acme", "globex"}
-        for account, user_id in {**users, "acme_admin": admin_id}.items():
+        for account, user_id in {**users, "acme_lead": lead_id, "acme_admin": admin_id}.items():
             raw, csrf = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
             token_hash = digest(raw)
             conn.execute(

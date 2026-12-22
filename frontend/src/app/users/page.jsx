@@ -3,8 +3,9 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api/client";
 import { me } from "@/lib/api/chat";
+import { ROLE_LABELS, isAdminRole } from "@/lib/roles";
 
-const ROLES = { analyst: "Chuyên viên SOC", senior_analyst: "Chuyên viên cấp cao", admin: "Quản trị viên" };
+const ROLES = ROLE_LABELS;
 const input = "rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm";
 const button = "bg-teal-600 px-3 py-2 text-sm text-white disabled:opacity-50 rounded-full";
 function RolePicker({ value, onChange, disabled }) {
@@ -40,7 +41,7 @@ function UserRow({ item, ownId, save, busy }) {
 export default function UsersPage() {
   const client = useQueryClient();
   const profile = useQuery({ queryKey: ["current-user"], queryFn: me });
-  const admin = profile.data?.role === "admin";
+  const admin = isAdminRole(profile.data?.role);
   const requests = useQuery({ queryKey: ["admin-requests"], enabled: admin,
     queryFn: async () => (await apiClient.get("/api/admin/join-requests")).data.items, refetchInterval: 10000 });
   const users = useQuery({ queryKey: ["admin-users"], enabled: admin,
@@ -58,7 +59,12 @@ export default function UsersPage() {
   return <div className="mx-auto max-w-5xl space-y-6">
     <div><h2 className="font-display text-[28px] font-semibold leading-tight tracking-apple-tight text-slate-950">Quản lý người dùng</h2>
       <p className="mt-1 text-sm text-slate-500">{profile.data.tenant_name} · Mã tổ chức: <strong className="select-all text-slate-800">{profile.data.tenant_id}</strong></p>
-      <p className="mt-2 text-sm text-slate-500">Gửi mã tổ chức cho đồng nghiệp. Họ đăng ký Google và gửi yêu cầu; bạn duyệt tại đây.</p></div>
+      <p className="mt-2 text-sm text-slate-500">Gửi mã tổ chức cho đồng nghiệp. Họ đăng ký Google và gửi yêu cầu; bạn duyệt tại đây.</p>
+      <div className="mt-3 grid gap-2 rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 text-xs text-slate-600 sm:grid-cols-3">
+        <div><strong className="text-slate-900">Chuyên viên SOC:</strong> Điều tra AI (phiên cá nhân) và xem dữ liệu, báo cáo, nhật ký.</div>
+        <div><strong className="text-slate-900">Trưởng nhóm / Trưởng ca SOC:</strong> Thêm quyền nạp log/CSDL, duyệt mẫu YAML, vận hành Collectors, chấm điểm ML và xem phiên điều tra của thành viên.</div>
+        <div><strong className="text-slate-900">Quản trị viên:</strong> Toàn bộ quyền Trưởng nhóm / Trưởng ca SOC cộng thêm quản lý thành viên tại trang này.</div>
+      </div></div>
     {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-700">{error}</p>}
     {message && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-emerald-800">{message}</p>}
     <section className="rounded-2xl border border-slate-200 bg-white p-5"><h3 className="font-semibold">Yêu cầu tham gia</h3>

@@ -6,13 +6,8 @@ import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api/client";
 import { getProvider, me } from "@/lib/api/chat";
+import { ROLE_LABELS } from "@/lib/roles";
 import { BrandMark } from "@/components/brand";
-
-const ROLE_LABELS = {
-  admin: "Quản trị viên",
-  senior_analyst: "Chuyên viên cấp cao",
-  analyst: "Chuyên viên SOC"
-};
 
 export default function LoginPage() {
   const queryClient = useQueryClient();

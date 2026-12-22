@@ -17,16 +17,17 @@ import datetime as dt
 import hashlib
 import logging
 import time
+from typing import Literal
 import uuid
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.agents import context as ctxmod
 from app.agents import store
 from app.agents.graph import GraphContext, approve, reject, run_graph
 from app.agents.state import RunState, RunStatus
-from app.api.deps import CurrentUser, current_user, graph_context
+from app.api.deps import CurrentUser, current_user, graph_context, require_lead
 from app.query.executor import data_max_timestamp
 from app.ratelimit import check_llm_quota
 
@@ -122,6 +123,18 @@ def chat(req: ChatRequest, user: CurrentUser = Depends(current_user),
     if req.llm_provider or req.llm_model:
         g = _doi_mo_hinh(req.llm_provider, req.llm_model)
 
+    if req.session_id:
+        existing_owner = store.get_session_owner(req.session_id)
+        if existing_owner is not None:
+            owner_tenant, owner_uid = existing_owner
+            if owner_tenant != user.tenant_id:
+                raise HTTPException(404, "không có phiên này")
+            if owner_uid != user.user_id:
+                raise HTTPException(
+                    403,
+                    "Không thể gửi câu hỏi tiếp vào phiên điều tra của thành viên khác; hãy bắt đầu phiên mới.",
+                )
+
     session_id = req.session_id or str(uuid.uuid4())
     log.info("investigation.start tenant=%s session=%s prompt_hash=%s "
              "prompt_chars=%d sources=%d provider=%s model=%s",
@@ -177,11 +190,20 @@ def chat(req: ChatRequest, user: CurrentUser = Depends(current_user),
     return state.public()
 
 
-@router.get("/runs/{run_id}")
-def get_run(run_id: str, user: CurrentUser = Depends(current_user)) -> dict:
-    s = store.load_run(run_id, user.tenant_id)
+def _ensure_run_access(s: RunState | None, user: CurrentUser) -> RunState:
     if s is None:
         raise HTTPException(404, "không có lượt chạy này")
+    if s.user_id is not None and s.user_id != user.user_id and not user.is_lead:
+        raise HTTPException(
+            403,
+            "Chỉ Trưởng nhóm / Trưởng ca SOC hoặc Quản trị viên mới được xem phiên điều tra của thành viên khác.",
+        )
+    return s
+
+
+@router.get("/runs/{run_id}")
+def get_run(run_id: str, user: CurrentUser = Depends(current_user)) -> dict:
+    s = _ensure_run_access(store.load_run(run_id, user.tenant_id), user)
     return s.public()
 
 
@@ -189,9 +211,7 @@ def get_run(run_id: str, user: CurrentUser = Depends(current_user)) -> dict:
 def approve_run(run_id: str, req: ApproveRequest, bg: BackgroundTasks,
                 user: CurrentUser = Depends(current_user),
                 g: GraphContext = Depends(graph_context)) -> dict:
-    s = store.load_run(run_id, user.tenant_id)
-    if s is None:
-        raise HTTPException(404, "không có lượt chạy này")
+    s = _ensure_run_access(store.load_run(run_id, user.tenant_id), user)
     if s.status is not RunStatus.AWAITING_APPROVAL:
         raise HTTPException(
             409, f"lượt này đang ở trạng thái '{s.status.value}', "
@@ -251,9 +271,7 @@ def approve_run(run_id: str, req: ApproveRequest, bg: BackgroundTasks,
 def reject_run(run_id: str, req: RejectRequest,
                user: CurrentUser = Depends(current_user),
                g: GraphContext = Depends(graph_context)) -> dict:
-    s = store.load_run(run_id, user.tenant_id)
-    if s is None:
-        raise HTTPException(404, "không có lượt chạy này")
+    s = _ensure_run_access(store.load_run(run_id, user.tenant_id), user)
     if s.status is not RunStatus.AWAITING_APPROVAL:
         raise HTTPException(409, f"lượt này đang ở '{s.status.value}'")
 
@@ -265,42 +283,72 @@ def reject_run(run_id: str, req: RejectRequest,
 
 
 @router.get("/sessions")
-def list_sessions(limit: int = 30,
-                  user: CurrentUser = Depends(current_user)) -> dict:
-    """Lịch sử hội thoại — danh sách phiên của chính người đang đăng nhập.
-
-    Thiếu điểm cuối này thì mỗi lần tải lại trang là mất sạch: các lượt chỉ
-    sống trong bộ nhớ trình duyệt, dù máy chủ đã lưu đủ trong PostgreSQL.
+def list_sessions(
+    limit: int = Query(30, ge=1, le=200),
+    scope: Literal["mine", "all"] = "mine",
+    member_id: int | None = None,
+    user: CurrentUser = Depends(current_user),
+) -> dict:
+    """Lịch sử hội thoại:
+    - `scope="mine"` (mặc định): danh sách phiên của chính người đang đăng nhập.
+    - `scope="all"`: toàn bộ phiên điều tra của các thành viên trong tổ chức
+      (chỉ dành cho Trưởng nhóm / Trưởng ca SOC và Quản trị viên).
     """
-    rows = store.list_sessions(user.tenant_id, user.user_id, limit=limit)
+    if scope == "all":
+        require_lead(user)
+        target_uid = member_id
+    else:
+        target_uid = user.user_id
+
+    rows = store.list_sessions(user.tenant_id, target_uid, limit=limit)
     return {"items": [
         {"session_id": str(r["id"]),
          # Câu hỏi đầu tiên mô tả phiên chính xác hơn tiêu đề tự sinh.
          "title": (r["cau_dau"] or r["title"] or "(chưa có câu hỏi)")[:90],
          "turn_count": r["so_luot"],
-         "updated_at": (r["lan_cuoi"] or r["created_at"]).isoformat()}
+         "updated_at": (r["lan_cuoi"] or r["created_at"]).isoformat(),
+         "user_id": r["user_id"],
+         "user_email": r.get("user_email") or "",
+         "user_name": (r.get("user_display_name") or "").strip()
+                      or (r.get("user_email") or f"user:{r['user_id']}"),
+         "user_role": r.get("user_role") or "analyst",
+         "is_owner": r["user_id"] == user.user_id}
         for r in rows]}
 
 
 @router.get("/sessions/{session_id}")
 def get_session(session_id: str,
                 user: CurrentUser = Depends(current_user)) -> dict:
-    if not store.user_owns_session(session_id, user.tenant_id, user.user_id):
+    meta = store.get_session_meta(session_id, user.tenant_id)
+    if meta is None:
         raise HTTPException(404, "không có phiên này")
+    if meta["user_id"] != user.user_id and not user.is_lead:
+        raise HTTPException(
+            403,
+            "Chỉ Trưởng nhóm / Trưởng ca SOC hoặc Quản trị viên mới được xem phiên điều tra của thành viên khác.",
+        )
     runs = store.list_runs(session_id, user.tenant_id)
     if not runs:
         raise HTTPException(404, "không có phiên này")
-    sess = store.get_session_context(session_id, user.tenant_id)
+    ctx_json = meta.get("context_json") or {}
     return {
         "session_id": session_id,
-        "turn_count": sess.get("turn_count", 0),
+        "turn_count": meta.get("turn_count", 0),
+        "is_owner": meta["user_id"] == user.user_id,
+        "owner": {
+            "user_id": meta["user_id"],
+            "email": meta.get("user_email") or "",
+            "display_name": (meta.get("user_display_name") or "").strip()
+                            or (meta.get("user_email") or ""),
+            "role": meta.get("user_role") or "analyst",
+        },
         "turns": [store.load_run(str(r["id"]), user.tenant_id).public()
                   for r in runs],
         # Chỉ trả phần TÓM TẮT ngữ cảnh, không trả nguyên khối: nó chứa dữ liệu
         # của các lượt trước và không cần lộ hết ra giao diện.
         "context_summary": {
-            "entities": (sess.get("context_json") or {}).get("entities", {}),
-            "findings": (sess.get("context_json") or {}).get("findings", []),
+            "entities": ctx_json.get("entities", {}),
+            "findings": ctx_json.get("findings", []),
         },
     }
 
@@ -309,6 +357,14 @@ def get_session(session_id: str,
 def clear_context(session_id: str,
                   user: CurrentUser = Depends(current_user)) -> dict:
     """'Bắt đầu lại' — xoá ngữ cảnh mang theo, GIỮ lịch sử các lượt."""
+    meta = store.get_session_meta(session_id, user.tenant_id)
+    if meta is None:
+        raise HTTPException(404, "không có phiên này")
+    if meta["user_id"] != user.user_id:
+        raise HTTPException(
+            403,
+            "Chỉ chủ sở hữu mới được xoá ngữ cảnh của phiên điều tra này.",
+        )
     store.clear_session_context(session_id, user.tenant_id)
     return {"session_id": session_id, "context_cleared": True}
 

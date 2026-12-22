@@ -186,8 +186,9 @@ def test_score_all_idempotent_guardrails_and_safe_snapshots(monkeypatch):
     assert "message" not in snap_host and "user_name" not in snap_host
 
 
-def test_ml_routes_enforce_admin_rbac_for_settings_and_scoring(monkeypatch):
+def test_ml_routes_enforce_lead_and_admin_rbac_for_settings_and_scoring(monkeypatch):
     analyst = CurrentUser(user_id=2, tenant_id="acme", email="a@acme.vn", role="analyst")
+    lead = CurrentUser(user_id=3, tenant_id="acme", email="lead@acme.vn", role="senior_analyst")
     admin = CurrentUser(user_id=1, tenant_id="acme", email="admin@acme.vn", role="admin")
 
     with pytest.raises(HTTPException) as exc1:
@@ -208,6 +209,12 @@ def test_ml_routes_enforce_admin_rbac_for_settings_and_scoring(monkeypatch):
             "T1046": "shadow", "T1110": mode, "T1078": "shadow",
         },
     )
+    out_lead = routes_ml.update_ml_settings(
+        routes_ml.MlSettingUpdate(technique_id="T1110", mode="advisory"),
+        user=lead,
+    )
+    assert out_lead["modes"]["T1110"] == "advisory"
+
     out = routes_ml.update_ml_settings(
         routes_ml.MlSettingUpdate(technique_id="T1110", mode="hybrid"),
         user=admin,

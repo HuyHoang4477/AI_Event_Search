@@ -51,18 +51,19 @@ BODY = {"code": "aes_abcdefghijkl", "machine_id": "0123456789abcdef0123", "host_
         "os_name": "Windows-10", "source_key": "winsec_logon", "agent_version": "0.3.0"}
 
 
-def test_tao_ma_chi_admin_va_chi_luu_ban_bam(env):
+def test_tao_ma_cho_phep_lead_va_admin_va_chi_luu_ban_bam(env):
     client, state = env
     state["role"] = "analyst"
     assert client.post("/api/collectors/enroll-codes").status_code == 403
-    state["role"] = "admin"
-    state["results"] = [{"id": 3, "expires_at": dt.datetime(2026, 11, 20, tzinfo=dt.timezone.utc)}]
-    r = client.post("/api/collectors/enroll-codes")
-    code = r.json()["code"]
-    assert r.status_code == 200 and code.startswith("aes_")
-    params = state["sql"][-1][1]
-    assert r.json()["id"] == 3
-    assert code not in params and hashlib.sha256(code.encode()).hexdigest() in params
+    for role in ("senior_analyst", "admin"):
+        state["role"] = role
+        state["results"] = [{"id": 3, "expires_at": dt.datetime(2026, 11, 20, tzinfo=dt.timezone.utc)}]
+        r = client.post("/api/collectors/enroll-codes")
+        code = r.json()["code"]
+        assert r.status_code == 200 and code.startswith("aes_")
+        params = state["sql"][-1][1]
+        assert r.json()["id"] == 3
+        assert code not in params and hashlib.sha256(code.encode()).hexdigest() in params
 
 
 def test_ma_sai_hoac_het_han_bi_tu_choi(env):

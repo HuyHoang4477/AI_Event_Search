@@ -47,7 +47,7 @@ import logging
 from fastapi import (APIRouter, Depends, File, Form, HTTPException, UploadFile)
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.api.deps import CurrentUser, current_user
+from app.api.deps import CurrentUser, current_user, lead_user
 from app.data import pipeline
 from app.data.mapping import detect, spec
 
@@ -179,7 +179,7 @@ def _match_templates(sample: str) -> list[dict]:
 @router.post("/analyze")
 async def analyze(file: UploadFile = File(...),
                   source_key: str = Form("nguon_moi"),
-                  user: CurrentUser = Depends(current_user)) -> dict:
+                  user: CurrentUser = Depends(lead_user)) -> dict:
     """Dò định dạng, đoán tên cột, soạn sẵn một quy tắc ánh xạ nháp."""
     decoded = _read_upload(file)
     text = decoded.text
@@ -229,7 +229,7 @@ class DryRunRequest(BaseModel):
 
 @router.post("/dry-run")
 def dry_run(req: DryRunRequest,
-            user: CurrentUser = Depends(current_user)) -> dict:
+            user: CurrentUser = Depends(lead_user)) -> dict:
     """Áp quy tắc lên file mẫu, KHÔNG ghi gì.
 
     Chạy đúng đường của lần nạp thật (`pipeline.ingest` với `dry_run=True`),
@@ -328,7 +328,7 @@ def download_sample(key: str, user: CurrentUser = Depends(current_user)):
 @router.post("/impact")
 async def impact(file: UploadFile = File(...), yaml: str = Form(...),
                  year_hint: int | None = Form(None),
-                 user: CurrentUser = Depends(current_user)) -> dict:
+                 user: CurrentUser = Depends(lead_user)) -> dict:
     """Nạp file này sẽ động tới dữ liệu nào? KHÔNG ghi gì.
 
     Đọc CẢ file (không chỉ mẫu 500 dòng) rồi đếm theo THÁNG: bao nhiêu sự kiện
@@ -360,7 +360,7 @@ async def impact(file: UploadFile = File(...), yaml: str = Form(...),
 async def commit(file: UploadFile = File(...), yaml: str = Form(...),
                  year_hint: int | None = Form(None),
                  mode: str = Form("replace"),
-                 user: CurrentUser = Depends(current_user)) -> dict:
+                 user: CurrentUser = Depends(lead_user)) -> dict:
     """Nạp thật vào ClickHouse.
 
     `mode=replace` (mặc định): thay thế toàn bộ THÁNG liên quan của nguồn này.
@@ -429,11 +429,14 @@ class DbRequest(BaseModel):
     mode: str = Field(default="append", pattern="^(append|replace)$")
 
 
-def _require_admin(user: CurrentUser) -> None:
-    """Nạp từ CSDL ghi dữ liệu vào hệ thống và mở kết nối ra mạng — chỉ quản
-    trị viên. Cùng mức với quản lý người dùng và collector."""
-    if user.role != "admin":
-        raise HTTPException(403, "Chỉ quản trị viên được nạp dữ liệu từ CSDL.")
+def _require_lead_ingest(user: CurrentUser) -> None:
+    """Nạp dữ liệu (tệp log / CSDL) và duyệt quy tắc YAML dành cho Trưởng nhóm /
+    Trưởng ca SOC và Quản trị viên."""
+    if not user.is_lead:
+        raise HTTPException(
+            403,
+            "Chỉ Trưởng nhóm / Trưởng ca SOC hoặc Quản trị viên mới được nạp dữ liệu.",
+        )
 
 
 def _fetch(req: DbRequest) -> list[dict]:
@@ -504,7 +507,7 @@ def _fetch(req: DbRequest) -> list[dict]:
 
 @router.post("/db-preview")
 def db_preview(req: DbRequest,
-               user: CurrentUser = Depends(current_user)) -> dict:
+               user: CurrentUser = Depends(lead_user)) -> dict:
     """Kéo vài trăm dòng về, dò cấu trúc, soạn quy tắc nháp.
 
     Giống hệt bước 1 của đường tải file — chỉ khác nguồn lấy dữ liệu. Nhờ vậy
@@ -512,7 +515,7 @@ def db_preview(req: DbRequest,
     """
     import json
 
-    _require_admin(user)
+    _require_lead_ingest(user)
 
     rows = _fetch(req)
     if not rows:
@@ -541,14 +544,14 @@ def db_preview(req: DbRequest,
 
 @router.post("/db-import")
 def db_import(req: DbRequest,
-              user: CurrentUser = Depends(current_user)) -> dict:
+              user: CurrentUser = Depends(lead_user)) -> dict:
     """Kéo dữ liệu từ CSDL của khách rồi nạp vào ClickHouse.
 
     `commit=false` (mặc định) là chạy thử: làm đủ mọi thứ trừ việc ghi.
     """
     import json
 
-    _require_admin(user)
+    _require_lead_ingest(user)
 
     if not req.yaml.strip():
         raise HTTPException(400, "thiếu quy tắc ánh xạ (yaml)")

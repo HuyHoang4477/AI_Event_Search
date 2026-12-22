@@ -84,6 +84,11 @@ def drilldown(run_id: str, req: DrilldownRequest,
     s = store.load_run(run_id, user.tenant_id)
     if s is None or not s.ir:
         raise HTTPException(404, "khong co luot chay nay")
+    if s.user_id is not None and s.user_id != user.user_id and not user.is_lead:
+        raise HTTPException(
+            403,
+            "Chỉ Trưởng nhóm / Trưởng ca SOC hoặc Quản trị viên mới được đào sâu phiên điều tra của thành viên khác.",
+        )
 
     cat = get_catalog()
     ir = s.ir

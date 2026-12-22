@@ -116,25 +116,25 @@ const WORKSPACE_MODULES = [
     module: "Tổng quan",
     route: "/dashboard",
     purpose: "Thẻ chỉ số, cảnh báo Cần chú ý, tín hiệu MITRE ATT&CK, biểu đồ xu hướng và sức khoẻ nguồn log.",
-    access: "Mọi thành viên tổ chức"
+    access: "Xem: mọi thành viên · Vận hành & chấm điểm ML: Trưởng nhóm / Trưởng ca SOC, Quản trị viên"
   },
   {
     module: "Nạp dữ liệu",
     route: "/ingest",
     purpose: "Tải tệp log, kết nối CSDL, thiết kế và duyệt quy tắc ánh xạ YAML 3 bước có chạy thử.",
-    access: "Chuyên viên SOC trở lên (duyệt quy tắc theo phân quyền)"
+    access: "Xem nguồn & lịch sử: mọi thành viên · Nạp log / CSDL & duyệt YAML: Trưởng nhóm / Trưởng ca SOC, Quản trị viên"
   },
   {
     module: "Collectors",
     route: "/collectors",
     purpose: "Tạo lệnh cài đặt agent 1 dòng cho Windows & Linux, theo dõi trạng thái gửi log, tạm dừng hoặc gỡ máy.",
-    access: "Xem: mọi thành viên · Cấp/gỡ máy: Quản trị viên"
+    access: "Xem: mọi thành viên · Cấp / điều khiển / gỡ máy: Trưởng nhóm / Trưởng ca SOC, Quản trị viên"
   },
   {
     module: "Điều tra",
     route: "/search",
     purpose: "Hỏi log bằng tiếng Việt, duyệt/sửa SQL ClickHouse, xem biểu đồ, phân tích MITRE và đối chiếu log gốc.",
-    access: "Mọi thành viên tổ chức"
+    access: "Điều tra cá nhân: mọi thành viên · Xem phiên của thành viên: Trưởng nhóm / Trưởng ca SOC, Quản trị viên"
   },
   {
     module: "Nhật ký",
@@ -146,7 +146,7 @@ const WORKSPACE_MODULES = [
     module: "Quản lý người dùng",
     route: "/users",
     purpose: "Duyệt yêu cầu xin gia nhập bằng mã tổ chức, tạo liên kết mời qua email và phân quyền vai trò.",
-    access: "Quản trị viên tổ chức (admin)"
+    access: "Chỉ Quản trị viên tổ chức (admin)"
   }
 ];
 

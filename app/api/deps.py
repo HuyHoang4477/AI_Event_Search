@@ -17,6 +17,9 @@ from app.config import settings
 from app.query.catalog import get_catalog
 
 
+LEAD_ROLES = frozenset({"senior_analyst", "admin"})
+
+
 @dataclass
 class CurrentUser:
     user_id: int
@@ -25,6 +28,15 @@ class CurrentUser:
     role: str
     is_platform_admin: bool = False
     tenant_active: bool = True
+
+    @property
+    def is_admin(self) -> bool:
+        return self.role == "admin"
+
+    @property
+    def is_lead(self) -> bool:
+        """Trưởng nhóm / Trưởng ca SOC (senior_analyst) hoặc Quản trị viên (admin)."""
+        return self.role in LEAD_ROLES
 
 
 def authenticated_account(request: Request) -> CurrentUser:
@@ -64,6 +76,31 @@ def current_user(account: CurrentUser = Depends(authenticated_account)) -> Curre
     if not account.tenant_id or not account.tenant_active:
         raise HTTPException(403, "Cần tư cách thành viên của một công ty đang hoạt động")
     return account
+
+
+def require_lead(user: CurrentUser) -> CurrentUser:
+    """Cho phép Trưởng nhóm / Trưởng ca SOC (`senior_analyst`) và Quản trị viên (`admin`)."""
+    if not user.is_lead:
+        raise HTTPException(
+            403,
+            "Cần quyền Trưởng nhóm / Trưởng ca SOC hoặc Quản trị viên để thực hiện thao tác này.",
+        )
+    return user
+
+
+def lead_user(user: CurrentUser = Depends(current_user)) -> CurrentUser:
+    return require_lead(user)
+
+
+def require_admin(user: CurrentUser) -> CurrentUser:
+    """Chỉ Quản trị viên tổ chức (`admin`) mới được quản lý thành viên."""
+    if not user.is_admin:
+        raise HTTPException(403, "Chỉ quản trị viên được quản lý người dùng")
+    return user
+
+
+def admin_user(user: CurrentUser = Depends(current_user)) -> CurrentUser:
+    return require_admin(user)
 
 
 def graph_context() -> GraphContext:

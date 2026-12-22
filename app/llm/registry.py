@@ -32,6 +32,7 @@ KNOWN_BASE_URLS = {
     # `ollama` (local), khong phai `ollama_cloud`. Dung nham la mot cau sai su
     # that trong phan quan trong nhat cua de tai.
     "ollama_cloud": "https://ollama.com/v1",
+    "viettelai": "https://viettelai.vn/model-as-a-service/v1",
     "vllm": "http://127.0.0.1:8000/v1",
 }
 
@@ -41,6 +42,7 @@ DEFAULT_MODELS = {
     # va dat hon. Data Agent dung flash la du — no dien mot phieu JSON chu khong
     # phai giai toan. (deepseek-chat / deepseek-reasoner la ten cu.)
     "deepseek": "deepseek-flash",
+    "viettelai": "VAI-1.3",
     "ollama": "qwen2.5:7b-instruct",
 }
 
@@ -48,7 +50,7 @@ DEFAULT_MODELS = {
 # phi mot vong goi de phat hien.
 # DeepSeek ho tro response_format json_object (JSON_MODE) nhung KHONG ho tro
 # json_schema che do strict. Biet truoc thi khong phi mot vong goi de phat hien.
-NO_STRICT_SCHEMA = {"deepseek", "gemini", "ollama", "ollama_cloud", "groq"}
+NO_STRICT_SCHEMA = {"deepseek", "gemini", "ollama", "ollama_cloud", "groq", "viettelai"}
 
 
 def build_provider(cfg: Settings | None = None,
@@ -81,7 +83,7 @@ def build_provider(cfg: Settings | None = None,
         return AnthropicProvider(model=model, api_key=api_key)
 
     if kind in {"openai_compat", "openai", "deepseek", "gemini", "groq",
-                "ollama_cloud",
+                "ollama_cloud", "viettelai",
                 "ollama", "vllm"}:
         from app.llm.openai_compat import OpenAICompatProvider
         # base_url tu .env chi duoc dung cho nha cung cap MAC DINH. Nguoi dung
@@ -103,7 +105,7 @@ def build_provider(cfg: Settings | None = None,
 
     raise LLMUnavailable(
         f"khong biet nha cung cap '{kind}'. Cac gia tri hop le: "
-        f"openai_compat, openai, anthropic, deepseek, gemini, groq, "
+        f"openai_compat, openai, anthropic, deepseek, gemini, groq, viettelai, "
         f"ollama (chay local), ollama_cloud (co API key), vllm, fake")
 
 
@@ -147,11 +149,13 @@ GOI_Y_MODEL = {
     "groq": ["llama-3.3-70b-versatile"],
     "ollama": ["qwen2.5:7b-instruct", "llama3.1:8b"],
     "ollama_cloud": ["gpt-oss:20b", "gemma4:31b"],
+    "viettelai": ["VAI-1.3"],
     "vllm": [],
 }
 
 NHAN = {
     "deepseek": "DeepSeek",
+    "viettelai": "Viettel AI",
     "openai": "OpenAI",
     "anthropic": "Anthropic Claude",
     "gemini": "Google Gemini",
@@ -162,7 +166,7 @@ NHAN = {
 }
 
 
-THU_TU = ("deepseek", "openai", "anthropic", "gemini", "groq",
+THU_TU = ("deepseek", "viettelai", "openai", "anthropic", "gemini", "groq",
           "ollama", "ollama_cloud", "vllm")
 
 

@@ -102,9 +102,12 @@ def test_tenant_boundary_and_admin_permissions(env):
     assert c.get("/api/admin/join-requests").json()["items"] == []
     assert c.post(f"/api/admin/join-requests/{rid}/review", json={"decision": "approve"}).status_code == 404
     assert c.patch(f"/api/admin/users/{admin.user_id}/role", json={"role": "analyst"}).status_code == 404
-    app.dependency_overrides[current_user] = lambda: CurrentUser(admin.user_id, admin.tenant_id, admin.email, "analyst")
-    assert c.get("/api/admin/users").status_code == 403
-    assert c.post(f"/api/admin/join-requests/{rid}/review", json={"decision": "approve"}).status_code == 403
+    for non_admin_role in ("analyst", "senior_analyst"):
+        app.dependency_overrides[current_user] = lambda r=non_admin_role: CurrentUser(
+            admin.user_id, admin.tenant_id, admin.email, r
+        )
+        assert c.get("/api/admin/users").status_code == 403
+        assert c.post(f"/api/admin/join-requests/{rid}/review", json={"decision": "approve"}).status_code == 403
 
 
 def test_rejection_resubmit_and_role_management(env):

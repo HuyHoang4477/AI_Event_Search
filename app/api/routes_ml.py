@@ -2,9 +2,9 @@
 
 Provides:
   - GET  /api/ml/models    : registry status, checksum verification, tenant modes
-  - PUT  /api/ml/settings  : admin-only 3-mode switch (shadow | advisory | hybrid)
+  - PUT  /api/ml/settings  : lead/admin 3-mode switch (shadow | advisory | hybrid)
   - GET  /api/ml/scores    : tenant-scoped ML scores & alerts (soc_explorer_<tenant>)
-  - POST /api/ml/score     : admin-only bounded on-demand batch scoring (<= 7 days)
+  - POST /api/ml/score     : lead/admin bounded on-demand batch scoring (<= 7 days)
 """
 
 from __future__ import annotations
@@ -59,11 +59,11 @@ class MlScoreRequest(BaseModel):
     limit: int | None = Field(default=None, ge=1, le=10000)
 
 
-def _require_admin(user: CurrentUser) -> None:
-    if user.role != "admin":
+def _require_lead(user: CurrentUser) -> None:
+    if not user.is_lead:
         raise HTTPException(
             403,
-            "Chỉ quản trị viên (admin) mới được thay đổi chế độ hoặc kích hoạt chấm điểm ML.",
+            "Chỉ Trưởng nhóm / Trưởng ca SOC hoặc Quản trị viên mới được thay đổi chế độ hoặc kích hoạt chấm điểm ML.",
         )
 
 
@@ -99,8 +99,8 @@ def update_ml_settings(
     body: MlSettingUpdate,
     user: CurrentUser = Depends(current_user),
 ) -> dict:
-    """Đổi chế độ ML (`shadow` | `advisory` | `hybrid`) cho 1 kỹ thuật hoặc tất cả (admin)."""
-    _require_admin(user)
+    """Đổi chế độ ML (`shadow` | `advisory` | `hybrid`) cho 1 kỹ thuật hoặc tất cả (Trưởng nhóm/ca SOC hoặc admin)."""
+    _require_lead(user)
     try:
         modes = set_tenant_ml_mode(
             user.tenant_id,
@@ -203,8 +203,8 @@ def trigger_ml_scoring(
     body: MlScoreRequest,
     user: CurrentUser = Depends(current_user),
 ) -> dict:
-    """Chấm điểm ML theo yêu cầu trên cửa sổ giới hạn (tối đa 7 ngày, chỉ admin)."""
-    _require_admin(user)
+    """Chấm điểm ML theo yêu cầu trên cửa sổ giới hạn (tối đa 7 ngày, Trưởng nhóm/ca SOC hoặc admin)."""
+    _require_lead(user)
     if not settings.ml_shadow_enabled:
         raise HTTPException(
             400,

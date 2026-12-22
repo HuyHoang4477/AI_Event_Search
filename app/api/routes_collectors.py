@@ -135,8 +135,8 @@ def agent_zip() -> Response:
 def provision(req: ProvisionRequest,
               user: CurrentUser = Depends(current_user)) -> dict:
     """Tạo collector và trả token một lần; source phải có mapping được duyệt."""
-    if user.role != "admin":
-        raise HTTPException(403, "Chỉ quản trị viên mới được cấp collector")
+    if not user.is_lead:
+        raise HTTPException(403, "Chỉ Trưởng nhóm / Trưởng ca SOC hoặc Quản trị viên mới được cấp collector")
     if req.source_key not in SUPPORTED:
         raise HTTPException(400, f"source_key phải là một trong {sorted(SUPPORTED)}")
     source = fetch_one(
@@ -191,9 +191,9 @@ def _sha(text: str) -> str:
 
 @router.post("/enroll-codes")
 def create_enroll_code(user: CurrentUser = Depends(current_user)) -> dict:
-    """Admin tạo mã cài đặt (24 giờ, nhiều máy). Mã chỉ trả về lúc tạo."""
-    if user.role != "admin":
-        raise HTTPException(403, "Chỉ quản trị viên mới được thêm máy")
+    """Trưởng nhóm / Trưởng ca SOC hoặc Admin tạo mã cài đặt (24 giờ, nhiều máy)."""
+    if not user.is_lead:
+        raise HTTPException(403, "Chỉ Trưởng nhóm / Trưởng ca SOC hoặc Quản trị viên mới được thêm máy")
     code = "aes_" + secrets.token_urlsafe(24)
     with connection() as conn:
         row = conn.execute(
@@ -377,9 +377,9 @@ def collector_events(collector_id: int, limit: int = 50,
         return {"available": False, "items": [], "error": str(exc)}
 
 
-def _admin_collector(collector_id: int, user: CurrentUser):
-    if user.role != "admin":
-        raise HTTPException(403, "Chỉ quản trị viên mới được thao tác collector")
+def _lead_collector(collector_id: int, user: CurrentUser):
+    if not user.is_lead:
+        raise HTTPException(403, "Chỉ Trưởng nhóm / Trưởng ca SOC hoặc Quản trị viên mới được thao tác collector")
     row = fetch_one("SELECT id, status FROM collectors WHERE id=%s AND tenant_id=%s "
                     "AND ingest_method='agent'", (collector_id, user.tenant_id))
     if row is None:
@@ -391,7 +391,7 @@ def _admin_collector(collector_id: int, user: CurrentUser):
 def rename(collector_id: int, req: RenameRequest,
            user: CurrentUser = Depends(current_user)) -> dict:
     """Đổi tên hiển thị; cài lại agent không ghi đè tên này."""
-    _admin_collector(collector_id, user)
+    _lead_collector(collector_id, user)
     name = req.host_name.strip()
     if not name:
         raise HTTPException(422, "Tên máy không được để trống")
@@ -402,7 +402,7 @@ def rename(collector_id: int, req: RenameRequest,
 
 @router.post("/{collector_id}/pause")
 def pause(collector_id: int, user: CurrentUser = Depends(current_user)) -> dict:
-    _admin_collector(collector_id, user)
+    _lead_collector(collector_id, user)
     with connection() as conn:
         conn.execute("UPDATE collectors SET status='paused' WHERE id=%s "
                      "AND status <> 'disabled'", (collector_id,))
@@ -411,7 +411,7 @@ def pause(collector_id: int, user: CurrentUser = Depends(current_user)) -> dict:
 
 @router.post("/{collector_id}/resume")
 def resume(collector_id: int, user: CurrentUser = Depends(current_user)) -> dict:
-    _admin_collector(collector_id, user)
+    _lead_collector(collector_id, user)
     with connection() as conn:
         conn.execute("UPDATE collectors SET status='active' WHERE id=%s "
                      "AND status='paused'", (collector_id,))
@@ -421,7 +421,7 @@ def resume(collector_id: int, user: CurrentUser = Depends(current_user)) -> dict
 @router.post("/{collector_id}/revoke")
 def revoke(collector_id: int, user: CurrentUser = Depends(current_user)) -> dict:
     """Thu hồi vĩnh viễn: xoá băm token, agent nhận 401. Muốn dùng lại phải cấp mới."""
-    _admin_collector(collector_id, user)
+    _lead_collector(collector_id, user)
     with connection() as conn:
         conn.execute("UPDATE collectors SET status='disabled', token_hash=NULL "
                      "WHERE id=%s", (collector_id,))
@@ -431,7 +431,7 @@ def revoke(collector_id: int, user: CurrentUser = Depends(current_user)) -> dict
 @router.post("/{collector_id}/rotate-token")
 def rotate_token(collector_id: int, user: CurrentUser = Depends(current_user)) -> dict:
     """Đổi token (token cũ hết hiệu lực ngay); trả token mới một lần."""
-    row = _admin_collector(collector_id, user)
+    row = _lead_collector(collector_id, user)
     if row["status"] == "disabled":
         raise HTTPException(409, "Collector đã bị thu hồi; hãy cấp mới")
     token = secrets.token_urlsafe(36)

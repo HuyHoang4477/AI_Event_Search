@@ -6,6 +6,7 @@ import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { getProvider, me } from "@/lib/api/chat";
+import { ROLE_LABELS, isAdminRole } from "@/lib/roles";
 import { BrandLockup } from "@/components/brand";
 
 const NAV = [
@@ -123,12 +124,6 @@ function AIStatus() {
   );
 }
 
-const ROLE_LABELS = {
-  admin: "Quản trị viên",
-  senior_analyst: "Chuyên viên cấp cao",
-  analyst: "Chuyên viên SOC"
-};
-
 function UserAccount({ account }) {
   const pathname = usePathname();
   const isLogin = pathname?.startsWith("/login");
@@ -158,7 +153,7 @@ function UserAccount({ account }) {
 
 function AdminNavigation({ role, onNavigate }) {
   const pathname = usePathname();
-  if (role !== "admin") return null;
+  if (!isAdminRole(role)) return null;
   return <Link href="/users" onClick={(event) => onNavigate(event, "/users")} className={
     "mt-1 flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition " +
     (pathname?.startsWith("/users") ? "nav-active" : "text-slate-700 hover:bg-slate-100 hover:text-slate-950")

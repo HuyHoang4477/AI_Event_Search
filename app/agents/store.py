@@ -112,7 +112,9 @@ def load_run(run_id: str, tenant_id: str) -> RunState | None:
     """
     with connection() as conn:
         row = conn.execute(
-            "SELECT * FROM runs WHERE id = %s AND tenant_id = %s",
+            "SELECT r.*, cs.user_id AS session_user_id FROM runs r "
+            "LEFT JOIN chat_sessions cs ON cs.id = r.session_id "
+            "WHERE r.id = %s AND r.tenant_id = %s",
             (run_id, tenant_id)).fetchone()
         if row is None:
             return None
@@ -127,6 +129,7 @@ def load_run(run_id: str, tenant_id: str) -> RunState | None:
     s = RunState(
         run_id=str(row["id"]), session_id=str(row["session_id"]),
         tenant_id=row["tenant_id"],
+        user_id=row.get("session_user_id"),
         parent_run_id=str(row["parent_run_id"]) if row["parent_run_id"] else None,
         turn_index=row["turn_index"], prompt=row["prompt"],
         source_systems=row.get("source_systems") or [],
@@ -191,6 +194,33 @@ def user_owns_session(session_id: str, tenant_id: str, user_id: int) -> bool:
     return row is not None
 
 
+def get_session_owner(session_id: str) -> tuple[str, int] | None:
+    """Tra (tenant_id, user_id) của phiên chat nếu đã tồn tại."""
+    with connection() as conn:
+        row = conn.execute(
+            "SELECT tenant_id, user_id FROM chat_sessions WHERE id = %s",
+            (session_id,)).fetchone()
+    return (row["tenant_id"], row["user_id"]) if row else None
+
+
+def get_session_meta(session_id: str, tenant_id: str) -> dict[str, Any] | None:
+    """Thông tin phiên chat kèm chủ sở hữu (lọc cứng theo tenant_id)."""
+    with connection() as conn:
+        row = conn.execute(
+            """
+            SELECT s.id, s.tenant_id, s.user_id, s.title, s.turn_count,
+                   s.context_json, s.created_at,
+                   u.email        AS user_email,
+                   u.display_name AS user_display_name,
+                   u.role         AS user_role
+            FROM chat_sessions s
+            LEFT JOIN users u ON u.id = s.user_id
+            WHERE s.id = %s AND s.tenant_id = %s
+            """,
+            (session_id, tenant_id)).fetchone()
+    return dict(row) if row else None
+
+
 def save_session_context(session_id: str, tenant_id: str,
                          ctx: dict[str, Any], turn_count: int) -> None:
     with connection() as conn:
@@ -209,32 +239,42 @@ def clear_session_context(session_id: str, tenant_id: str) -> None:
             (session_id, tenant_id))
 
 
-def list_sessions(tenant_id: str, user_id: int, limit: int = 50) -> list[dict]:
+def list_sessions(tenant_id: str, user_id: int | None = None,
+                  limit: int = 50) -> list[dict]:
     """Danh sách phiên chat, mới nhất trước — để vẽ lịch sử hội thoại.
 
-    Lọc theo CẢ khách hàng lẫn người dùng: hai chuyên viên cùng một khách hàng
-    vẫn không thấy phiên điều tra của nhau. Đó là ranh giới mặc định hợp lý;
-    muốn chia sẻ thì phải là một hành động rõ ràng, không phải mặc định.
-
-    Lấy luôn câu hỏi ĐẦU TIÊN của phiên làm tiêu đề: nó mô tả phiên chính xác
-    hơn bất cứ tiêu đề tự sinh nào, và không tốn một lượt gọi mô hình.
+    - `user_id` khác None: chỉ trả các phiên của đúng người dùng đó (mặc định
+      cho mọi vai trò, và là phạm vi duy nhất của `analyst`).
+    - `user_id` là None: trả tất cả phiên của các thành viên trong `tenant_id`
+      kèm thông tin người tạo (chỉ mở cho Trưởng nhóm / Trưởng ca SOC và Admin).
     """
+    where = "WHERE s.tenant_id = %s"
+    params: list[Any] = [tenant_id]
+    if user_id is not None:
+        where += " AND s.user_id = %s"
+        params.append(user_id)
+    params.append(limit)
     with connection() as conn:
         return conn.execute(
-            """
-            SELECT s.id, s.title, s.turn_count, s.created_at,
-                   count(r.id)                       AS so_luot,
-                   max(r.updated_at)                 AS lan_cuoi,
-                   min(r.prompt)  FILTER (WHERE r.turn_index = 1) AS cau_dau
+            f"""
+            SELECT s.id, s.user_id, s.title, s.turn_count, s.created_at,
+                   u.email                                       AS user_email,
+                   u.display_name                                AS user_display_name,
+                   u.role                                        AS user_role,
+                   count(r.id)                                   AS so_luot,
+                   max(r.updated_at)                             AS lan_cuoi,
+                   min(r.prompt) FILTER (WHERE r.turn_index = 1) AS cau_dau
             FROM chat_sessions s
+            LEFT JOIN users u ON u.id = s.user_id
             LEFT JOIN runs r ON r.session_id = s.id
-            WHERE s.tenant_id = %s AND s.user_id = %s
-            GROUP BY s.id, s.title, s.turn_count, s.created_at
+            {where}
+            GROUP BY s.id, s.user_id, s.title, s.turn_count, s.created_at,
+                     u.email, u.display_name, u.role
             HAVING count(r.id) > 0
             ORDER BY coalesce(max(r.updated_at), s.created_at) DESC
             LIMIT %s
             """,
-            (tenant_id, user_id, limit)).fetchall()
+            tuple(params)).fetchall()
 
 
 def list_runs(session_id: str, tenant_id: str, limit: int = 50) -> list[dict]:

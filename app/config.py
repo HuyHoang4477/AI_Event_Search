@@ -214,6 +214,7 @@ class Settings(BaseSettings):
     groq_api_key: str | None = None
     anthropic_api_key: str | None = None
     ollama_cloud_api_key: str | None = None
+    viettelai_api_key: str | None = None
 
     def key_for(self, kind: str) -> str | None:
         """Khoá của một nhà cung cấp, theo thứ tự ưu tiên rõ ràng.

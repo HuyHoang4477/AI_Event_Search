@@ -8,8 +8,10 @@ import {
   listSessions,
   listSources,
   listSuggestions,
+  me,
   postChat
 } from "@/lib/api/chat";
+import { ROLE_LABELS, isLeadOrAdmin } from "@/lib/roles";
 import { ModelPicker } from "./model-picker";
 import { TurnBubble } from "./turn-bubble";
 
@@ -66,12 +68,23 @@ export function ChatThread() {
   const [sessionId, setSessionId] = useState(null);
   const [fallback, setFallback] = useState(null);
   const [moLichSu, setMoLichSu] = useState(false);
+  const [phamViLichSu, setPhamViLichSu] = useState("mine");
+  const [locThanhVien, setLocThanhVien] = useState("");
+  const [chuPhien, setChuPhien] = useState(null);
   // Nguồn dữ liệu được chọn. Rỗng = hỏi trên mọi nguồn.
   const [nguon, setNguon] = useState([]);
+  // Thu gọn/mở rộng danh sách nút chọn nguồn dữ liệu phía trên ô nhập.
+  const [moNguon, setMoNguon] = useState(true);
   // Mô hình người dùng chọn. null = theo cấu hình máy chủ (.env).
   // Chỉ giữ TÊN — khoá API không bao giờ đi qua trình duyệt.
   const [moHinh, setMoHinh] = useState({ provider: null, model: null });
   const endRef = useRef(null);
+
+  const profile = useQuery({
+    queryKey: ["current-user"],
+    queryFn: me
+  });
+  const canViewTeam = isLeadOrAdmin(profile.data?.role);
 
   const dsNguon = useQuery({
     queryKey: ["sources"],
@@ -94,12 +107,23 @@ export function ChatThread() {
 
   // ĐÃ VẤP: các lượt chỉ sống trong bộ nhớ trình duyệt, nên tải lại trang là
   // mất sạch — dù máy chủ đã lưu đủ trong PostgreSQL. Khối này lấy lại được.
+  const scopeThucTe = canViewTeam ? phamViLichSu : "mine";
   const lichSu = useQuery({
-    queryKey: ["sessions"],
-    queryFn: () => listSessions(30),
+    queryKey: ["sessions", scopeThucTe],
+    queryFn: () => listSessions(50, scopeThucTe),
     enabled: moLichSu,
     staleTime: 10000
   });
+  const dsThanhVienPhien = Array.from(
+    new Map(
+      (lichSu.data ?? [])
+        .filter((s) => s.user_id != null)
+        .map((s) => [String(s.user_id), { id: String(s.user_id), name: s.user_name || s.user_email, email: s.user_email }])
+    ).values()
+  );
+  const dsPhienLoc = (lichSu.data ?? []).filter(
+    (s) => scopeThucTe !== "all" || !locThanhVien || String(s.user_id) === locThanhVien
+  );
 
   const send = useMutation({
     mutationFn: async (p) => {
@@ -148,6 +172,7 @@ export function ChatThread() {
     mutationFn: (id) => getSession(id),
     onSuccess: (data, id) => {
       setSessionId(id);
+      setChuPhien(data.is_owner === false ? data.owner : null);
       setTurns((data.turns ?? []).map((t) => ({ ...t, session_id: id })));
       const latest = data.turns?.at(-1);
       if (latest?.source_systems) setNguon(latest.source_systems);
@@ -157,6 +182,7 @@ export function ChatThread() {
   });
 
   function submit(text) {
+    if (chuPhien) return;
     const p = (text ?? prompt).trim();
     if (!p || send.isPending) return;
     setPrompt("");
@@ -170,7 +196,7 @@ export function ChatThread() {
   }
 
   async function phienMoi() {
-    if (sessionId) {
+    if (sessionId && !chuPhien) {
       try {
         await clearSessionContext(sessionId);
       } catch {
@@ -179,6 +205,7 @@ export function ChatThread() {
     }
     setTurns([]);
     setSessionId(null);
+    setChuPhien(null);
     setFallback(null);
   }
 
@@ -213,19 +240,64 @@ export function ChatThread() {
       </div>
 
       {moLichSu && (
-        <div className="max-h-64 space-y-1 overflow-y-auto rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-2">
+        <div className="max-h-72 space-y-2 overflow-y-auto rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-3">
+          {canViewTeam && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+              <div className="flex items-center gap-1.5">
+                {[
+                  ["mine", "Phiên của tôi"],
+                  ["all", "Phiên của thành viên"]
+                ].map(([v, label]) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => {
+                      setPhamViLichSu(v);
+                      if (v === "mine") setLocThanhVien("");
+                    }}
+                    className={
+                      "rounded-full px-3 py-1 text-xs font-medium transition " +
+                      (scopeThucTe === v
+                        ? "bg-teal-600 text-white"
+                        : "bg-slate-100 text-slate-600 hover:bg-slate-200")
+                    }
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {scopeThucTe === "all" && dsThanhVienPhien.length > 1 && (
+                <select
+                  aria-label="Lọc theo thành viên"
+                  value={locThanhVien}
+                  onChange={(e) => setLocThanhVien(e.target.value)}
+                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-700 outline-none focus:border-teal-500"
+                >
+                  <option value="">Tất cả thành viên ({dsThanhVienPhien.length})</option>
+                  {dsThanhVienPhien.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name}{m.email && m.email !== m.name ? ` (${m.email})` : ""}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          )}
+
           {lichSu.isLoading && (
             <p className="p-2 text-xs text-slate-500">Đang tải…</p>
           )}
           {lichSu.isError && (
             <p className="p-2 text-xs text-rose-700">Không tải được lịch sử.</p>
           )}
-          {lichSu.data?.length === 0 && (
+          {!lichSu.isLoading && dsPhienLoc.length === 0 && (
             <p className="p-2 text-xs text-slate-500">
-              Chưa có phiên nào. Hỏi một câu để bắt đầu.
+              {scopeThucTe === "all"
+                ? "Chưa có phiên điều tra nào của thành viên."
+                : "Chưa có phiên nào. Hỏi một câu để bắt đầu."}
             </p>
           )}
-          {lichSu.data?.map((s) => (
+          {dsPhienLoc.map((s) => (
             <button
               key={s.session_id}
               type="button"
@@ -235,12 +307,41 @@ export function ChatThread() {
                 (s.session_id === sessionId ? "bg-teal-50" : "")
               }
             >
-              <span className="truncate text-xs text-slate-700">{s.title}</span>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-xs font-medium text-slate-800">{s.title}</div>
+                {scopeThucTe === "all" && (
+                  <div className="mt-0.5 truncate text-[11px] text-slate-500">
+                    {s.user_name || s.user_email}
+                    {s.is_owner ? " (bạn)" : ""}
+                    {s.user_role ? ` · ${ROLE_LABELS[s.user_role] ?? s.user_role}` : ""}
+                  </div>
+                )}
+              </div>
               <span className="shrink-0 text-[11px] text-slate-500">
                 {s.turn_count} lượt · {khiNao(s.updated_at)}
               </span>
             </button>
           ))}
+        </div>
+      )}
+
+      {chuPhien && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-teal-200 bg-teal-50/70 px-4 py-2.5 text-xs text-teal-900">
+          <div>
+            <strong>Chế độ giám sát phiên thành viên:</strong>{" "}
+            {chuPhien.display_name || chuPhien.email}
+            {chuPhien.email && chuPhien.display_name && chuPhien.display_name !== chuPhien.email
+              ? ` (${chuPhien.email})`
+              : ""}
+            {chuPhien.role ? ` · ${ROLE_LABELS[chuPhien.role] ?? chuPhien.role}` : ""}
+          </div>
+          <button
+            type="button"
+            onClick={phienMoi}
+            className="rounded-full bg-teal-600 px-3 py-1 text-xs font-medium text-white transition hover:bg-teal-700"
+          >
+            Mở phiên mới của tôi
+          </button>
         </div>
       )}
 
@@ -285,7 +386,7 @@ export function ChatThread() {
         )}
 
         {turns.map((run) => (
-          <TurnBubble key={run.run_id} initialRun={run} onFollowUp={submit} />
+          <TurnBubble key={run.run_id} initialRun={run} onFollowUp={chuPhien ? undefined : submit} />
         ))}
 
         {pendingPrompt && send.isPending && (
@@ -346,80 +447,137 @@ export function ChatThread() {
       </div>
 
       {dsNguon.data?.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] text-slate-500">Nguồn dữ liệu:</span>
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+            <span className="text-[11px] text-slate-500">Nguồn dữ liệu:</span>
+            {moNguon ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setNguon([])}
+                  className={
+                    "rounded-full px-3 py-1 text-xs transition " +
+                    (nguon.length === 0
+                      ? "bg-teal-600 text-white"
+                      : "border border-[hsl(var(--border))] bg-white text-slate-700 hover:bg-slate-100")
+                  }
+                >
+                  Tất cả
+                </button>
+                {dsNguon.data.map((s) => {
+                  const chon = nguon.includes(s.source_key);
+                  return (
+                    <button
+                      key={s.source_key}
+                      type="button"
+                      onClick={() =>
+                        setNguon((v) =>
+                          chon
+                            ? v.filter((x) => x !== s.source_key)
+                            : [...v, s.source_key]
+                        )
+                      }
+                      title={`${s.display_name || s.source_key} · ${s.event_count.toLocaleString("vi-VN")} sự kiện`
+                        + (s.hosts?.length ? ` · máy: ${s.hosts.join(", ")}` : "")}
+                      className={
+                        "rounded-full px-3 py-1 text-xs transition " +
+                        (chon
+                          ? "bg-teal-600 text-white"
+                          : "border border-[hsl(var(--border))] bg-white text-slate-700 hover:bg-slate-100")
+                      }
+                    >
+                      {tenNguon(s)}
+                      <span className={"ml-1 " + (chon ? "text-white/70" : "text-slate-400")}>{s.event_count.toLocaleString("vi-VN")}</span>
+                      {s.hosts?.length > 0 && (
+                        <span className={"ml-1 " + (chon ? "text-white/70" : "text-slate-400")}>
+                          · {s.hosts.length === 1 ? s.hosts[0] : `${s.hosts.length} máy`}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setMoNguon(true)}
+                title="Bấm để mở rộng danh sách nguồn dữ liệu"
+                className="rounded-full bg-teal-600 px-3 py-1 text-xs text-white transition hover:bg-teal-500"
+              >
+                {nguon.length === 0
+                  ? `Tất cả (${dsNguon.data.length})`
+                  : tenDangChon.length === 0
+                    ? `${nguon.length} nguồn`
+                    : tenDangChon.length <= 2
+                      ? tenDangChon.join(", ")
+                      : `${tenDangChon.slice(0, 2).join(", ")} +${tenDangChon.length - 2}`}
+              </button>
+            )}
+          </div>
           <button
             type="button"
-            onClick={() => setNguon([])}
-            className={
-              "rounded-full px-3 py-1 text-xs transition " +
-              (nguon.length === 0
-                ? "bg-teal-600 text-white"
-                : "border border-[hsl(var(--border))] bg-white text-slate-700 hover:bg-slate-100")
-            }
+            aria-expanded={moNguon}
+            aria-label={moNguon ? "Thu gọn nguồn dữ liệu" : "Mở rộng nguồn dữ liệu"}
+            title={moNguon ? "Thu gọn nguồn dữ liệu" : "Mở rộng nguồn dữ liệu"}
+            onClick={() => setMoNguon((v) => !v)}
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[hsl(var(--border))] bg-white text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
           >
-            Tất cả
+            <svg
+              viewBox="0 0 20 20"
+              fill="currentColor"
+              aria-hidden="true"
+              className={"h-4 w-4 transition-transform duration-200 " + (moNguon ? "rotate-180" : "")}
+            >
+              <path
+                fillRule="evenodd"
+                d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
+                clipRule="evenodd"
+              />
+            </svg>
           </button>
-          {dsNguon.data.map((s) => {
-            const chon = nguon.includes(s.source_key);
-            return (
-              <button
-                key={s.source_key}
-                type="button"
-                onClick={() =>
-                  setNguon((v) =>
-                    chon
-                      ? v.filter((x) => x !== s.source_key)
-                      : [...v, s.source_key]
-                  )
-                }
-                title={`${s.display_name || s.source_key} · ${s.event_count.toLocaleString("vi-VN")} sự kiện`
-                  + (s.hosts?.length ? ` · máy: ${s.hosts.join(", ")}` : "")}
-                className={
-                  "rounded-full px-3 py-1 text-xs transition " +
-                  (chon
-                    ? "bg-teal-600 text-white"
-                    : "border border-[hsl(var(--border))] bg-white text-slate-700 hover:bg-slate-100")
-                }
-              >
-                {tenNguon(s)}
-                <span className={"ml-1 " + (chon ? "text-white/70" : "text-slate-400")}>{s.event_count.toLocaleString("vi-VN")}</span>
-                {s.hosts?.length > 0 && (
-                  <span className={"ml-1 " + (chon ? "text-white/70" : "text-slate-400")}>
-                    · {s.hosts.length === 1 ? s.hosts[0] : `${s.hosts.length} máy`}
-                  </span>
-                )}
-              </button>
-            );
-          })}
         </div>
       )}
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          submit();
-        }}
-        className="flex gap-2"
-      >
-        <input
-          value={prompt}
-          onChange={(e) => setPrompt(e.target.value)}
-          placeholder={
-            turns.length
-              ? 'Hỏi tiếp… (ví dụ: "IP đó còn làm gì khác?")'
-              : "Đêm qua có IP nào đăng nhập hỏng nhiều lần rồi thành công không?"
-          }
-          className="flex-1 rounded-full border border-[hsl(var(--border))] bg-white px-5 py-3 text-[15px] outline-none placeholder:text-slate-400 focus:border-teal-600 focus:ring-4 focus:ring-teal-600/15"
-        />
-        <button
-          type="submit"
-          disabled={send.isPending || !prompt.trim()}
-          className="rounded-full bg-teal-600 px-6 py-3 text-[15px] text-white transition hover:bg-teal-500 disabled:opacity-40"
+      {chuPhien ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-full border border-slate-200 bg-white px-5 py-3 text-sm text-slate-600">
+          <span>
+            Bạn đang xem lại phiên điều tra của thành viên (có thể đào sâu log thô hoặc xuất báo cáo).
+          </span>
+          <button
+            type="button"
+            onClick={phienMoi}
+            className="rounded-full bg-teal-600 px-4 py-1.5 text-xs font-medium text-white transition hover:bg-teal-500"
+          >
+            Bắt đầu phiên riêng để đặt câu hỏi
+          </button>
+        </div>
+      ) : (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit();
+          }}
+          className="flex gap-2"
         >
-          Gửi
-        </button>
-      </form>
+          <input
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+            placeholder={
+              turns.length
+                ? 'Hỏi tiếp… (ví dụ: "IP đó còn làm gì khác?")'
+                : "Đêm qua có IP nào đăng nhập hỏng nhiều lần rồi thành công không?"
+            }
+            className="flex-1 rounded-full border border-[hsl(var(--border))] bg-white px-5 py-3 text-[15px] outline-none placeholder:text-slate-400 focus:border-teal-600 focus:ring-4 focus:ring-teal-600/15"
+          />
+          <button
+            type="submit"
+            disabled={send.isPending || !prompt.trim()}
+            className="rounded-full bg-teal-600 px-6 py-3 text-[15px] text-white transition hover:bg-teal-500 disabled:opacity-40"
+          >
+            Gửi
+          </button>
+        </form>
+      )}
     </div>
   );
 }

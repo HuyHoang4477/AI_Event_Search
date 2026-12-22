@@ -62,10 +62,23 @@ def create_investigation_report(
         run = run_store.load_run(body.run_id, user.tenant_id)
         if run is None:
             raise HTTPException(404, "Không tìm thấy lượt điều tra.")
+        if run.user_id is not None and run.user_id != user.user_id and not user.is_lead:
+            raise HTTPException(
+                403,
+                "Chỉ Trưởng nhóm / Trưởng ca SOC hoặc Quản trị viên mới được xuất báo cáo từ phiên điều tra của thành viên khác.",
+            )
         if run.status != RunStatus.DONE:
             raise HTTPException(400, "Chỉ xuất báo cáo cho lượt điều tra đã hoàn tất.")
         runs = [run]
     else:
+        meta = run_store.get_session_meta(body.session_id, user.tenant_id)
+        if meta is None:
+            raise HTTPException(404, "Không tìm thấy phiên điều tra.")
+        if meta["user_id"] != user.user_id and not user.is_lead:
+            raise HTTPException(
+                403,
+                "Chỉ Trưởng nhóm / Trưởng ca SOC hoặc Quản trị viên mới được xuất báo cáo từ phiên điều tra của thành viên khác.",
+            )
         raw_runs = run_store.list_runs(body.session_id, user.tenant_id, limit=50)
         for item in raw_runs:
             if item.get("status") == RunStatus.DONE.value:

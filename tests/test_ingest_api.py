@@ -131,8 +131,8 @@ def don_sau_khi_chay():
         print(f"\n[canh bao] khong don duoc du lieu test: {str(e)[:120]}")
 
 
-def _upload(c, session_headers, name="vpn.log", text=VPN_LOG):
-    return c.post("/api/ingest/analyze", headers=session_headers["acme"],
+def _upload(c, session_headers, name="vpn.log", text=VPN_LOG, account="acme_lead"):
+    return c.post("/api/ingest/analyze", headers=session_headers[account],
                   files={"file": (name, io.BytesIO(text.encode()), "text/plain")},
                   data={"source_key": "vpn_test"})
 
@@ -228,7 +228,7 @@ def test_buoc1_tu_do_dinh_dang_va_soan_quy_tac_nhap(client, session_headers):
 @needs_deps
 def test_buoc2_chay_thu_khong_ghi_gi(client, session_headers):
     d = _upload(client, session_headers).json()
-    r = client.post("/api/ingest/dry-run", headers=session_headers["acme"],
+    r = client.post("/api/ingest/dry-run", headers=session_headers["acme_lead"],
                     json={"yaml": YAML_NGAN,
                           "sample_text": d["sample_text"]}).json()
     assert r["ok"] is True
@@ -244,7 +244,7 @@ def test_buoc2_chay_thu_khong_ghi_gi(client, session_headers):
 
 @needs_deps
 def test_buoc3_nap_that_va_nap_lai_thi_ghi_de(client, session_headers):
-    r = client.post("/api/ingest/commit", headers=session_headers["acme"],
+    r = client.post("/api/ingest/commit", headers=session_headers["acme_lead"],
                     files={"file": ("vpn.log", io.BytesIO(VPN_LOG.encode()),
                                     "text/plain")},
                     data={"yaml": YAML_NGAN})
@@ -256,7 +256,7 @@ def test_buoc3_nap_that_va_nap_lai_thi_ghi_de(client, session_headers):
     assert "vpn_test" in src, "nguồn vừa nạp phải hiện ra ở danh sách nguồn"
 
     # Nạp lại phải GHI ĐÈ, không cộng dồn — nhờ xoá phân vùng trước khi ghi.
-    client.post("/api/ingest/commit", headers=session_headers["acme"],
+    client.post("/api/ingest/commit", headers=session_headers["acme_lead"],
                 files={"file": ("vpn.log", io.BytesIO(VPN_LOG.encode()),
                                 "text/plain")},
                 data={"yaml": YAML_NGAN})
@@ -279,7 +279,7 @@ def test_nap_lai_khong_nhan_ban_o_CA_HAI_bang(client, session_headers):
     from app.data.pipeline import admin_client
 
     for _ in range(2):
-        client.post("/api/ingest/commit", headers=session_headers["acme"],
+        client.post("/api/ingest/commit", headers=session_headers["acme_lead"],
                     files={"file": ("vpn.log", io.BytesIO(VPN_LOG.encode()),
                                     "text/plain")},
                     data={"yaml": YAML_NGAN})
@@ -297,7 +297,7 @@ def test_nap_lai_khong_nhan_ban_o_CA_HAI_bang(client, session_headers):
 
 @needs_deps
 def test_quy_tac_hong_bao_loi_doc_duoc(client, session_headers):
-    r = client.post("/api/ingest/dry-run", headers=session_headers["acme"],
+    r = client.post("/api/ingest/dry-run", headers=session_headers["acme_lead"],
                     json={"yaml": "id: x\nkhong_phai_khoa: 1",
                           "sample_text": VPN_LOG})
     assert r.status_code == 400
@@ -309,7 +309,7 @@ def test_id_nguon_phai_sach(client, session_headers):
     """`id` thành giá trị cột `source_system` và lọt vào chuỗi phân vùng
     ClickHouse — nơi nó được ghép thành câu lệnh."""
     bad = YAML_NGAN.replace("id: vpn_test", 'id: "x\'; DROP TABLE soc.x--"')
-    r = client.post("/api/ingest/dry-run", headers=session_headers["acme"],
+    r = client.post("/api/ingest/dry-run", headers=session_headers["acme_lead"],
                     json={"yaml": bad, "sample_text": VPN_LOG})
     assert r.status_code == 400
 
@@ -324,7 +324,7 @@ def test_noi_csdl_chi_nhan_cau_lenh_doc(client, session_headers):
     """
     for q in ("DELETE FROM users", "SELECT 1; DROP TABLE x",
               "UPDATE t SET a = 1"):
-        r = client.post("/api/ingest/db-preview", headers=session_headers["acme_admin"],
+        r = client.post("/api/ingest/db-preview", headers=session_headers["acme_lead"],
                         json={"kind": "postgresql",
                               "dsn": "postgresql://x:y@127.0.0.1:1/z",
                               "query": q})
@@ -333,7 +333,7 @@ def test_noi_csdl_chi_nhan_cau_lenh_doc(client, session_headers):
 
 @needs_deps
 def test_loai_csdl_chua_ho_tro_bao_ro(client, session_headers):
-    r = client.post("/api/ingest/db-preview", headers=session_headers["acme_admin"],
+    r = client.post("/api/ingest/db-preview", headers=session_headers["acme_lead"],
                     json={"kind": "oracle", "dsn": "x" * 20,
                           "query": "SELECT 1 FROM dual"})
     assert r.status_code == 400
@@ -358,7 +358,7 @@ def test_danh_muc_cot_gom_nhom_va_giau_cot_he_thong(client, session_headers):
 
 @needs_deps
 def test_dung_yaml_tu_bang(client, session_headers):
-    r = client.post("/api/mapping/build-yaml", headers=session_headers["acme"], json={
+    r = client.post("/api/mapping/build-yaml", headers=session_headers["acme_lead"], json={
         "source_key": "thu_bang", "format": "text",
         "regex": r"^(?P<ts>\S+) user=(?P<u>\S+) res=(?P<r>\w+)",
         "fields": [
@@ -389,7 +389,7 @@ def test_event_id_chi_dung_cot_that_su_anh_xa(client, session_headers):
     tắc chỉ ánh xạ timestamp + user_name sinh ra YAML tham chiếu ba cột không
     tồn tại. Bộ tự kiểm ở cuối hàm bắt được — nhưng nếu không có nó thì lỗi
     sẽ nổ ở bước nạp, xa chỗ gây ra nó."""
-    r = client.post("/api/mapping/build-yaml", headers=session_headers["acme"], json={
+    r = client.post("/api/mapping/build-yaml", headers=session_headers["acme_lead"], json={
         "source_key": "toi_gian", "format": "text",
         "regex": r"^(?P<ts>\S+) (?P<u>\S+)$",
         "fields": [
@@ -403,7 +403,7 @@ def test_event_id_chi_dung_cot_that_su_anh_xa(client, session_headers):
 @needs_deps
 def test_bang_tu_choi_anh_xa_hong(client, session_headers):
     def build(**kw):
-        return client.post("/api/mapping/build-yaml", headers=session_headers["acme"],
+        return client.post("/api/mapping/build-yaml", headers=session_headers["acme_lead"],
                            json={"source_key": "x_test", "format": "text",
                                  "regex": r"^(?P<a>\S+) (?P<b>\S+)$", **kw})
 
@@ -441,7 +441,7 @@ def test_thu_vien_mau_co_mau_dung_san(client, session_headers):
 @needs_deps
 def test_luu_va_dung_lai_mau_cho_nhieu_nguon(client, session_headers):
     """Câu hỏi 'quy tắc có dùng cho nhiều nguồn được không' — có."""
-    y = client.post("/api/mapping/build-yaml", headers=session_headers["acme"], json={
+    y = client.post("/api/mapping/build-yaml", headers=session_headers["acme_lead"], json={
         "source_key": "mau_chung", "format": "text",
         "regex": r"^(?P<ts>\S+) (?P<u>\S+)$",
         "fields": [{"source_field": "ts", "target_column": "timestamp",
@@ -449,7 +449,7 @@ def test_luu_va_dung_lai_mau_cho_nhieu_nguon(client, session_headers):
                    {"source_field": "u", "target_column": "user_name"}],
     }).json()["yaml"]
 
-    r = client.post("/api/mapping/templates", headers=session_headers["acme"], json={
+    r = client.post("/api/mapping/templates", headers=session_headers["acme_lead"], json={
         "template_key": "mau_thu_nghiem", "name": "Mẫu thử",
         "description": "dùng trong test", "yaml": y})
     assert r.status_code == 200
@@ -468,7 +468,7 @@ def test_luu_va_dung_lai_mau_cho_nhieu_nguon(client, session_headers):
     assert "mau_trong" in keys_g, "mẫu dựng sẵn thì mọi khách hàng đều thấy"
 
     assert client.delete(f"/api/mapping/templates/{tid}",
-                         headers=session_headers["acme"]).status_code == 200
+                         headers=session_headers["acme_lead"]).status_code == 200
 
 
 @needs_deps
@@ -476,14 +476,14 @@ def test_khong_xoa_duoc_mau_dung_san(client, session_headers):
     items = client.get("/api/mapping/templates", headers=session_headers["acme"]).json()["items"]
     mt = next(x for x in items if x["builtin"])
     assert client.delete(f"/api/mapping/templates/{mt['id']}",
-                         headers=session_headers["acme"]).status_code == 404
+                         headers=session_headers["acme_lead"]).status_code == 404
 
 
 @needs_deps
 def test_mau_hong_khong_luu_duoc(client, session_headers):
     """Một mẫu hỏng nằm trong thư viện còn tệ hơn không có mẫu nào, vì người
     sau sẽ tin nó."""
-    r = client.post("/api/mapping/templates", headers=session_headers["acme"], json={
+    r = client.post("/api/mapping/templates", headers=session_headers["acme_lead"], json={
         "template_key": "mau_hong", "name": "Hỏng",
         "yaml": "id: x\nkhong_phai_khoa: 1"})
     assert r.status_code == 400
@@ -493,7 +493,7 @@ def test_mau_hong_khong_luu_duoc(client, session_headers):
 def test_goi_y_bang_luat_khong_can_llm(client, session_headers):
     """Đoán bằng luật chạy trước, AI chỉ lo phần khó — nên màn hình vẫn dùng
     được kể cả khi không có LLM."""
-    r = client.post("/api/mapping/propose", headers=session_headers["acme"], json={
+    r = client.post("/api/mapping/propose", headers=session_headers["acme_lead"], json={
         "fields": [{"name": "user_name", "samples": ["alice"]},
                    {"name": "source_ip", "samples": ["10.0.0.1"]},
                    {"name": "timestamp", "samples": ["2026-03-07T00:00:00Z"]}],

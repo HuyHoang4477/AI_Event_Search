@@ -19,11 +19,13 @@ import {
   sourcesHealth,
   listTemplates,
   mappingColumns,
+  me,
   inferPattern,
   previewFields,
   proposeMapping,
   saveTemplate
 } from "@/lib/api/chat";
+import { isLeadOrAdmin } from "@/lib/roles";
 import { TokenUsage } from "@/components/token-usage";
 import { DbForm } from "@/components/ingest/db-form";
 import { DeriveEditor, blankStep, toApiSteps } from "@/components/ingest/derive-editor";
@@ -212,12 +214,15 @@ function IngestForm({ onNapTiep }) {
   const [derive, setDerive] = useState([]);           // bước derive trên giao diện
   const [deriveDoi, setDeriveDoi] = useState(false);  // có thay đổi chưa "Áp dụng"
 
-  const cols = useQuery({ queryKey: ["map-columns"], queryFn: mappingColumns });
-  const mau = useQuery({ queryKey: ["templates"], queryFn: listTemplates });
+  const profile = useQuery({ queryKey: ["current-user"], queryFn: me });
+  const canIngest = isLeadOrAdmin(profile.data?.role);
+
+  const cols = useQuery({ queryKey: ["map-columns"], queryFn: mappingColumns, enabled: canIngest });
+  const mau = useQuery({ queryKey: ["templates"], queryFn: listTemplates, enabled: canIngest });
   const nguon = useQuery({ queryKey: ["sources"], queryFn: listSources });
   const sucKhoe = useQuery({ queryKey: ["sources-health"], queryFn: sourcesHealth });
   const sucKhoeTheoNguon = Object.fromEntries((sucKhoe.data ?? []).map((h) => [h.source_key, h]));
-  const mauFile = useQuery({ queryKey: ["ingest-samples"], queryFn: listSamples });
+  const mauFile = useQuery({ queryKey: ["ingest-samples"], queryFn: listSamples, enabled: canIngest });
   const jobs = useQuery({ queryKey: ["ingest-jobs"], queryFn: () => listIngestJobs(8) });
 
   // ── Bước 1 ─────────────────────────────────────────────────────────
@@ -417,26 +422,35 @@ function IngestForm({ onNapTiep }) {
         <div>
           <h2 className="font-display text-[28px] font-semibold leading-tight tracking-apple-tight text-slate-950">Nạp dữ liệu</h2>
           <p className="text-xs text-slate-500">
-            Tải log của bạn lên. Hệ thống tự dò định dạng và đề xuất ánh xạ —
-            bạn sửa và duyệt.
+            {canIngest
+              ? "Tải log của bạn lên. Hệ thống tự dò định dạng và đề xuất ánh xạ — bạn sửa và duyệt."
+              : "Theo dõi danh sách nguồn dữ liệu, sức khoẻ nguồn log và lịch sử các lần nạp của tổ chức."}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <ThanhBuoc buoc={buoc} />
-          {buoc > 0 && (
-            <button
-              type="button"
-              onClick={onNapTiep}
-              className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-600 hover:border-slate-300 hover:text-slate-900"
-            >
-              Bắt đầu lại
-            </button>
-          )}
-        </div>
+        {canIngest && (
+          <div className="flex flex-wrap items-center gap-3">
+            <ThanhBuoc buoc={buoc} />
+            {buoc > 0 && (
+              <button
+                type="button"
+                onClick={onNapTiep}
+                className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-600 hover:border-slate-300 hover:text-slate-900"
+              >
+                Bắt đầu lại
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
+      {!profile.isLoading && !canIngest && (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+          <strong>Chế độ chỉ xem (Chuyên viên SOC):</strong> Bạn có thể xem trạng thái các nguồn log và lịch sử nạp dữ liệu bên dưới. Cần quyền <strong>Trưởng nhóm / Trưởng ca SOC</strong> hoặc <strong>Quản trị viên</strong> để tải tệp log, kết nối CSDL ngoài và thiết kế / duyệt quy tắc ánh xạ YAML.
+        </div>
+      )}
+
       {/* ── BƯỚC 1 ─────────────────────────────────────────────── */}
-      {buoc === 0 && (
+      {canIngest && buoc === 0 && (
         <div className="flex gap-2">
           {[["file", "Tải file lên"], ["db", "Nối cơ sở dữ liệu có sẵn"]].map(
             ([v, t]) => (
@@ -457,7 +471,7 @@ function IngestForm({ onNapTiep }) {
         </div>
       )}
 
-      {buoc === 0 && nguonVao === "db" && (
+      {canIngest && buoc === 0 && nguonVao === "db" && (
         <div className="grid gap-4 lg:grid-cols-3">
           <div className="lg:col-span-2">
             <DbForm
@@ -473,7 +487,7 @@ function IngestForm({ onNapTiep }) {
         </div>
       )}
 
-      {buoc === 0 && nguonVao === "file" && (
+      {canIngest && buoc === 0 && nguonVao === "file" && (
         <div className="grid gap-4 lg:grid-cols-3">
           <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 lg:col-span-2">
             <label
@@ -578,7 +592,7 @@ function IngestForm({ onNapTiep }) {
       )}
 
       {/* ── BƯỚC 2 ─────────────────────────────────────────────── */}
-      {buoc === 1 && phanTich && (
+      {canIngest && buoc === 1 && phanTich && (
         <div className="space-y-3">
           {(phanTich.notes ?? []).map((n) => (
             <p key={n} className="rounded-lg bg-amber-50 p-2.5 text-[12px] text-amber-800">
@@ -766,7 +780,7 @@ function IngestForm({ onNapTiep }) {
       )}
 
       {/* ── BƯỚC 3 ─────────────────────────────────────────────── */}
-      {buoc === 2 && (
+      {canIngest && buoc === 2 && (
         <div className="space-y-3">
           <div className="rounded-xl border border-slate-200 bg-white">
             <button

@@ -19,6 +19,7 @@ import {
 
 import { dashOverview, me, runMlScore, updateMlMode } from "@/lib/api/chat";
 import { exportSummaryAndDownload } from "@/lib/api/reports";
+import { isLeadOrAdmin } from "@/lib/roles";
 import { docDash, luuDash } from "@/lib/dash-cache";
 
 /**
@@ -696,7 +697,7 @@ export default function DashboardPage() {
 
   const d = ov.data;
   const err = d?.errors ?? {};
-  const isAdmin = nguoi.data?.role === "admin";
+  const canManageMl = isLeadOrAdmin(nguoi.data?.role);
   const mlData = d?.ml_shadow ?? null;
   const mlEnabled = Boolean(mlData?.enabled);
   const mlModes = mlData?.modes ?? { T1046: "shadow", T1110: "shadow", T1078: "shadow" };
@@ -1003,7 +1004,7 @@ export default function DashboardPage() {
               <span className="text-[10px] font-medium text-slate-500">Chế độ:</span>
               <MlModeButtons
                 current={mlOverallMode}
-                disabled={!isAdmin}
+                disabled={!canManageMl}
                 busy={mlBusy !== null}
                 onSelect={(m) => doiCheDoMl("ALL", m)}
                 label="Chế độ ML chung cho cả 3 kỹ thuật"
@@ -1030,7 +1031,7 @@ export default function DashboardPage() {
               onChange={(e) => setMlTo(e.target.value)}
               className="w-[190px] max-w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-800"
             />
-            {isAdmin && (
+            {canManageMl && (
               <button
                 type="button"
                 disabled={mlBusy !== null || !mlEnabled}
@@ -1107,7 +1108,7 @@ export default function DashboardPage() {
                     <MlModeButtons
                       size="xs"
                       current={techMode}
-                      disabled={!isAdmin}
+                      disabled={!canManageMl}
                       busy={mlBusy !== null}
                       onSelect={(m) => doiCheDoMl(tech.id, m)}
                       label={`Chế độ ML cho ${tech.id}`}
@@ -1160,7 +1161,7 @@ export default function DashboardPage() {
                   ) : (
                     <p className="mt-3 rounded-lg border border-dashed border-slate-200 bg-white px-3 py-4 text-center text-xs text-slate-500">
                       Chưa có cửa sổ nào được chấm trong khoảng thời gian đã chọn.
-                      {isAdmin && mlEnabled ? " Bấm «Chấm điểm ML» để chạy." : ""}
+                      {canManageMl && mlEnabled ? " Bấm «Chấm điểm ML» để chạy." : ""}
                     </p>
                   )}
                 </div>

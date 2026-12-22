@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { me } from "@/lib/api/chat";
+import { isLeadOrAdmin } from "@/lib/roles";
 import { collectorAction, collectorBatches, collectorEvents, createEnrollCode, listCollectors, renameCollector } from "@/lib/api/collectors";
 
 // Địa chỉ API mà agent trên máy khác gọi tới. Biến build trống / tương đối thì
@@ -615,7 +616,7 @@ export default function CollectorsPage() {
   const [showRemoved, setShowRemoved] = useState(false);
   useEffect(() => setServerUrl(initialServerUrl()), []);
   const user = useQuery({ queryKey: ["current-user"], queryFn: me });
-  const isAdmin = user.data?.role === "admin";
+  const canManageCollectors = isLeadOrAdmin(user.data?.role);
   const collectors = useQuery({
     queryKey: ["collectors"], queryFn: listCollectors,
     refetchInterval: enroll ? 3000 : 15000     // đang chờ máy kết nối: cập nhật nhanh
@@ -691,8 +692,10 @@ export default function CollectorsPage() {
       {/* Thêm máy */}
       <section className="rounded-2xl border border-slate-200 bg-white p-6">
         <h2 className="font-display text-[19px] font-semibold tracking-apple-tight text-slate-950">Thêm máy</h2>
-        {!isAdmin && !user.isLoading ? (
-          <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Cần quyền Quản trị viên để thêm máy.</p>
+        {!canManageCollectors && !user.isLoading ? (
+          <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+            Chế độ chỉ xem (Chuyên viên SOC): Cần quyền Trưởng nhóm / Trưởng ca SOC hoặc Quản trị viên để thêm hoặc điều khiển máy thu log.
+          </p>
         ) : (
           <div className="mt-4 space-y-4">
             <div>
@@ -722,7 +725,7 @@ export default function CollectorsPage() {
               </div>
             )}
             {!enroll && (
-              <button onClick={() => create.mutate()} disabled={create.isPending || !isAdmin}
+              <button onClick={() => create.mutate()} disabled={create.isPending || !canManageCollectors}
                 className="bg-teal-600 px-5 py-2.5 text-sm text-white hover:bg-teal-500 disabled:opacity-50 rounded-full">
                 {create.isPending ? "Đang tạo…" : "Tạo lệnh cài"}
               </button>
@@ -796,7 +799,7 @@ export default function CollectorsPage() {
                       <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${st.cls}`}>
                         {st.dot && <span className={`h-1.5 w-1.5 rounded-full ${st.dot}`} />}{st.text}
                       </span>
-                      {isAdmin && !gone && (
+                      {canManageCollectors && !gone && (
                         <div className="relative shrink-0">
                           <button aria-label={`Tuỳ chọn cho ${item.host_name}`} aria-expanded={menu === item.id}
                             onClick={(e) => { e.stopPropagation(); setMenu(menu === item.id ? null : item.id); }}

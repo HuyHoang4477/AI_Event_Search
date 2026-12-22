@@ -162,9 +162,11 @@ export async function searchWithFallback(prompt, sessionId = null) {
   }
 }
 
-/** Lich su hoi thoai — danh sach phien cua chinh nguoi dang dang nhap. */
-export async function listSessions(limit = 30) {
-  const { data } = await apiClient.get("/api/sessions", { params: { limit } });
+/** Lich su hoi thoai — scope="mine" (mac dinh) hoac "all" (Truong nhom/ca SOC & Admin). */
+export async function listSessions(limit = 30, scope = "mine", memberId = null) {
+  const params = { limit, scope };
+  if (memberId != null && memberId !== "") params.member_id = memberId;
+  const { data } = await apiClient.get("/api/sessions", { params });
   return data.items ?? [];
 }
 

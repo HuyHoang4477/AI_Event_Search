@@ -43,7 +43,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.api.deps import CurrentUser, current_user
+from app.api.deps import CurrentUser, current_user, lead_user
 from app.db.engine import fetch_all, fetch_one
 from app.llm.usage import TokenUsage, measure_tokens
 from app.query.catalog import get_catalog
@@ -277,7 +277,7 @@ def _q(v: str) -> str:
 
 @router.post("/build-yaml")
 def build_yaml(req: BuildRequest,
-               user: CurrentUser = Depends(current_user)) -> dict:
+               user: CurrentUser = Depends(lead_user)) -> dict:
     """Dựng YAML từ bảng ánh xạ.
 
     Làm ở MÁY CHỦ chứ không ở giao diện: sinh YAML là chỗ dễ sai lặng lẽ
@@ -438,7 +438,7 @@ class KetQuaDeXuat(BaseModel):
 
 @router.post("/propose")
 def propose(req: ProposeRequest,
-            user: CurrentUser = Depends(current_user)) -> dict:
+            user: CurrentUser = Depends(lead_user)) -> dict:
     """AI đề xuất cột đích cho từng trường nguồn.
 
     Đây là chỗ DUY NHẤT trong toàn bộ đường nạp dữ liệu có AI tham gia, và nó
@@ -587,7 +587,7 @@ def _loi_dau(e: Exception) -> str:
 
 @router.post("/preview-fields")
 def preview_fields(req: PreviewRequest,
-                   user: CurrentUser = Depends(current_user)) -> dict:
+                   user: CurrentUser = Depends(lead_user)) -> dict:
     """Trường mà bộ máy NẠP sẽ thấy với cách bóc hiện tại (kể cả bước derive).
 
     Giao diện gọi khi người dùng thêm bước derive hoặc đặt multiline, để bảng
@@ -706,7 +706,7 @@ def _kiem_regex_ai(regex: str, multiline: str | None, lines: list[str],
 
 @router.post("/infer-pattern")
 def infer_pattern(req: InferRequest,
-                  user: CurrentUser = Depends(current_user)) -> dict:
+                  user: CurrentUser = Depends(lead_user)) -> dict:
     """Log text KHÔNG khớp mẫu nào: suy ra regex bóc trường.
 
     Tầng 1 (luôn chạy, không AI): app/data/mapping/infer.py — nhận dạng token,
@@ -839,7 +839,7 @@ def get_template(template_id: int,
 
 @router.post("/templates")
 def save_template(req: SaveTemplate,
-                  user: CurrentUser = Depends(current_user)) -> dict:
+                  user: CurrentUser = Depends(lead_user)) -> dict:
     """Lưu quy tắc đang soạn thành mẫu dùng lại.
 
     Kiểm YAML trước khi lưu: một mẫu hỏng nằm trong thư viện còn tệ hơn không
@@ -875,7 +875,7 @@ def save_template(req: SaveTemplate,
 
 @router.delete("/templates/{template_id}")
 def delete_template(template_id: int,
-                    user: CurrentUser = Depends(current_user)) -> dict:
+                    user: CurrentUser = Depends(lead_user)) -> dict:
     from app.db.engine import connection
     with connection() as conn:
         # Chỉ xoá được mẫu CỦA MÌNH. Mẫu dựng sẵn (tenant_id NULL) không xoá
